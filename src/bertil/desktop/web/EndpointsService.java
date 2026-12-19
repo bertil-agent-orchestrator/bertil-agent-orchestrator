@@ -1,5 +1,6 @@
 package bertil.desktop.web;
 
+import bertil.desktop.configuration.Configuration;
 import bertil.desktop.systemtray.SystemTrayService;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
@@ -26,10 +27,10 @@ public class EndpointsService {
     private final Map<String, AbstractEndpoint> endpoints;
 
     // Registers every endpoint by its method name, handing each the services it needs; add new endpoints here.
-    public EndpointsService(TeamPool pool, TeamService teamService, TeamTemplateService teamTemplateService, SystemTrayService systemTrayService) {
+    public EndpointsService(Configuration configuration, TeamPool pool, TeamService teamService, TeamTemplateService teamTemplateService, SystemTrayService systemTrayService) {
         this.endpoints = new HashMap<>();
         this.endpoints.put("uptime", new UptimeEndpoint());
-        this.endpoints.put("get-settings", new GetSettingsEndpoint(teamService));
+        this.endpoints.put("get-settings", new GetSettingsEndpoint(configuration));
         // Shows a toast through the icon in the system tray
         this.endpoints.put("create-toast", new CreateToastEndpoint(systemTrayService));
         // The teams in the pool: create them, get them, create members and external events in them, and end them

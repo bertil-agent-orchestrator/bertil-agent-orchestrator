@@ -21,13 +21,16 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
         this.teamService = teamService;
     }
 
-    // Takes the JSON body { "teamID", "name", "initialPrompt" } (initialPrompt is optional; missing or blank means none) and answers the team's summary.
-    // An ended team, or one with its maximum of members, gives a 400.
+    // Takes the JSON body { "teamID", "name", "title", "modelName", "modelEffort", "initialPrompt" } (name, title, modelName and modelEffort are required, such as "John Coder" and "opus"; initialPrompt is optional; missing or blank means none) and answers the team's summary.
+    // A missing or blank required value, an ended team, a duplicate name, or one with its maximum of members, gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
         String name = requestData.getPostData("name", "The name is missing.");
+        String title = requestData.getPostData("title", "The title is missing.");
+        String modelName = requestData.getPostData("modelName", "The model name is missing.");
+        String modelEffort = requestData.getPostData("modelEffort", "The model effort is missing.");
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no initial prompt)
         String initialPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialPrompt"), "");
 
@@ -38,7 +41,7 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
             throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so no member can join.");
         }
 
-        this.teamService.createTeamMember(team, name, initialPrompt);
+        this.teamService.createTeamMember(team, name, title, modelName, modelEffort, initialPrompt);
 
         output.send200JSON(toSummaryJSON(team));
 

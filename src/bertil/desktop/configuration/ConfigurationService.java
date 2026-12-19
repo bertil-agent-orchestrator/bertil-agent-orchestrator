@@ -29,7 +29,9 @@ public class ConfigurationService {
                 readOrigin("webserver.cors.allowed.origin"),
                 readString("webserver.public.folder"),
                 readString("agent.model.name"),
-                readString("agent.model.effort")
+                readString("agent.model.effort"),
+                // Not a file: the folder the server runs from, which is the project folder (start.bat changes to it first), absolute
+                Path.of("").toAbsolutePath().toString()
         );
 
         // Only that it loaded is logged, not the values, so a secret setting added later can't end up in the log

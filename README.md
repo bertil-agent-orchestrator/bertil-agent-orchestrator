@@ -63,11 +63,11 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory` |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.cnf` and `agent.model.effort.cnf`) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
-| `create-team-member` | `teamID`, `name`, `initialPrompt` (optional) | The team summary |
+| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
 | `create-external-event` | `teamID`, `source`, `text` | The team summary |
 | `create-team-cron-job` | `teamID`, `pattern` (five-field cron), `prompt` | The team summary |
@@ -86,6 +86,7 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | --- | --- |
 | `id` | The member's ID, which `update-team-member-on-call` takes as `memberID` |
 | `name` | The member's name |
+| `title` | What the member does in the team, such as `"Back-end developer"`, or `""` |
 | `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
 | `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
 | `currentActivity` | What it is doing right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
@@ -101,6 +102,12 @@ For example, to get every team:
 
 ```sh
 curl -s -X POST -H "Content-Type: application/json" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
+```
+
+To add a member called John with the title "senior backend developer" to a team, with the server's default model and effort (from `get-settings`):
+
+```sh
+curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"opus","modelEffort":"high"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
 `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.

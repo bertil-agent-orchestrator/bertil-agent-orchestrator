@@ -88,12 +88,13 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // A member: who it is, whether it is on call, what it is doing right now, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
+    // A member: who it is and what its title is, whether it is on call, what it is doing right now, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
     // The status is "IDLE", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", member.getID());
         json.put("name", member.getName());
+        json.put("title", member.getTitle());
         json.put("onCall", member.isOnCall());
         json.put("status", member.getStatus().name());
         json.put("currentActivity", member.getCurrentActivity());

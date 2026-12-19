@@ -8,7 +8,7 @@ A template has:
 
 - `name` (required): shown on the start page, and the label of a team made from it when you don't give one.
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
-- `members` (optional): the members, in the order they take turns, each with a `name` (required) and a `prompt` (optional), its brief for its first turn.
+- `members` (optional): the members, in the order they take turns, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
 - `cronJobs` (optional): prompts the team gets on a schedule, each with a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`. See `example_scheduled_weather.json`.
 
 ```json
@@ -18,6 +18,7 @@ A template has:
     "members": [
         {
             "name": "Sarah",
+            "title": "Travel expert",
             "prompt": "You are Sarah, an expert on travel in Africa."
         }
     ]

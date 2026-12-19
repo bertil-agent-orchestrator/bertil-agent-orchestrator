@@ -133,6 +133,21 @@
                 errorParagraph.innerText = "Give the team a working directory.";
                 return;
             }
+            const members = template === undefined ? [] : template.members;
+            // The server refuses two members with the same name (ignoring case and spaces around it), and a blank title, so a template like that is stopped here, before the team exists and is left half-built
+            const memberNames = new Set();
+            for( const member of members ) {
+                if( member.title === undefined || member.title === null || member.title.trim() === "" ) {
+                    errorParagraph.innerText = `The template's member ${member.name} has no title, so the team was not created.`;
+                    return;
+                }
+                const memberName = member.name.trim().toLowerCase();
+                if( memberNames.has(memberName) ) {
+                    errorParagraph.innerText = `The template has two members named "${member.name}", so the team was not created.`;
+                    return;
+                }
+                memberNames.add(memberName);
+            }
             // The template's prompt is the setting every member shares; an empty team, or a template without one, sends "", since the server never takes a missing prompt
             const teamPrompt = template === undefined || template.prompt === undefined || template.prompt === null ? "" : template.prompt;
             let team;
@@ -153,10 +168,19 @@
             }
             // One at a time, so the members join, and take turns, in the template's order; the template's prompt is the member's initial prompt
             // A template member without a prompt sends "", since the server never takes a missing prompt
-            const members = template === undefined ? [] : template.members;
+            // Every template member gets the server's default model and effort, since templates don't set them; fetched only when there are members to add
+            let settings = null;
+            if( members.length > 0 ) {
+                try {
+                    settings = await bertilAPI.getSettings();
+                } catch( error ) {
+                    errorParagraph.innerText = `The team "${label}" was created, but getting the settings failed: ${error.message}`;
+                    return;
+                }
+            }
             for( const member of members ) {
                 try {
-                    await bertilAPI.createTeamMember(team.id, member.name, member.prompt === undefined || member.prompt === null ? "" : member.prompt);
+                    await bertilAPI.createTeamMember(team.id, member.name, member.title, member.prompt === undefined || member.prompt === null ? "" : member.prompt, settings.defaultModelName, settings.defaultModelEffort);
                 } catch( error ) {
                     // The team exists by now, so the error says so instead of leaving the user to find a half-built team
                     errorParagraph.innerText = `The team "${label}" was created, but adding ${member.name} failed: ${error.message}`;
@@ -237,7 +261,7 @@
                 label: template.name === undefined || template.name === null ? "Unnamed" : template.name
             });
             bertilComponents.appendTableCell(row, {
-                label: template.members.map(( member ) => member.name).join(", ")
+                label: template.members.map(( member ) => `${member.name} (${member.title})`).join(", ")
             });
             const messageCell = bertilComponents.appendTableCell(row);
             // A text area, so the message can have several lines

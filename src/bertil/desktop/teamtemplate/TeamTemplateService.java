@@ -64,6 +64,10 @@ public class TeamTemplateService {
             if (StringUtil.isEmpty(member.name)) {
                 throw new BertilException("A member in the team template \"" + file.getPath() + "\" has no name.");
             }
+            // The server refuses a member without a title too, so the template would make half a team
+            if (StringUtil.isEmpty(member.title)) {
+                throw new BertilException("A member in the team template \"" + file.getPath() + "\" has no title.");
+            }
             member.prompt = StringUtil.coalesce(member.prompt, "");
         }
 

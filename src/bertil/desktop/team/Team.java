@@ -3,6 +3,7 @@ package bertil.desktop.team;
 import bertil.claudewrapper.claude.ClaudeCodeResult;
 import bertil.claudewrapper.utils.NumberUtil;
 import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.team.exceptions.DuplicateTeamMemberNameException;
 import bertil.desktop.team.exceptions.MaxTeamMembersReachedException;
 import bertil.desktop.team.exceptions.TeamMemberOnCallUnchangedException;
 import bertil.desktop.log.LogService;
@@ -114,7 +115,8 @@ public class Team extends Thread {
 
         // The setting is the first event, so it reaches every member on its first turn
         if (!StringUtil.isEmpty(initialTeamPrompt)) {
-            this.events.add(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, null, initialTeamPrompt, true));
+            // The source gives the event an author in the web API ("Setting"), the same label the members see it under
+            this.events.add(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", initialTeamPrompt, true));
         }
 
         // The Java thread is named after the label, so the discussion is easy to find in thread dumps and the debugger
@@ -162,9 +164,9 @@ public class Team extends Thread {
     }
 
     // Adds a member; it gets its first turn when its place in the round comes. Can be called before or after start().
-    // Throws a MaxTeamMembersReachedException when the team already has its maximum number of members.
+    // Throws a MaxTeamMembersReachedException when the team already has its maximum number of members, and a DuplicateTeamMemberNameException when a member has the same name.
     // Synchronized with end() and the loop's waiting, so no member can be added while the team is ending, and a waiting loop wakes up for it.
-    public synchronized void addMember(TeamMember member) throws MaxTeamMembersReachedException {
+    public synchronized void addMember(TeamMember member) throws MaxTeamMembersReachedException, DuplicateTeamMemberNameException {
 
         // Fail fast: an ended team is over, so a new member would be a mistake in the caller
         if (this.ended) {
@@ -174,6 +176,13 @@ public class Team extends Thread {
         // Stopped members still count: the cap is on how many the team has had, so the list can't grow past it
         if (this.members.size() >= this.maxMembers) {
             throw new MaxTeamMembersReachedException("Team \"" + this.label + "\" already has its maximum of " + this.maxMembers + " members, so \"" + member.getName() + "\" was not added.");
+        }
+
+        // Checked here, under the lock, so two members added at once can't both get the same name; names match ignoring case and spaces around them
+        for (TeamMember existing : this.members) {
+            if (existing.getName().trim().equalsIgnoreCase(member.getName().trim())) {
+                throw new DuplicateTeamMemberNameException("Team \"" + this.label + "\" already has a member called \"" + existing.getName() + "\", so \"" + member.getName() + "\" can't be added; names must be different, ignoring case.");
+            }
         }
 
         this.members.add(member);

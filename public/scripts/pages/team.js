@@ -33,8 +33,16 @@
         return new Date(time).toLocaleTimeString();
     };
 
-    // Adds one event to the chat: who said it and what, styled by its type
-    const appendEvent = ( parent, event ) => {
+    // The name to show for an author: "name (title)" when the author is a member of the team, otherwise the name as it is (such as "User").
+    // The match ignores case and spaces at the ends, the same as the server's duplicate check, so "John " and "john" find the member "John".
+    const toAuthorLabel = ( members, author ) => {
+        const key = author.trim().toLowerCase();
+        const member = members.find(( candidate ) => candidate.name.trim().toLowerCase() === key);
+        return member === undefined ? author : `${member.name} (${member.title})`;
+    };
+
+    // Adds one event to the chat: who said it and what, styled by its type; members are the team's members, for the authors' titles
+    const appendEvent = ( parent, event, members ) => {
 
         const line = bertilComponents.appendDiv(parent, {
             className: `event event-${event.type.toLowerCase()}`
@@ -54,11 +62,12 @@
         }
 
         // The initial team prompt has no author; it is the setting everyone shares. A failed run names whose run it was, so it isn't read as something they said
-        let author = event.author;
+        // Members show their title too, such as "John (senior backend developer)"; other sources, such as "User", keep their name
+        let author = toAuthorLabel(members, event.author);
         if( event.type === "INITIAL_TEAM_PROMPT" ) {
             author = "Setting";
         } else if( event.type === "MEMBER_ERROR" ) {
-            author = `${event.author}'s run failed`;
+            author = `Run failed for ${author}`;
         }
         bertilComponents.appendSpan(line, {
             label: author,
@@ -108,7 +117,7 @@
         }
         bertilComponents.clearChildren(parts.chat);
         for( const event of team.events ) {
-            appendEvent(parts.chat, event);
+            appendEvent(parts.chat, event, team.members);
         }
         parts.shownEvents = team.events.length;
 
@@ -270,7 +279,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of [ "Name", "On call", "Activity", "Model", "Effort", "Initial prompt" ] ) {
+        for( const label of [ "Name", "Title", "On call", "Activity", "Model", "Effort", "Initial prompt" ] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -279,8 +288,9 @@
         // One row per member, in the order they joined
         for( const member of team.members ) {
             const row = bertilComponents.appendTableRow(table);
+            // The name with its title in brackets, such as "john (senior backend developer)"
             bertilComponents.appendTableCell(row, {
-                label: member.name
+                label: `${member.name} (${member.title})`
             });
 
             // Yes or No, and a button that switches the member to the other one, then shows the team at once, without waiting for the next refresh
@@ -618,11 +628,34 @@
         const nameInput = bertilComponents.appendInputText(parent);
         nameInput.placeholder = "Name, such as \"Viktor\"";
 
+        // The title the member is known by, such as "Senior Engineer"; required, like the name
+        const titleInput = bertilComponents.appendInputText(parent);
+        titleInput.placeholder = "Title, such as \"Senior Engineer\"";
+
+        // The model and effort the member's claude runs with, both required; prefilled with the server's defaults below
+        const modelNameInput = bertilComponents.appendInputText(parent);
+        modelNameInput.placeholder = "Model, such as \"opus\"";
+
+        const modelEffortInput = bertilComponents.appendInputText(parent);
+        modelEffortInput.placeholder = "Effort, such as \"high\"";
+
         const promptInput = bertilComponents.appendTextArea(parent);
         promptInput.placeholder = "Initial prompt (optional), such as \"You are a web security specialist. Review what the others suggest.\"";
 
         const errorParagraph = bertilComponents.appendParagraph(parent, {
             className: "error"
+        });
+
+        // Filled in with the server's default model and effort, which only the server knows; a field the user has already typed in is left alone
+        bertilAPI.getSettings().then(( settings ) => {
+            if( modelNameInput.value === "" ) {
+                modelNameInput.value = settings.defaultModelName;
+            }
+            if( modelEffortInput.value === "" ) {
+                modelEffortInput.value = settings.defaultModelEffort;
+            }
+        }).catch(( error ) => {
+            errorParagraph.innerText = `Could not get the settings: ${error.message}`;
         });
 
         // Adds the member, empties the form and shows the "joined" event at once
@@ -632,9 +665,26 @@
                 errorParagraph.innerText = "Give the member a name.";
                 return;
             }
+            // The server refuses a blank title, model or effort, so each is stopped here with a clear message
+            const title = titleInput.value.trim();
+            if( title === "" ) {
+                errorParagraph.innerText = "Give the member a title.";
+                return;
+            }
+            const modelName = modelNameInput.value.trim();
+            if( modelName === "" ) {
+                errorParagraph.innerText = "Give the member a model.";
+                return;
+            }
+            const modelEffort = modelEffortInput.value.trim();
+            if( modelEffort === "" ) {
+                errorParagraph.innerText = "Give the member an effort.";
+                return;
+            }
             try {
-                await bertilAPI.createTeamMember(teamID, name, promptInput.value.trim());
+                await bertilAPI.createTeamMember(teamID, name, title, promptInput.value.trim(), modelName, modelEffort);
                 nameInput.value = "";
+                titleInput.value = "";
                 promptInput.value = "";
                 errorParagraph.innerText = "";
                 await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);

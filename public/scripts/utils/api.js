@@ -65,13 +65,17 @@ window.bertilAPI = (() => {
         });
     };
 
-    // Adds a member called name to the team; initialPrompt is its brief for its first turn, "" for none (never undefined or null).
-    const createTeamMember = async ( teamID, name, initialPrompt ) => {
+    // Adds a member called name, with the title it is known by (such as "Senior Engineer"), to the team; initialPrompt is its brief for its first turn, "" for none (never undefined or null).
+    // title, modelName (such as "opus") and modelEffort (such as "high") are required and never blank; the server refuses the call without them.
+    const createTeamMember = async ( teamID, name, title, initialPrompt, modelName, modelEffort ) => {
         return await request("create-team-member", {
             body: {
                 teamID: teamID,
                 name: name,
-                initialPrompt: initialPrompt
+                title: title,
+                initialPrompt: initialPrompt,
+                modelName: modelName,
+                modelEffort: modelEffort
             }
         });
     };

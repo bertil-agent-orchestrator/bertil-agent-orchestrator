@@ -18,11 +18,14 @@ public class TeamTemplate {
     // The prompts a team made from the template gets on a schedule; missing in the JSON means none (an empty list)
     public List<CronJob> cronJobs;
 
-    // One member of the template: { "name": "Sarah", "prompt": "You are Sarah, an expert on travel in Africa." }
+    // One member of the template: { "name": "Sarah", "title": "Travel expert", "prompt": "You are Sarah, an expert on travel in Africa." }
     public static class Member {
 
         // What the member is called, such as "Sarah"; required
         public String name;
+
+        // What the member does in the team, such as "Travel expert"; required, like the name
+        public String title;
 
         // Who the member is and what it should do, such as "You are Sarah, an expert on travel in Africa."; missing in the JSON means none ("")
         public String prompt;

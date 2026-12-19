@@ -20,6 +20,9 @@ public class TeamMember {
     // What the member is called, such as "Max"; shown in front of every log line and in front of its messages to the others
     private final String name;
 
+    // What the member does in the team, such as "Back-end developer"; "" for none, never null. Shown in the members table, not sent to claude
+    private final String title;
+
     // The one Claude conversation of this member; every prompt continues the same session
     private final ClaudeCodeInstance claudeCodeInstance;
 
@@ -60,6 +63,7 @@ public class TeamMember {
             LogService logService,
             ProcessService processService,
             String name,
+            String title,
             String workingDirectory,
             String modelName,
             String modelEffort,
@@ -73,8 +77,13 @@ public class TeamMember {
         if (initialPrompt == null) {
             throw new IllegalArgumentException("The initial prompt must not be null; use \"\" for none.");
         }
+        // A title is never null either: "" means none
+        if (title == null) {
+            throw new IllegalArgumentException("The title must not be null; use \"\" for none.");
+        }
         this.id = ID_PREFIX + UUIDUtil.generate();
         this.name = name;
+        this.title = title;
         this.modelName = modelName;
         this.modelEffort = modelEffort;
         this.initialPrompt = initialPrompt;
@@ -103,6 +112,11 @@ public class TeamMember {
     // What the member is called, such as "Max".
     public String getName() {
         return this.name;
+    }
+
+    // What the member does in the team, such as "Back-end developer"; "" when there is none.
+    public String getTitle() {
+        return this.title;
     }
 
     // The model the member's claude runs, such as "opus".

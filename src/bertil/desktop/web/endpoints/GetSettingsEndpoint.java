@@ -1,7 +1,7 @@
 package bertil.desktop.web.endpoints;
 
+import bertil.desktop.configuration.Configuration;
 import bertil.desktop.exceptions.BertilException;
-import bertil.desktop.team.TeamService;
 import bertil.desktop.web.AbstractEndpoint;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
@@ -10,21 +10,23 @@ import bertil.desktop.web.RequestData;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// "get-settings": settings of this server the front-end needs, such as the working directory it suggests for a new team; add more settings here as they are needed.
+// "get-settings": settings of this server the front-end needs, such as the working directory and model it suggests for a new team or member; add more settings here as they are needed.
 public class GetSettingsEndpoint extends AbstractEndpoint {
 
-    private final TeamService teamService;
+    private final Configuration configuration;
 
-    // Takes the service that knows the default working directory.
-    public GetSettingsEndpoint(TeamService teamService) {
-        this.teamService = teamService;
+    // Takes the configuration, which holds the defaults the front-end prefills.
+    public GetSettingsEndpoint(Configuration configuration) {
+        this.configuration = configuration;
     }
 
-    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_desktop" }: the project folder, which only the server knows, since it is the folder the server runs from.
+    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_desktop", "defaultModelName": "haiku", "defaultModelEffort": "medium" }: the project folder, which only the server knows, and the model and effort from the config files, which the front-end prefills when adding a member.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
-        json.put("defaultWorkingDirectory", this.teamService.getDefaultWorkingDirectory());
+        json.put("defaultWorkingDirectory", this.configuration.getDefaultWorkingDirectory());
+        json.put("defaultModelName", this.configuration.getAgentModelName());
+        json.put("defaultModelEffort", this.configuration.getAgentModelEffort());
         output.send200JSON(json);
     }
 
