@@ -60,6 +60,14 @@ public class RequestData {
         return value;
     }
 
+    // The trimmed string value from the JSON body, "" when it is blank, or a 400 with the error message when the key is missing; for values where "" means something, such as clearing a task.
+    public String getPostDataOrBlank(String key, String errorMessage) throws BadRequestException {
+        if (this.postDataMap.get(key) == null) {
+            throw new BadRequestException(errorMessage);
+        }
+        return StringUtil.coalesce(this.getOptionalPostData(key), "");
+    }
+
     // The trimmed string value from the JSON body, or null when it is missing or blank.
     // A value that isn't a JSON string (such as true or 42) gives a 400, since the front-end only sends strings.
     public String getOptionalPostData(String key) throws BadRequestException {

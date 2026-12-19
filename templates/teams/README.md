@@ -26,6 +26,6 @@ A template has:
 }
 ```
 
-Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.json` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
+Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.json` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, set their current tasks, put them on call or take them off call, and show the user a toast.
 
 Messages are read aloud on the team page, so the examples ask the members for short answers in plain text, without markdown.

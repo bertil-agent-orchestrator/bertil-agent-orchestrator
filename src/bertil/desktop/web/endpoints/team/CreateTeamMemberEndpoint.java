@@ -21,7 +21,7 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
         this.teamService = teamService;
     }
 
-    // Takes the JSON body { "teamID", "name", "title", "modelName", "modelEffort", "initialPrompt" } (name, title, modelName and modelEffort are required, such as "John Coder" and "opus"; initialPrompt is optional; missing or blank means none) and answers the team's summary.
+    // Takes the JSON body { "teamID", "name", "title", "modelName", "modelEffort", "initialPrompt", "currentTask" } (name, title, modelName and modelEffort are required, such as "John Coder" and "opus"; initialPrompt and currentTask are optional; missing or blank means none) and answers the team's summary.
     // A missing or blank required value, an ended team, a duplicate name, or one with its maximum of members, gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
@@ -33,6 +33,8 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
         String modelEffort = requestData.getPostData("modelEffort", "The model effort is missing.");
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no initial prompt)
         String initialPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialPrompt"), "");
+        // Optional in the same way: what the member should start working on
+        String currentTask = StringUtil.coalesce(requestData.getOptionalPostData("currentTask"), "");
 
         Team team = this.findTeam(teamID);
 
@@ -41,7 +43,7 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
             throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so no member can join.");
         }
 
-        this.teamService.createTeamMember(team, name, title, modelName, modelEffort, initialPrompt);
+        this.teamService.createTeamMember(team, name, title, modelName, modelEffort, initialPrompt, currentTask);
 
         output.send200JSON(toSummaryJSON(team));
 

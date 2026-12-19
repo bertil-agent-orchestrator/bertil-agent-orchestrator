@@ -88,7 +88,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // A member: who it is and what its title is, whether it is on call, what it is doing right now, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
+    // A member: who it is and what its title is, whether it is on call, what it is doing right now, its current task, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
     // The status is "IDLE", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
@@ -98,6 +98,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("onCall", member.isOnCall());
         json.put("status", member.getStatus().name());
         json.put("currentActivity", member.getCurrentActivity());
+        json.put("currentTask", member.getCurrentTask());
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
         json.put("initialPrompt", member.getInitialPrompt());
@@ -106,7 +107,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, and null for the initial team prompt.
+    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for a task or on call update.
     private static Map<String, Object> toJSON(TeamEvent event) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", event.getID());

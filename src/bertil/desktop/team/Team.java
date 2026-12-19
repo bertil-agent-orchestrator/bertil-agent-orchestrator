@@ -3,6 +3,7 @@ package bertil.desktop.team;
 import bertil.claudewrapper.claude.ClaudeCodeResult;
 import bertil.claudewrapper.utils.NumberUtil;
 import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.team.exceptions.TeamMemberCurrentTaskUnchangedException;
 import bertil.desktop.team.exceptions.DuplicateTeamMemberNameException;
 import bertil.desktop.team.exceptions.MaxTeamMembersReachedException;
 import bertil.desktop.team.exceptions.TeamMemberOnCallUnchangedException;
@@ -164,9 +165,10 @@ public class Team extends Thread {
     }
 
     // Adds a member; it gets its first turn when its place in the round comes. Can be called before or after start().
+    // currentTask is what it should start working on, which adds a task event after the joined event; "" for none, never null.
     // Throws a MaxTeamMembersReachedException when the team already has its maximum number of members, and a DuplicateTeamMemberNameException when a member has the same name.
     // Synchronized with end() and the loop's waiting, so no member can be added while the team is ending, and a waiting loop wakes up for it.
-    public synchronized void addMember(TeamMember member) throws MaxTeamMembersReachedException, DuplicateTeamMemberNameException {
+    public synchronized void addMember(TeamMember member, String currentTask) throws MaxTeamMembersReachedException, DuplicateTeamMemberNameException {
 
         // Fail fast: an ended team is over, so a new member would be a mistake in the caller
         if (this.ended) {
@@ -185,13 +187,18 @@ public class Team extends Thread {
             }
         }
 
-        this.members.add(member);
-
         // An event, so the others and the UI see who joined; the new member leaves it out of its own prompts, like its own messages.
         // Not to be acted on: otherwise everyone would take a turn just to say hello
         this.events.add(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getNameWithTitle() + " joined the team.", false));
 
         this.logService.info(Team.class, this.labeled("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
+
+        if (!currentTask.isEmpty()) {
+            this.changeCurrentTask(member, currentTask);
+        }
+
+        // Added last, so the loop, which reads the list without the lock, can't give the member a turn before its events and task are in place
+        this.members.add(member);
 
         // A new member may have something to answer (its initial prompt, or what was said before it joined), so a loop waiting for something to do wakes up
         this.notifyAll();
@@ -247,6 +254,7 @@ public class Team extends Thread {
 
     // Puts one of the team's members on call or takes it off call: a member that is off call is skipped in the round robin (a turn already running finishes).
     // Throws a TeamMemberOnCallUnchangedException when the member already is on call or off call, so the caller knows nothing changed.
+    // Adds an event, so the others know who answers and the UI shows it; not to be acted on, like a join, so it gives nobody a turn.
     // Wakes the loop, so a member put on call again gets its turn if it missed something. Synchronized with the loop's waiting, so the wake-up can't be missed.
     public synchronized void setMemberOnCall(TeamMember member, boolean onCall) throws TeamMemberOnCallUnchangedException {
         // Fail fast: a member of another team is a mistake in the caller
@@ -257,8 +265,31 @@ public class Team extends Thread {
             throw new TeamMemberOnCallUnchangedException("Member \"" + member.getName() + "\" is already " + (onCall ? "on call" : "off call") + ".");
         }
         member.setOnCall(onCall);
-        this.logService.info(Team.class, this.labeled("Member \"" + member.getName() + "\" is now " + (onCall ? "on call" : "off call") + "."));
-        this.notifyAll();
+        String text = member.getName() + " is now " + (onCall ? "on call" : "off call") + ".";
+        this.addEventAndWake(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, text, false));
+        this.logService.info(Team.class, this.labeled(text));
+    }
+
+    // Gives one of the team's members a task, replaces the one it has, or clears it with "", and adds an event that says so.
+    // A new task wakes only that member (once it is on call); a cleared one wakes nobody. Doesn't resume a paused team, so a member's API call can't retry a failing run.
+    // Throws a TeamMemberCurrentTaskUnchangedException when the member already has exactly that task, or has none to clear, so the caller knows nothing changed.
+    public synchronized void setMemberCurrentTask(TeamMember member, String currentTask) throws TeamMemberCurrentTaskUnchangedException {
+        // Fail fast: a member of another team is a mistake in the caller
+        if (!this.members.contains(member)) {
+            throw new IllegalArgumentException("\"" + member.getName() + "\" is not a member of team \"" + this.label + "\".");
+        }
+        if (member.getCurrentTask().equals(currentTask)) {
+            throw new TeamMemberCurrentTaskUnchangedException("Member \"" + member.getName() + "\" already has " + (currentTask.isEmpty() ? "no current task" : "that current task") + ".");
+        }
+        this.changeCurrentTask(member, currentTask);
+    }
+
+    // Sets the member's task, then adds the event, in that order so a member woken by the event always finds the task in its prompt.
+    private void changeCurrentTask(TeamMember member, String currentTask) {
+        member.setCurrentTask(currentTask);
+        String text = currentTask.isEmpty() ? member.getName() + " has no current task anymore." : member.getName() + "'s current task is now: " + currentTask;
+        this.addEventAndWake(new TeamEvent(TeamEvent.Type.MEMBER_TASK_UPDATED, null, null, text, !currentTask.isEmpty(), member));
+        this.logService.info(Team.class, this.labeled(text));
     }
 
     // Adds the event and wakes the loop if it is waiting for something new; synchronized with the loop's waiting, so the wake-up can't be missed.
@@ -331,7 +362,7 @@ public class Team extends Thread {
 
     // Whether the member has something to answer: its first turn when it has an initial prompt (so the prompt is delivered),
     // or an event by someone else it has not been sent. A member without an initial prompt waits until there is something to answer, such as the user's first message.
-    // Only events that should be acted on count; the others (such as a join or a failed run) are passed on with the next prompt, but wake nobody.
+    // Only events that this member should act on count; the others (such as a join, a failed run or another member's new task) are passed on with the next prompt, but wake nobody.
     // A member that is off call never has anything new, so the round robin skips it.
     private boolean hasSomethingNew(TeamMember member) {
         if (!member.isOnCall()) {
@@ -341,7 +372,7 @@ public class Team extends Thread {
             return true;
         }
         for (TeamEvent event : this.newEventsFor(member)) {
-            if (event.shouldBeActedOn()) {
+            if (event.shouldBeActedOnBy(member)) {
                 return true;
             }
         }
@@ -441,7 +472,7 @@ public class Team extends Thread {
         this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason + " The discussion is paused until the next external event."));
     }
 
-    // The prompt for the member's turn: its initial prompt on the first turn, then the new events as plain text lines, then whose turn it is.
+    // The prompt for the member's turn: its initial prompt on the first turn, then the new events as plain text lines, then its current task, then whose turn it is.
     // Plain text rather than JSON, since it reads like a conversation to Claude and uses fewer tokens.
     private String buildPrompt(TeamMember member) {
 
@@ -461,6 +492,8 @@ public class Team extends Thread {
                     prompt.append("[").append(event.getSource()).append("]: ").append(event.getText()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
                     prompt.append("[").append(event.getAuthor().getNameWithTitle()).append(" joined the team]\n");
+                } else if (event.getType() == TeamEvent.Type.MEMBER_TASK_UPDATED || event.getType() == TeamEvent.Type.MEMBER_ON_CALL_UPDATED) {
+                    prompt.append("[").append(event.getText()).append("]\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_ERROR) {
                     prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText()).append("\n");
                 } else {
@@ -468,6 +501,13 @@ public class Team extends Thread {
                 }
             }
             prompt.append("\n");
+        }
+
+        // Sent on every turn while the member has a task, so it isn't lost in a long discussion. The task stays until someone clears it, so a member woken for something else is told not to redo it
+        String currentTask = member.getCurrentTask();
+        if (!currentTask.isEmpty()) {
+            prompt.append("Your current task: ").append(currentTask).append("\n");
+            prompt.append("If you have already reported it as done, don't do it again.\n\n");
         }
 
         // The claude process exits once the member has replied, and its own message gives it no new turn, so a member that only promises to do something would never do it

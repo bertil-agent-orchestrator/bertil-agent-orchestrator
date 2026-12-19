@@ -21,7 +21,7 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "7";
+    public static final String VERSION = "8";
 
     // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file throws, which stops the server before it starts.
     public static void main(String[] args) throws BertilException {

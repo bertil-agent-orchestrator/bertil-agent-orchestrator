@@ -13,7 +13,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 ## ⚠️ Before you run it
 
 - **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
-- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. A team stops after 100 turns, and each turn is capped at 20 Claude turns and $2 (Claude Code's own estimate).
+- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.max.turns.cnf`, `agent.max.turns.cnf` and `agent.max.budget.usd.cnf`, for example to 100, 20 and 2.
 - **The server is for this machine only.** It listens on `127.0.0.1`, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that runs on your machine can call it.
 
 ## Requirements
@@ -53,6 +53,9 @@ Every setting is one file in `config/`, holding only its value. A missing, empty
 | `webserver.public.folder.cnf` | `public` | The folder the web pages are served from |
 | `agent.model.name.cnf` | `opus` | The model every member runs with, such as `opus` or `sonnet` |
 | `agent.model.effort.cnf` | `high` | The effort level every member runs with, such as `medium` or `high` |
+| `agent.max.turns.cnf` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
+| `agent.max.budget.usd.cnf` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
+| `team.max.turns.cnf` | `240000` | The most turns a team takes before it ends itself |
 
 The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer.
 
@@ -67,8 +70,9 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
-| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
+| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional), `currentTask` (optional) | The team summary |
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
+| `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
 | `create-external-event` | `teamID`, `source`, `text` | The team summary |
 | `create-team-cron-job` | `teamID`, `pattern` (five-field cron), `prompt` | The team summary |
 | `end-team` | `teamID` | The team summary |
@@ -80,18 +84,19 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
 
 - **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max is thinking..."` or `"Idle"`), `ended`, `maxTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
-- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for the initial team prompt), `text` and `shouldBeActedOn`.
+- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for a task or on call update), `text` and `shouldBeActedOn`. A member's new task is an event of the type `"MEMBER_TASK_UPDATED"`; only that member acts on it. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, which gives nobody a turn.
 - **A cron job** has `pattern` and `prompt`.
 - **A member** has:
 
 | Field | What it is |
 | --- | --- |
-| `id` | The member's ID, which `update-team-member-on-call` takes as `memberID` |
+| `id` | The member's ID, which `update-team-member-on-call` and `update-team-member-current-task` take as `memberID` |
 | `name` | The member's name |
 | `title` | What the member does in the team, such as `"Back-end developer"`, or `""` |
 | `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
 | `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
 | `currentActivity` | What it is doing right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
+| `currentTask` | What it was told to work on, such as `"Review WebServerService for security issues"`, or `""`; it is sent to the member on every turn until it is replaced or cleared |
 | `modelName` | The model it runs with, such as `"opus"` (from `agent.model.name.cnf`) |
 | `modelEffort` | The effort level it runs with, such as `"high"` (from `agent.model.effort.cnf`) |
 | `initialPrompt` | Its brief for its first turn, or `""` |
@@ -112,6 +117,12 @@ To add a member called John with the title "senior backend developer" to a team,
 curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"opus","modelEffort":"high"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
+To give a member a task, which is added to the discussion and gives that member a turn (send `""` to clear it, which wakes nobody; the task the member already has gets a 400):
+
+```sh
+curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Review WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
+```
+
 `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.
 
 ## Team templates
@@ -120,7 +131,7 @@ See [templates/teams/README.md](templates/teams/README.md) for the format. Three
 
 - `example_trip_planner.json`: a leader and two travel experts.
 - `example_scheduled_weather.json`: a weather reporter with a cron job.
-- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. The specialists it hires change files and run commands in the team's working directory.
+- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, sets each one's current task, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. The specialists it hires change files and run commands in the team's working directory.
 
 ## Contributing and license
 

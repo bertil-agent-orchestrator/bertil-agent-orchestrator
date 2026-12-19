@@ -44,6 +44,20 @@ public class TeamMember {
     // True by default. Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile boolean onCall = true;
 
+    // What the member should be working on right now, such as "Review WebServerService for security issues"; "" for none, never null. Sent with every prompt while it is set.
+    // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
+    private volatile String currentTask = "";
+
+    // What the member should be working on right now; "" when it has no task.
+    public String getCurrentTask() {
+        return this.currentTask;
+    }
+
+    // Package-private: changed through Team.setMemberCurrentTask, which also adds the event that tells the team. "" clears it, never null.
+    void setCurrentTask(String currentTask) {
+        this.currentTask = currentTask;
+    }
+
     // Whether the member is on call, so it gets turns in the round robin.
     public boolean isOnCall() {
         return this.onCall;

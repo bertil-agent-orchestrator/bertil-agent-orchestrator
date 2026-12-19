@@ -23,6 +23,9 @@
     // Who the user's messages are from, as the members see them: "[User]: ..."
     const USER_SOURCE = "User";
 
+    // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
+    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_TASK_UPDATED", "MEMBER_ON_CALL_UPDATED"];
+
     // The cost in dollars with 4 decimals, such as "$0.1234", since the server's numbers can carry float noise such as 0.30000000000000004
     const formatCost = ( costUSD ) => {
         return `$${costUSD.toFixed(4)}`;
@@ -53,8 +56,8 @@
             className: "event-time"
         });
 
-        // A member joining is a note, not something said, so it has no author in front
-        if( event.type === "MEMBER_JOINED" ) {
+        // A member joining, getting a new task or going on or off call is a note, not something said, so it has no author in front
+        if( NOTE_EVENT_TYPES.includes(event.type) ) {
             bertilComponents.appendSpan(line, {
                 label: event.text
             });
@@ -125,9 +128,9 @@
         parts.chat.scrollTop = parts.chat.scrollHeight;
     };
 
-    // What is said aloud for an event: who said it, then what, such as "Bertil says: Hello"; a join is spoken as is ("Viktor joined the team.")
+    // What is said aloud for an event: who said it, then what, such as "Bertil says: Hello"; a note, such as a join, is spoken as is ("Viktor joined the team.")
     const toSpokenText = ( event ) => {
-        if( event.type === "MEMBER_JOINED" ) {
+        if( NOTE_EVENT_TYPES.includes(event.type) ) {
             return event.text;
         }
         if( event.type === "INITIAL_TEAM_PROMPT" ) {
@@ -186,7 +189,7 @@
     // Reads the text aloud with the browser's text-to-speech, as short utterances; the browser queues them, so events are spoken one after another, in order.
     // Does nothing in a browser without speech synthesis.
     const speak = ( text ) => {
-        if( !( "speechSynthesis" in window ) ) {
+        if( !("speechSynthesis" in window) ) {
             return;
         }
         for( const chunk of splitForSpeech(text) ) {
@@ -205,7 +208,7 @@
     // instead of pausing and resuming every few seconds, which made an audible gap. Speech with no sign of life for a long time is stuck, so it is cancelled;
     // otherwise the queue would never move again, and Talk would ignore the user forever, since it ignores everything heard while the page speaks
     const watchSpeech = () => {
-        if( !( "speechSynthesis" in window ) ) {
+        if( !("speechSynthesis" in window) ) {
             return;
         }
         setInterval(() => {
@@ -266,7 +269,7 @@
         return "Idle";
     };
 
-    // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, what it is doing, the model and effort it runs with, and its initial prompt.
+    // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, its current task, what it is doing, the model and effort it runs with, and its initial prompt.
     // Rebuilt when a member has changed; it has no inputs that would lose what the user typed.
     const showMembers = ( team, teamID, parts ) => {
 
@@ -279,7 +282,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of [ "Name", "Title", "On call", "Activity", "Model", "Effort", "Initial prompt" ] ) {
+        for( const label of ["Name", "Title", "On call", "Current task", "Activity", "Model", "Effort", "Initial prompt"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -290,7 +293,8 @@
             const row = bertilComponents.appendTableRow(table);
             // The name with its title in brackets, such as "john (senior backend developer)"
             bertilComponents.appendTableCell(row, {
-                label: `${member.name} (${member.title})`
+                label: `${member.name} (${member.title})`,
+                className: "name"
             });
 
             // Yes or No, and a button that switches the member to the other one, then shows the team at once, without waiting for the next refresh
@@ -311,6 +315,12 @@
                         parts.membersError.innerText = `Could not update ${member.name}: ${error.message}`;
                     }
                 }
+            });
+
+            // What the member was told to work on, which stays until it is replaced or cleared, unlike the activity, which changes by the second
+            bertilComponents.appendTableCell(row, {
+                label: member.currentTask === "" ? "None" : member.currentTask,
+                className: "member-current-task"
             });
 
             bertilComponents.appendTableCell(row, {
@@ -353,7 +363,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of [ "Pattern", "Prompt" ] ) {
+        for( const label of ["Pattern", "Prompt"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });

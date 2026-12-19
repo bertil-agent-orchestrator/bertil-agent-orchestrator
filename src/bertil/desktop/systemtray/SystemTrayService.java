@@ -55,8 +55,8 @@ public class SystemTrayService {
         // The PNG at the size the tray asks for; there is no fallback image, so a failure here stops the server
         Image image = loadImage(systemTray.getTrayIconSize());
 
-        // The tooltip shows just "v" and the version, so the user can see which server is running when hovering over the icon
-        TrayIcon icon = new TrayIcon(image, "v" + Main.VERSION, this.createMenu());
+        // The tooltip shows the name and the version, such as "Bertil Desktop v8", so the user can see which server is running when hovering over the icon
+        TrayIcon icon = new TrayIcon(image, "Bertil Desktop v" + Main.VERSION, this.createMenu());
 
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {

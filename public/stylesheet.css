@@ -119,9 +119,17 @@ tr:first-child td {
     font-weight: bold;
 }
 
+td.name {
+    white-space: nowrap;
+}
+
 /* A member's initial prompt in the members table keeps its line breaks, since prompts are often several lines long */
 td.initial-prompt {
-    white-space: pre-wrap;
+    white-space: nowrap;
+}
+
+td.initial-prompt br {
+    display: none;
 }
 
 /* Whether a member is on call: the answer and its button on one line, with the answer as wide as "Yes" so the buttons line up */
@@ -132,6 +140,13 @@ td.member-on-call {
 td.member-on-call span {
     display: inline-block;
     width: 40px;
+}
+
+/* A member's current task wraps at a readable width and keeps its line breaks, so the whole task can be read */
+td.member-current-task {
+    min-width: 220px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* A member's activity has a fixed width and breaks long words, so the table doesn't jump every time it changes */
@@ -199,9 +214,11 @@ td.member-activity {
     color: #ff6b6b;
 }
 
-/* The setting and joins are notes about the discussion, not something said, so they are gray and italic */
+/* The setting, joins, task updates and on call updates are notes about the discussion, not something said, so they are gray and italic */
 .event-initial_team_prompt,
-.event-member_joined {
+.event-member_joined,
+.event-member_task_updated,
+.event-member_on_call_updated {
     color: #aaaaaa;
     font-style: italic;
 }

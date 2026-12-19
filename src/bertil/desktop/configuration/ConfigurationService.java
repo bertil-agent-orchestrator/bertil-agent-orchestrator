@@ -30,6 +30,9 @@ public class ConfigurationService {
                 readString("webserver.public.folder"),
                 readString("agent.model.name"),
                 readString("agent.model.effort"),
+                readPositiveInteger("agent.max.turns"),
+                readPositiveInteger("agent.max.budget.usd"),
+                readPositiveInteger("team.max.turns"),
                 // Not a file: the folder the server runs from, which is the project folder (start.bat changes to it first), absolute
                 Path.of("").toAbsolutePath().toString()
         );
@@ -79,6 +82,22 @@ public class ConfigurationService {
             throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
         }
         return port;
+    }
+
+    // The content of config/<name>.cnf as a whole number of at least 1, such as a limit; anything else throws, so a typo can't turn a limit off.
+    private int readPositiveInteger(String name) throws BertilException {
+        String value = readString(name);
+        int number;
+        try {
+            number = Integer.parseInt(value);
+        } catch (NumberFormatException exception) {
+            number = -1;
+        }
+        // 0 or less is as invalid as something that isn't a whole number
+        if (number < 1) {
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a whole number from 1 to " + Integer.MAX_VALUE + ", such as 100, not \"" + value + "\".");
+        }
+        return number;
     }
 
     // The content of config/<name>.cnf as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.
