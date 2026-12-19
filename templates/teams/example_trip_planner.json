@@ -1,5 +1,6 @@
 {
     "name": "Trip planning",
+    "workingDirectory": ".",
     "prompt": "We are a small team that plans trips for the user. Steve leads the team, Sarah knows Africa and Anna knows Europe. Keep every message brief, at most three sentences, in plain text with no markdown (no headings, lists, bold or links), since messages are read aloud. Address people by name, don't repeat what others have already said, and answer PASS when you have nothing new to add.",
     "members": [
         {

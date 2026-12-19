@@ -215,12 +215,40 @@
             });
         }
 
-        appendTeamTemplates(parent, createTeam, errorParagraph);
+        // The template chosen last, so refocusing its message box doesn't reset a working directory the user has edited
+        let chosenTemplate = undefined;
+
+        // Choosing a template fills the working directory from its workingDirectory, or from the project folder when it has none, so the user can still change it before creating the team
+        const chooseTemplate = async ( template ) => {
+            if( template === chosenTemplate ) {
+                return;
+            }
+            chosenTemplate = template;
+            // A template without a workingDirectory (missing, null or blank) falls back to the project folder, which only the server knows
+            let workingDirectory = template.workingDirectory;
+            if( workingDirectory === undefined || workingDirectory === null || workingDirectory.trim() === "" ) {
+                try {
+                    const settings = await bertilAPI.getSettings();
+                    workingDirectory = settings.defaultWorkingDirectory;
+                } catch( error ) {
+                    errorParagraph.innerText = `Could not get the settings: ${error.message}`;
+                    return;
+                }
+            }
+            // The settings may have come back after another template was chosen, so an answer for a template no longer chosen is dropped
+            if( chosenTemplate !== template ) {
+                return;
+            }
+            workingDirectoryInput.value = workingDirectory;
+        };
+
+        appendTeamTemplates(parent, createTeam, chooseTemplate, errorParagraph);
     };
 
     // Adds a table of every team template, its members and a Create button that creates a team from it with the form's label and working directory.
+    // Focusing a template's message box chooses the template, which fills the working directory first.
     // Fetched once, since templates only change when the server restarts.
-    const appendTeamTemplates = async ( parent, createTeam, errorParagraph ) => {
+    const appendTeamTemplates = async ( parent, createTeam, chooseTemplate, errorParagraph ) => {
 
         bertilComponents.appendHeader2(parent, {
             label: "Team templates"
@@ -292,6 +320,11 @@
                     event.preventDefault();
                     createFromTemplate();
                 }
+            });
+
+            // Choosing the template by focusing its message box fills the working directory before the user types or creates the team
+            messageInput.addEventListener("focus", () => {
+                chooseTemplate(template);
             });
         }
     };

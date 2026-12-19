@@ -8,6 +8,7 @@ A template has:
 
 - `name` (required): shown on the start page, and the label of a team made from it when you don't give one.
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
+- `workingDirectory` (optional): the folder every member works in, such as `"C:\\code\\my-repo"`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template.
 - `members` (optional): the members, in the order they take turns, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
 - `cronJobs` (optional): prompts the team gets on a schedule, each with a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`. See `example_scheduled_weather.json`.
 

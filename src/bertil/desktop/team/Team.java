@@ -470,7 +470,10 @@ public class Team extends Thread {
             prompt.append("\n");
         }
 
-        prompt.append("It is your turn. Reply with only what you say, or exactly ").append(PASS).append(" if you have nothing to add.");
+        // The claude process exits once the member has replied, and its own message gives it no new turn, so a member that only promises to do something would never do it
+        prompt.append("It is your turn. If something needs doing, do it now with your tools, before you reply: your turn ends when you reply, and you only get another one when someone else writes something.");
+        prompt.append(" Never say you will do something later; do it, then say what you did.");
+        prompt.append(" Reply with only what you say, or exactly ").append(PASS).append(" if you have nothing to add.");
 
         return prompt.toString();
     }

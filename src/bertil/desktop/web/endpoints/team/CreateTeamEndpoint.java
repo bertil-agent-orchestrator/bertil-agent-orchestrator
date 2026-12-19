@@ -26,7 +26,8 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String label = requestData.getPostData("label", "The label is missing.");
-        String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing.");
+        // Required: a blank one counts as missing, and the message says what to send, since the front-end's input may be empty
+        String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing: send the folder every member works in, such as \"C:\\code\\my-repo\".");
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no shared setting)
         String initialTeamPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialTeamPrompt"), "");
 

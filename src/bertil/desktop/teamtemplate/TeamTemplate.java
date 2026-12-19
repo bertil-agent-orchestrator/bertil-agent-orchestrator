@@ -12,6 +12,10 @@ public class TeamTemplate {
     // The setting every member shares, such as "We are planning a trip for the user."; it becomes the team's initial team prompt, its first event. Missing in the JSON means none (""), filled in by TeamTemplateService
     public String prompt;
 
+    // The folder every member of a team made from the template works in, such as "C:\code\my-repo" or "." for the project folder; optional. Missing in the JSON means none (""), and the start page then uses the project folder.
+    // TeamTemplateService makes a relative folder absolute, so the start page gets a full path
+    public String workingDirectory;
+
     // The members a team made from the template starts with, in the order they take turns; missing in the JSON means none (an empty list)
     public List<Member> members;
 

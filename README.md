@@ -75,6 +75,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
 | `create-toast` | `title`, `text`, `type` (optional, for the icon: `"NONE"` by default, `"INFO"`, `"WARNING"` or `"ERROR"`) | The plain text `ok` |
 
+`create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created.
+
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
 
 - **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max is thinking..."` or `"Idle"`), `ended`, `maxTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).

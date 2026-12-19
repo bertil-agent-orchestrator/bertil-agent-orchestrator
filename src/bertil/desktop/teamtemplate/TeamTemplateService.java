@@ -9,6 +9,8 @@ import bertil.desktop.utils.JSONUtil;
 import bertil.desktop.utils.StringUtil;
 
 import java.io.File;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -55,6 +57,8 @@ public class TeamTemplateService {
             throw new BertilException("The team template \"" + file.getPath() + "\" has no name.");
         }
         template.prompt = StringUtil.coalesce(template.prompt, "");
+        // Optional: a missing folder stays "" for the start page to fill in with the project folder
+        template.workingDirectory = this.readWorkingDirectory(file, template.workingDirectory);
 
         if (template.members == null) {
             template.members = new ArrayList<>();
@@ -86,6 +90,19 @@ public class TeamTemplateService {
         }
 
         return template;
+    }
+
+    // Makes the working directory of a template absolute and normalized, so "." becomes the folder the server runs from, the same as get-settings; "" when missing or blank.
+    // The folder isn't checked to exist here: a team made from the template with a missing folder gets a 400 from create-team, which says so.
+    private String readWorkingDirectory(File file, String workingDirectory) throws BertilException {
+        if (StringUtil.isEmpty(workingDirectory)) {
+            return "";
+        }
+        try {
+            return Path.of(workingDirectory.trim()).toAbsolutePath().normalize().toString();
+        } catch (InvalidPathException exception) {
+            throw new BertilException("The working directory \"" + workingDirectory + "\" in the team template \"" + file.getPath() + "\" is not a valid path.");
+        }
     }
 
     // Every team template, read-only, since they only change when the server restarts.
