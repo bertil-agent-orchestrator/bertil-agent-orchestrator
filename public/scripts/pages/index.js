@@ -105,26 +105,27 @@
         // Creates the team, posts the user's first message (if any), then adds one member per template member (none for an empty team), and goes to its page.
         // The message goes in before the members, so every member's first turn answers it instead of starting without it.
         // The label and working directory are required by the server, so empty ones are stopped here first.
-        const createTeam = async ( template, firstMessage = "" ) => {
+        const createTeam = async ( template, firstMessage = "", workingDirectoryOverride = undefined ) => {
             if( creating ) {
                 return;
             }
             creating = true;
             try {
-                await createTeamOnce(template, firstMessage);
+                await createTeamOnce(template, firstMessage, workingDirectoryOverride);
             } finally {
                 creating = false;
             }
         };
 
         // Does the work of createTeam, once.
-        const createTeamOnce = async ( template, firstMessage ) => {
+        const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride ) => {
             let label = labelInput.value.trim();
             // A team from a template is called after the template unless the user typed a label, so the label field can be left empty for templates
             if( label === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
                 label = template.name;
             }
-            const workingDirectory = workingDirectoryInput.value.trim();
+            // A template row passes its own working directory; the empty team uses the form's field
+            const workingDirectory = workingDirectoryOverride === undefined ? workingDirectoryInput.value.trim() : workingDirectoryOverride;
             if( label === "" ) {
                 errorParagraph.innerText = "Give the team a label.";
                 return;
@@ -215,40 +216,12 @@
             });
         }
 
-        // The template chosen last, so refocusing its message box doesn't reset a working directory the user has edited
-        let chosenTemplate = undefined;
-
-        // Choosing a template fills the working directory from its workingDirectory, or from the project folder when it has none, so the user can still change it before creating the team
-        const chooseTemplate = async ( template ) => {
-            if( template === chosenTemplate ) {
-                return;
-            }
-            chosenTemplate = template;
-            // A template without a workingDirectory (missing, null or blank) falls back to the project folder, which only the server knows
-            let workingDirectory = template.workingDirectory;
-            if( workingDirectory === undefined || workingDirectory === null || workingDirectory.trim() === "" ) {
-                try {
-                    const settings = await bertilAPI.getSettings();
-                    workingDirectory = settings.defaultWorkingDirectory;
-                } catch( error ) {
-                    errorParagraph.innerText = `Could not get the settings: ${error.message}`;
-                    return;
-                }
-            }
-            // The settings may have come back after another template was chosen, so an answer for a template no longer chosen is dropped
-            if( chosenTemplate !== template ) {
-                return;
-            }
-            workingDirectoryInput.value = workingDirectory;
-        };
-
-        appendTeamTemplates(parent, createTeam, chooseTemplate, errorParagraph);
+        appendTeamTemplates(parent, createTeam, errorParagraph);
     };
 
-    // Adds a table of every team template, its members and a Create button that creates a team from it with the form's label and working directory.
-    // Focusing a template's message box chooses the template, which fills the working directory first.
+    // Adds a table of every team template, its members, its own working directory input and a Create button that creates a team from it with the form's label and that row's working directory.
     // Fetched once, since templates only change when the server restarts.
-    const appendTeamTemplates = async ( parent, createTeam, chooseTemplate, errorParagraph ) => {
+    const appendTeamTemplates = async ( parent, createTeam, errorParagraph ) => {
 
         bertilComponents.appendHeader2(parent, {
             label: "Team templates"
@@ -271,11 +244,20 @@
             return;
         }
 
+        // The project folder, which only the server knows, for templates without a working directory; empty if the settings can't be fetched, so the user fills it in
+        let defaultWorkingDirectory = "";
+        try {
+            const settings = await bertilAPI.getSettings();
+            defaultWorkingDirectory = settings.defaultWorkingDirectory;
+        } catch( error ) {
+            errorParagraph.innerText = `Could not get the settings: ${error.message}`;
+        }
+
         const table = bertilComponents.appendTable(container);
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Template", "Members", "Your first message", ""] ) {
+        for( const label of ["Template", "Members", "Working directory", "Your first message", ""] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -291,6 +273,11 @@
             bertilComponents.appendTableCell(row, {
                 label: template.members.map(( member ) => `${member.name} (${member.title})`).join(", ")
             });
+            // The folder the team's members work in, prefilled from the template, or from the project folder when the template has none
+            const workingDirectoryCell = bertilComponents.appendTableCell(row);
+            const templateWorkingDirectoryInput = bertilComponents.appendInputText(workingDirectoryCell);
+            templateWorkingDirectoryInput.placeholder = "Working directory";
+            templateWorkingDirectoryInput.value = template.workingDirectory === undefined || template.workingDirectory === null || template.workingDirectory.trim() === "" ? defaultWorkingDirectory : template.workingDirectory;
             const messageCell = bertilComponents.appendTableCell(row);
             // A text area, so the message can have several lines
             const messageInput = bertilComponents.appendTextArea(messageCell);
@@ -303,7 +290,7 @@
                     errorParagraph.innerText = "Write your first message to the team.";
                     return;
                 }
-                createTeam(template, firstMessage);
+                createTeam(template, firstMessage, templateWorkingDirectoryInput.value.trim());
             };
 
             const buttonCell = bertilComponents.appendTableCell(row);
@@ -320,11 +307,6 @@
                     event.preventDefault();
                     createFromTemplate();
                 }
-            });
-
-            // Choosing the template by focusing its message box fills the working directory before the user types or creates the team
-            messageInput.addEventListener("focus", () => {
-                chooseTemplate(template);
             });
         }
     };

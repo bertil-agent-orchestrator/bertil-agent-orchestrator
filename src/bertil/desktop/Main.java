@@ -2,13 +2,13 @@ package bertil.desktop;
 
 import bertil.desktop.configuration.Configuration;
 import bertil.desktop.configuration.ConfigurationService;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.file.FileService;
+import bertil.desktop.log.LogService;
 import bertil.desktop.systemtray.SystemTrayService;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
-import bertil.desktop.exceptions.BertilException;
-import bertil.desktop.file.FileService;
 import bertil.desktop.teamtemplate.TeamTemplateService;
-import bertil.desktop.log.LogService;
 import bertil.desktop.utils.DateUtil;
 import bertil.desktop.utils.UUIDUtil;
 import bertil.desktop.web.EndpointsService;
@@ -21,7 +21,7 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "6";
+    public static final String VERSION = "7";
 
     // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file throws, which stops the server before it starts.
     public static void main(String[] args) throws BertilException {
