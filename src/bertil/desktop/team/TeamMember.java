@@ -114,6 +114,11 @@ public class TeamMember {
         return this.name;
     }
 
+    // The name followed by the title in parentheses, such as "Max (Lead developer)", since a member always has a title; used where people read who someone is.
+    public String getNameWithTitle() {
+        return this.name + " (" + this.title + ")";
+    }
+
     // What the member does in the team, such as "Back-end developer"; "" when there is none.
     public String getTitle() {
         return this.title;

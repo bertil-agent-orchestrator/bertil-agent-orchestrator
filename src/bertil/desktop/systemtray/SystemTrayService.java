@@ -1,16 +1,15 @@
 package bertil.desktop.systemtray;
 
+import bertil.desktop.Main;
 import bertil.desktop.configuration.Configuration;
 import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.DesktopUtil;
 
+import javax.imageio.ImageIO;
 import java.awt.AWTException;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.MenuItem;
@@ -21,9 +20,14 @@ import java.awt.TrayIcon;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 
 // The server's icon in the system tray: a double click opens the web page, the right-click menu stops the server, and toasts are shown through it.
 public class SystemTrayService {
+
+    // The PNG shown as the icon, relative to the working directory like config/; it is also the page icon of the web server, so it lives in public/.
+    private static final String ICON_PATH = "public/favicon.png";
 
     private final Configuration configuration;
     private final LogService logService;
@@ -38,8 +42,8 @@ public class SystemTrayService {
         this.logService = logService;
     }
 
-    // Adds the icon to the system tray. Without a tray it only logs a warning, since the server works without the icon.
-    public void start() {
+    // Adds the icon to the system tray. Without a tray it only logs a warning, since the server works without the icon; a BertilException when the icon PNG can't be loaded, which stops the server before it starts.
+    public void start() throws BertilException {
 
         if (!SystemTray.isSupported()) {
             this.logService.warning(SystemTrayService.class, "There is no system tray on this machine, so the server runs without an icon and can't show toasts.");
@@ -48,7 +52,11 @@ public class SystemTrayService {
 
         SystemTray systemTray = SystemTray.getSystemTray();
 
-        TrayIcon icon = new TrayIcon(createImage(systemTray.getTrayIconSize()), "Bertil Desktop", this.createMenu());
+        // The PNG at the size the tray asks for; there is no fallback image, so a failure here stops the server
+        Image image = loadImage(systemTray.getTrayIconSize());
+
+        // The tooltip shows just "v" and the version, so the user can see which server is running when hovering over the icon
+        TrayIcon icon = new TrayIcon(image, "v" + Main.VERSION, this.createMenu());
 
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {
@@ -84,15 +92,15 @@ public class SystemTrayService {
         icon.displayMessage(title, text, type.getValue());
     }
 
-    // The right-click menu, with one option: Kill, which stops the server through the shutdown hook in Main, so every team is ended too.
+    // The right-click menu, with one option: Exit Bertil Desktop, which stops the server through the shutdown hook in Main, so every team is ended too.
     private PopupMenu createMenu() {
-        MenuItem kill = new MenuItem("Kill");
-        kill.addActionListener(event -> {
-            this.logService.info(SystemTrayService.class, "Kill was chosen in the system tray.");
+        MenuItem close = new MenuItem("Exit Bertil Desktop");
+        close.addActionListener(event -> {
+            this.logService.info(SystemTrayService.class, "Exit Bertil Desktop was chosen in the system tray.");
             System.exit(0);
         });
         PopupMenu menu = new PopupMenu();
-        menu.add(kill);
+        menu.add(close);
         return menu;
     }
 
@@ -105,24 +113,60 @@ public class SystemTrayService {
         }
     }
 
-    // Draws the icon in code, so there is no image file to ship: a white "B" on a teal disc, in the size the tray asks for so it isn't scaled.
-    private static Image createImage(Dimension size) {
-        BufferedImage image = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D graphics = image.createGraphics();
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    // Reads the PNG at ICON_PATH and scales it to the tray's size; a BertilException when the file is missing or can't be read as an image.
+    private static Image loadImage(Dimension size) throws BertilException {
 
-        graphics.setColor(new Color(0x00, 0x80, 0x80));
-        graphics.fillOval(0, 0, size.width, size.height);
+        // Checked first, so a missing file gets its own clear message instead of a null image
+        File file = new File(ICON_PATH);
+        if (!file.isFile()) {
+            BertilException exception = new BertilException("The icon file is missing.");
+            exception.addMetadata("path", file.getAbsolutePath());
+            throw exception;
+        }
 
-        // Centered by the letter's own measurements, so it fits whatever size the tray has
-        graphics.setColor(Color.WHITE);
-        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, size.height * 3 / 4));
-        FontMetrics metrics = graphics.getFontMetrics();
-        graphics.drawString("B", (size.width - metrics.stringWidth("B")) / 2, (size.height - metrics.getHeight()) / 2 + metrics.getAscent());
+        // ImageIO returns null, rather than throwing, for a file it has no reader for
+        BufferedImage original;
+        try {
+            original = ImageIO.read(file);
+        } catch (IOException exception) {
+            BertilException bertilException = new BertilException("The icon file could not be read.");
+            bertilException.addMetadata("path", file.getAbsolutePath());
+            bertilException.addMetadata("reason", exception.getMessage());
+            throw bertilException;
+        }
+        if (original == null) {
+            BertilException exception = new BertilException("The icon file is not a PNG or another image format that can be read.");
+            exception.addMetadata("path", file.getAbsolutePath());
+            throw exception;
+        }
 
+        return scaleImage(original, size);
+    }
+
+    // Scales the image down to the tray's size in steps of half, so each step is a small shrink and the result is smooth rather than aliased.
+    private static BufferedImage scaleImage(BufferedImage original, Dimension size) {
+        BufferedImage current = original;
+        int width = original.getWidth();
+        int height = original.getHeight();
+
+        // Halve while one more halving still stays at or above the target, then finish with one step to the exact size
+        while (width / 2 >= size.width && height / 2 >= size.height) {
+            width /= 2;
+            height /= 2;
+            current = drawScaled(current, width, height);
+        }
+        return drawScaled(current, size.width, size.height);
+    }
+
+    // Draws the source into a new image of the given size with bicubic interpolation at render quality, keeping the transparency of the PNG.
+    private static BufferedImage drawScaled(BufferedImage source, int width, int height) {
+        BufferedImage target = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = target.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        graphics.drawImage(source, 0, 0, width, height, null);
         graphics.dispose();
-        return image;
+        return target;
     }
 
 }

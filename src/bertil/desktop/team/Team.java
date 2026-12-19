@@ -189,7 +189,7 @@ public class Team extends Thread {
 
         // An event, so the others and the UI see who joined; the new member leaves it out of its own prompts, like its own messages.
         // Not to be acted on: otherwise everyone would take a turn just to say hello
-        this.events.add(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getName() + " joined the team.", false));
+        this.events.add(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getNameWithTitle() + " joined the team.", false));
 
         this.logService.info(Team.class, this.labeled("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
 
@@ -460,7 +460,7 @@ public class Team extends Thread {
                 } else if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT || event.getType() == TeamEvent.Type.CRON_JOB) {
                     prompt.append("[").append(event.getSource()).append("]: ").append(event.getText()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
-                    prompt.append("[").append(event.getAuthor().getName()).append(" joined the team]\n");
+                    prompt.append("[").append(event.getAuthor().getNameWithTitle()).append(" joined the team]\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_ERROR) {
                     prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText()).append("\n");
                 } else {
