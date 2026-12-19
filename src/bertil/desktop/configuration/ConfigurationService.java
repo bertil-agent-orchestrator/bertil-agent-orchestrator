@@ -1,0 +1,92 @@
+package bertil.desktop.configuration;
+
+import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.log.LogService;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+// Builds the Configuration from one file per setting, config/<name>.cnf, relative to the working directory.
+public class ConfigurationService {
+
+    // The folder the setting files are in
+    private static final String CONFIG_FOLDER = "config";
+
+    private final LogService logService;
+
+    // Takes the LogService, so it is clear in the log which settings were loaded.
+    public ConfigurationService(LogService logService) {
+        this.logService = logService;
+    }
+
+    // Reads every setting and returns a complete Configuration; throws if any file is missing, empty or invalid, so the server never starts half configured.
+    public Configuration create() throws BackendException {
+
+        Configuration configuration = new Configuration(
+                readPort("webserver.port"),
+                readOrigin("webserver.cors.allowed.origin"),
+                readString("webserver.public.folder"),
+                readString("agent.model.name"),
+                readString("agent.model.effort")
+        );
+
+        // Only that it loaded is logged, not the values, so a secret setting added later can't end up in the log
+        this.logService.info(ConfigurationService.class, "Configuration loaded from \"" + CONFIG_FOLDER + "/\"; the web server port is " + configuration.getWebserverPort() + ".");
+
+        return configuration;
+    }
+
+    // The trimmed content of config/<name>.cnf; trimmed, so a trailing newline from an editor is not part of the value.
+    private String readString(String name) throws BackendException {
+
+        Path file = Path.of(CONFIG_FOLDER, name + ".cnf");
+
+        // Fail fast: every setting is required
+        if (!Files.isRegularFile(file)) {
+            throw new BackendException("The configuration file \"" + file + "\" does not exist.");
+        }
+
+        String value;
+        try {
+            value = Files.readString(file, StandardCharsets.UTF_8).trim();
+        } catch (IOException exception) {
+            throw new BackendException("Could not read the configuration file \"" + file + "\".");
+        }
+
+        // An empty file is treated like a missing one, since an empty value is never a valid setting
+        if (value.isEmpty()) {
+            throw new BackendException("The configuration file \"" + file + "\" is empty.");
+        }
+
+        return value;
+    }
+
+    // The content of config/<name>.cnf as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.
+    private int readPort(String name) throws BackendException {
+        String value = readString(name);
+        int port;
+        try {
+            port = Integer.parseInt(value);
+        } catch (NumberFormatException exception) {
+            port = -1;
+        }
+        // A port outside the TCP range is as invalid as one that isn't a number
+        if (port < 1 || port > 65535) {
+            throw new BackendException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
+        }
+        return port;
+    }
+
+    // The content of config/<name>.cnf as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.
+    private String readOrigin(String name) throws BackendException {
+        String value = readString(name);
+        // An origin is only scheme, host and port: no "*", no path and no trailing slash, or the browser's Origin header would never match it
+        if (!value.matches("https?://[^/*\\s]+")) {
+            throw new BackendException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
+        }
+        return value;
+    }
+
+}

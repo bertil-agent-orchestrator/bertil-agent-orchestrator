@@ -1,0 +1,39 @@
+package bertil.desktop.web.endpoints.team;
+
+import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.team.Team;
+import bertil.desktop.team.TeamPool;
+import bertil.desktop.team.TeamService;
+import bertil.desktop.utils.StringUtil;
+import bertil.desktop.web.ConnectionData;
+import bertil.desktop.web.ExchangeOutput;
+import bertil.desktop.web.RequestData;
+
+// "create-team": creates and starts a team with no members; they are added with create-team-member, such as one per member of a team template.
+public class CreateTeamEndpoint extends AbstractTeamEndpoint {
+
+    private final TeamService teamService;
+
+    // Takes the pool every team lives in and the service that creates teams.
+    public CreateTeamEndpoint(TeamPool pool, TeamService teamService) {
+        super(pool);
+        this.teamService = teamService;
+    }
+
+    // Takes the JSON body { "label", "workingDirectory", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
+    // workingDirectory is the folder every member works in, such as "C:\code\my-repo"; a folder that doesn't exist gives a 400.
+    @Override
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+
+        String label = requestData.getPostData("label", "The label is missing.");
+        String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing.");
+        // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no shared setting)
+        String initialTeamPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialTeamPrompt"), "");
+
+        Team team = this.teamService.createTeam(label, workingDirectory, initialTeamPrompt);
+
+        output.send200JSON(toSummaryJSON(team));
+
+    }
+
+}

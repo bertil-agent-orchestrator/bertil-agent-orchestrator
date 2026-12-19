@@ -1,0 +1,27 @@
+Bertil Desktop
+Copyright 2026 Christoffer Pettersson
+
+Bertil Desktop runs teams of Claude Code agents on your own machine and lets
+you follow and join their discussion in the browser.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes a copy of Bertil Claude Wrapper
+(https://github.com/bertil-agents/bertil-claude-wrapper) in src/bertil/claudewrapper/.
+
+It bundles the following libraries in libs/, each under the Apache License,
+Version 2.0:
+
+- Undertow, XNIO, JBoss Logging, JBoss Threads, WildFly Common and
+  WildFly Client Config (https://undertow.io/)
+- Gson (https://github.com/google/gson)
+- Apache Commons IO and Apache Commons Lang
+
+Apache Commons IO
+Copyright 2002-2024 The Apache Software Foundation
+
+Apache Commons Lang
+Copyright 2001-2024 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).

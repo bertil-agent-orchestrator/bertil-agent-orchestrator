@@ -1,0 +1,218 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    background: #111111;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #ffffff;
+    background: #111111;
+}
+
+/* Buttons, inputs and text areas share the same look: black with a dark gray border that turns white on interaction */
+button,
+input[type="text"],
+input[type="number"],
+textarea {
+    padding: 12px 16px;
+    /* White text, since the browser's default dark text would not show on black */
+    color: #ffffff;
+    background: #000000;
+    border: 1px solid #444444;
+    border-radius: 4px;
+    /* Fades the border color instead of switching it instantly */
+    transition: all 0.24s ease;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Text and number inputs and text areas fill the width of their container */
+input[type="text"],
+input[type="number"],
+textarea {
+    width: 100%;
+    margin-bottom: 1em;
+}
+
+/* :focus as well as :active, since :active only lasts while the mouse button is held down, and :focus keeps it white while typing */
+button:hover,
+input[type="text"]:hover,
+input[type="number"]:hover,
+textarea:hover,
+button:active,
+input[type="text"]:active,
+input[type="number"]:active,
+textarea:active,
+button:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+textarea:focus {
+    border-color: #ffffff;
+}
+
+textarea {
+    min-height: 10vh;
+}
+
+/* Collapsed borders, so neighboring cells share one line instead of each drawing its own */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1em;
+}
+
+/* Space inside each cell, since border-collapse removes the spacing between cells */
+td {
+    padding: 8px 12px;
+    border: 1px solid #444444;
+}
+
+/* Turquoise links, so they stand out from the white text; :visited too, or visited links would turn the browser's default purple */
+a,
+a:visited {
+    color: #40e0d0;
+    /* No underline by default; it only shows on hover, so the link reacts to the mouse */
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+img,
+video {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Commands as a block of their own, set apart by a black background, in a monospace font so they read exactly as typed */
+code {
+    display: block;
+    padding: 1em;
+    background: #000000;
+    font-family: monospace;
+}
+
+/* The first row of a table is its header, bold so it reads as column names */
+tr:first-child td {
+    font-weight: bold;
+}
+
+/* A member's initial prompt in the members table keeps its line breaks, since prompts are often several lines long */
+td.initial-prompt {
+    white-space: pre-wrap;
+}
+
+/* Whether a member is on call: the answer and its button on one line, with the answer as wide as "Yes" so the buttons line up */
+td.member-on-call {
+    white-space: nowrap;
+}
+
+td.member-on-call span {
+    display: inline-block;
+    width: 40px;
+}
+
+/* A member's activity has a fixed width and breaks long words, so the table doesn't jump every time it changes */
+td.member-activity {
+    width: 260px;
+    min-width: 260px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+/* Error messages in red, so they stand out; an empty one takes no space */
+.error {
+    color: #ff6b6b;
+}
+
+.error:empty {
+    display: none;
+}
+
+/* The chat: a scrolling box, so a long discussion doesn't push the message box off the screen */
+.chat {
+    max-height: 60vh;
+    overflow-y: auto;
+    margin-bottom: 1em;
+    padding: 8px 16px;
+    background: #000000;
+    border: 1px solid #444444;
+    border-radius: 4px;
+}
+
+/* One event in the chat, with a line between events */
+.event {
+    padding: 8px 0;
+    border-bottom: 1px solid #222222;
+}
+
+.event:last-child {
+    border-bottom: none;
+}
+
+/* The text of what was said, under its author; pre-wrap keeps the line breaks of long answers */
+.event p {
+    margin: 4px 0 0 0;
+    white-space: pre-wrap;
+}
+
+/* The time in gray, so the author and text stand out */
+.event-time {
+    margin-right: 12px;
+    color: #888888;
+    font-size: 14px;
+}
+
+.event-author {
+    font-weight: bold;
+}
+
+/* The user's messages in turquoise, like links, so they are easy to tell from the members' */
+.event-external_event .event-author {
+    color: #40e0d0;
+}
+
+/* A failed run in red, so it stands out from what was said */
+.event-member_error {
+    color: #ff6b6b;
+}
+
+/* The setting and joins are notes about the discussion, not something said, so they are gray and italic */
+.event-initial_team_prompt,
+.event-member_joined {
+    color: #aaaaaa;
+    font-style: italic;
+}
+
+/* The Talk button while it listens: a red border, so it's clear the microphone is on */
+button.talking,
+button.talking:hover,
+button.talking:focus {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+}
+
+/* Buttons side by side get a little space between them */
+button + button {
+    margin-left: 8px;
+}
+
+/* A disabled button (such as Talk without speech recognition) looks inactive */
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

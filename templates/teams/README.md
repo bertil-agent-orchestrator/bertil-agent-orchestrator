@@ -1,0 +1,29 @@
+# Team templates
+
+This is where all team templates are kept: predefined teams, one JSON file per template, such as `example_trip_planner.json`. The start page lists them, and creates a team from one with your first message.
+
+The server reads every `.json` file in this folder and its subfolders once, at startup, so restart it after adding or changing a template. A broken template stops the server from starting, with a message that names the file, and so does a missing folder. The endpoint `get-all-team-templates` returns them all.
+
+A template has:
+
+- `name` (required): shown on the start page, and the label of a team made from it when you don't give one.
+- `prompt` (optional): the setting every member shares; it becomes the team's first event.
+- `members` (optional): the members, in the order they take turns, each with a `name` (required) and a `prompt` (optional), its brief for its first turn.
+- `cronJobs` (optional): prompts the team gets on a schedule, each with a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`. See `example_scheduled_weather.json`.
+
+```json
+{
+    "name": "Trip planning",
+    "prompt": "We are a team planning a trip for the user.",
+    "members": [
+        {
+            "name": "Sarah",
+            "prompt": "You are Sarah, an expert on travel in Africa."
+        }
+    ]
+}
+```
+
+Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.json` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
+
+Messages are read aloud on the team page, so the examples ask the members for short answers in plain text, without markdown.

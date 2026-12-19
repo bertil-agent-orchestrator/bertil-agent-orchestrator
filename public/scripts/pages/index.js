@@ -1,0 +1,290 @@
+// The start page: every team, refreshed every few seconds, and a form to create a new team.
+(() => {
+
+    // How often the list of teams is fetched again, in milliseconds
+    const REFRESH_INTERVAL_MS = 5000;
+
+    // The cost in dollars with 4 decimals, such as "$0.1234", since the server's numbers can carry float noise such as 0.30000000000000004
+    const formatCost = ( costUSD ) => {
+        return `$${costUSD.toFixed(4)}`;
+    };
+
+    // Fills the container with a table of every team, each label linking to the team's page; shows the error instead when the request fails.
+    const updateTeams = async ( container, errorParagraph ) => {
+
+        let response;
+        try {
+            response = await bertilAPI.getAllTeams();
+        } catch( error ) {
+            errorParagraph.innerText = `Could not get the teams: ${error.message}`;
+            return;
+        }
+        errorParagraph.innerText = "";
+
+        // Built from scratch every time, since the table has no inputs that would lose what the user typed
+        bertilComponents.clearChildren(container);
+
+        if( response.teams.length === 0 ) {
+            bertilComponents.appendParagraph(container, {
+                label: "No teams yet. Create one below."
+            });
+            return;
+        }
+
+        const table = bertilComponents.appendTable(container);
+
+        // The header row, styled by the stylesheet as the first row of the table
+        const header = bertilComponents.appendTableRow(table);
+        for( const label of ["Team", "ID", "Status", "Members", "Turns", "Cost"] ) {
+            bertilComponents.appendTableCell(header, {
+                label: label
+            });
+        }
+
+        // One row per team, in the order they were created
+        for( const team of response.teams ) {
+            const row = bertilComponents.appendTableRow(table);
+            const labelCell = bertilComponents.appendTableCell(row);
+            bertilComponents.appendLink(labelCell, {
+                label: team.label,
+                href: `/team.html?id=${encodeURIComponent(team.id)}`
+            });
+            bertilComponents.appendTableCell(row, {
+                label: team.id
+            });
+            bertilComponents.appendTableCell(row, {
+                label: team.status
+            });
+            bertilComponents.appendTableCell(row, {
+                label: String(team.memberCount)
+            });
+            bertilComponents.appendTableCell(row, {
+                label: String(team.totalTurns)
+            });
+            bertilComponents.appendTableCell(row, {
+                label: formatCost(team.totalCostUSD)
+            });
+        }
+    };
+
+    // Adds the form that creates a team, either empty or from a team template, then opens the new team's page.
+    // The label and working directory are shared: whichever create button is pressed uses them.
+    const appendCreateTeam = ( parent ) => {
+
+        bertilComponents.appendHeader2(parent, {
+            label: "Create team"
+        });
+
+        bertilComponents.appendParagraph(parent, {
+            label: "Give the team a label and a working directory, then create it empty or from a team template. A team from a template is called after the template if the label is left empty."
+        });
+
+        const labelInput = bertilComponents.appendInputText(parent);
+        labelInput.placeholder = "What the team is about, such as \"Trip planning\"";
+
+        // The folder every member works in: where they read files, and what "ls" lists
+        const workingDirectoryInput = bertilComponents.appendInputText(parent);
+        workingDirectoryInput.placeholder = "Working directory on this machine, such as \"C:\\code\\my-repo\"";
+
+        const errorParagraph = bertilComponents.appendParagraph(parent, {
+            className: "error"
+        });
+
+        // Filled in with the project folder as the default, which only the server knows; left alone if the user has already typed something
+        bertilAPI.getSettings().then(( settings ) => {
+            if( workingDirectoryInput.value === "" ) {
+                workingDirectoryInput.value = settings.defaultWorkingDirectory;
+            }
+        }).catch(( error ) => {
+            errorParagraph.innerText = `Could not get the settings: ${error.message}`;
+        });
+
+        // Whether a team is being created right now, so a double click or a second Enter doesn't create it twice
+        let creating = false;
+
+        // Creates the team, posts the user's first message (if any), then adds one member per template member (none for an empty team), and goes to its page.
+        // The message goes in before the members, so every member's first turn answers it instead of starting without it.
+        // The label and working directory are required by the server, so empty ones are stopped here first.
+        const createTeam = async ( template, firstMessage = "" ) => {
+            if( creating ) {
+                return;
+            }
+            creating = true;
+            try {
+                await createTeamOnce(template, firstMessage);
+            } finally {
+                creating = false;
+            }
+        };
+
+        // Does the work of createTeam, once.
+        const createTeamOnce = async ( template, firstMessage ) => {
+            let label = labelInput.value.trim();
+            // A team from a template is called after the template unless the user typed a label, so the label field can be left empty for templates
+            if( label === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
+                label = template.name;
+            }
+            const workingDirectory = workingDirectoryInput.value.trim();
+            if( label === "" ) {
+                errorParagraph.innerText = "Give the team a label.";
+                return;
+            }
+            if( workingDirectory === "" ) {
+                errorParagraph.innerText = "Give the team a working directory.";
+                return;
+            }
+            // The template's prompt is the setting every member shares; an empty team, or a template without one, sends "", since the server never takes a missing prompt
+            const teamPrompt = template === undefined || template.prompt === undefined || template.prompt === null ? "" : template.prompt;
+            let team;
+            try {
+                team = await bertilAPI.createTeam(label, workingDirectory, teamPrompt);
+            } catch( error ) {
+                errorParagraph.innerText = `Could not create the team: ${error.message}`;
+                return;
+            }
+            // From "User", as if typed on the team's page
+            if( firstMessage !== "" ) {
+                try {
+                    await bertilAPI.createExternalEvent(team.id, "User", firstMessage);
+                } catch( error ) {
+                    errorParagraph.innerText = `The team "${label}" was created, but sending your message failed: ${error.message}`;
+                    return;
+                }
+            }
+            // One at a time, so the members join, and take turns, in the template's order; the template's prompt is the member's initial prompt
+            // A template member without a prompt sends "", since the server never takes a missing prompt
+            const members = template === undefined ? [] : template.members;
+            for( const member of members ) {
+                try {
+                    await bertilAPI.createTeamMember(team.id, member.name, member.prompt === undefined || member.prompt === null ? "" : member.prompt);
+                } catch( error ) {
+                    // The team exists by now, so the error says so instead of leaving the user to find a half-built team
+                    errorParagraph.innerText = `The team "${label}" was created, but adding ${member.name} failed: ${error.message}`;
+                    return;
+                }
+            }
+            // The template's cron jobs, if it has any; a template without them has no cronJobs in its JSON
+            const cronJobs = template === undefined || template.cronJobs === undefined || template.cronJobs === null ? [] : template.cronJobs;
+            for( const cronJob of cronJobs ) {
+                try {
+                    await bertilAPI.createTeamCronJob(team.id, cronJob.pattern, cronJob.prompt);
+                } catch( error ) {
+                    // The team exists by now, so the error says so instead of leaving the user to find a half-built team
+                    errorParagraph.innerText = `The team "${label}" was created, but adding the cron job "${cronJob.pattern}" failed: ${error.message}`;
+                    return;
+                }
+            }
+            window.location.href = `/team.html?id=${encodeURIComponent(team.id)}`;
+        };
+
+        bertilComponents.appendButton(parent, {
+            label: "Create empty team",
+            onclick: () => createTeam()
+        });
+
+        // Enter in either input creates an empty team, as people expect from a short form
+        for( const input of [labelInput, workingDirectoryInput] ) {
+            input.addEventListener("keydown", ( event ) => {
+                if( event.key === "Enter" ) {
+                    createTeam();
+                }
+            });
+        }
+
+        appendTeamTemplates(parent, createTeam, errorParagraph);
+    };
+
+    // Adds a table of every team template, its members and a Create button that creates a team from it with the form's label and working directory.
+    // Fetched once, since templates only change when the server restarts.
+    const appendTeamTemplates = async ( parent, createTeam, errorParagraph ) => {
+
+        bertilComponents.appendHeader2(parent, {
+            label: "Team templates"
+        });
+
+        const container = bertilComponents.appendDiv(parent);
+
+        let response;
+        try {
+            response = await bertilAPI.getAllTeamTemplates();
+        } catch( error ) {
+            errorParagraph.innerText = `Could not get the team templates: ${error.message}`;
+            return;
+        }
+
+        if( response.teamTemplates.length === 0 ) {
+            bertilComponents.appendParagraph(container, {
+                label: "No team templates. Add them as JSON files in templates/teams/."
+            });
+            return;
+        }
+
+        const table = bertilComponents.appendTable(container);
+
+        // The header row, styled by the stylesheet as the first row of the table
+        const header = bertilComponents.appendTableRow(table);
+        for( const label of ["Template", "Members", "Your first message", ""] ) {
+            bertilComponents.appendTableCell(header, {
+                label: label
+            });
+        }
+
+        // One row per template: its name, its member names, in the order they take turns, the user's first message and its Create button
+        for( const template of response.teamTemplates ) {
+            const row = bertilComponents.appendTableRow(table);
+            // A template without a name in its JSON still gets a row, so it can be told apart by its members
+            bertilComponents.appendTableCell(row, {
+                label: template.name === undefined || template.name === null ? "Unnamed" : template.name
+            });
+            bertilComponents.appendTableCell(row, {
+                label: template.members.map(( member ) => member.name).join(", ")
+            });
+            const messageCell = bertilComponents.appendTableCell(row);
+            const messageInput = bertilComponents.appendInputText(messageCell);
+            messageInput.placeholder = "What the team should do, such as \"Plan two weeks in Kenya in March\"";
+
+            // Required, since the members take their first turns as soon as they join, and without it they would start with nothing to work on
+            const createFromTemplate = () => {
+                const firstMessage = messageInput.value.trim();
+                if( firstMessage === "" ) {
+                    errorParagraph.innerText = "Write your first message to the team.";
+                    return;
+                }
+                createTeam(template, firstMessage);
+            };
+
+            const buttonCell = bertilComponents.appendTableCell(row);
+            bertilComponents.appendButton(buttonCell, {
+                label: "Create",
+                onclick: createFromTemplate
+            });
+
+            // Enter in the message creates the team too, like the other inputs on the page
+            messageInput.addEventListener("keydown", ( event ) => {
+                if( event.key === "Enter" ) {
+                    createFromTemplate();
+                }
+            });
+        }
+    };
+
+    // Builds the page, then refreshes the list of teams every few seconds, so new teams, statuses and costs show without reloading
+    bertilComponents.appendHeader1(document.body, {
+        label: "Bertil Desktop"
+    });
+
+    bertilComponents.appendHeader2(document.body, {
+        label: "Teams"
+    });
+
+    const errorParagraph = bertilComponents.appendParagraph(document.body, {
+        className: "error"
+    });
+    const teamsContainer = bertilComponents.appendDiv(document.body);
+
+    appendCreateTeam(document.body);
+
+    updateTeams(teamsContainer, errorParagraph);
+    setInterval(() => updateTeams(teamsContainer, errorParagraph), REFRESH_INTERVAL_MS);
+
+})();

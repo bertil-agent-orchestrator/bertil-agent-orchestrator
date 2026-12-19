@@ -1,0 +1,120 @@
+# Bertil Desktop
+
+Bertil Desktop runs **teams of Claude Code agents** on your own machine and lets you follow and join their discussion in the browser.
+
+Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members take turns round robin: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
+
+- **Teams** have a label, a working directory that every member works in, and an optional shared setting.
+- **Team templates** (`templates/teams/*.json`) are predefined teams, such as a trip planning team with a leader and two experts. The start page creates a team from one with your first message.
+- **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes.
+- **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
+- **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, the short notification in the bottom right corner of Windows, such as when the work is done. It can be a simple message, or come with an information, warning or error icon.
+
+## ⚠️ Before you run it
+
+- **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
+- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. A team stops after 100 turns, and each turn is capped at 20 Claude turns and $2 (Claude Code's own estimate).
+- **The server is for this machine only.** It listens on `127.0.0.1`, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that runs on your machine can call it.
+
+## Requirements
+
+- Java 17 or newer (the JDK, for `javac`)
+- [Claude Code](https://code.claude.com/) installed as `claude` on your `PATH`, and logged in
+- A browser; talking to the team and having messages read aloud work best in Chrome or Edge
+
+The dependencies (Undertow, Gson, Apache Commons IO and Lang) are checked in as jars in `libs/`, so there is no build tool to install.
+
+## Start
+
+On Windows, run `start.bat`. It compiles the server into `out/` and starts it.
+
+On other systems, compile and run by hand from the project folder (the classpath separator is `:` there, `;` on Windows):
+
+```sh
+CP=$(ls libs/*/*.jar | tr '\n' ':')
+javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
+java -cp "out:$CP" bertil.desktop.Main
+```
+
+Then open http://localhost:8085/, or double-click the Bertil Desktop icon (a white B on a teal disc) in the system tray. Right-click the icon and choose **Kill** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+
+Always start the server from the project folder, since it reads `config/`, `public/` and `templates/` from there.
+
+To try it out, create a team from the **Trip planning** template, with a first message such as "Plan two weeks in Kenya in March".
+
+## Configuration
+
+Every setting is one file in `config/`, holding only its value. A missing, empty or invalid file stops the server at startup.
+
+| File | Default | What it is |
+| --- | --- | --- |
+| `webserver.port.cnf` | `8085` | The port the server listens on |
+| `webserver.cors.allowed.origin.cnf` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
+| `webserver.public.folder.cnf` | `public` | The folder the web pages are served from |
+| `agent.model.name.cnf` | `opus` | The model every member runs with, such as `opus` or `sonnet` |
+| `agent.model.effort.cnf` | `high` | The effort level every member runs with, such as `medium` or `high` |
+
+The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer.
+
+## How it works
+
+The server is a small Java web server (Undertow) with no framework. It serves the web pages in `public/` (plain HTML, CSS and JavaScript, no build step) and a JSON API: every endpoint is a POST to `/?method=<name>&rid=<a random UUID>`, with a JSON object of string values as the body.
+
+| Endpoint | Body | Answer |
+| --- | --- | --- |
+| `uptime` | | The plain text `ok` |
+| `get-settings` | | `defaultWorkingDirectory` |
+| `get-all-teams` | | `teams`, a list of team summaries |
+| `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
+| `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
+| `create-team-member` | `teamID`, `name`, `initialPrompt` (optional) | The team summary |
+| `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
+| `create-external-event` | `teamID`, `source`, `text` | The team summary |
+| `create-team-cron-job` | `teamID`, `pattern` (five-field cron), `prompt` | The team summary |
+| `end-team` | `teamID` | The team summary |
+| `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
+| `create-toast` | `title`, `text`, `type` (optional, for the icon: `"NONE"` by default, `"INFO"`, `"WARNING"` or `"ERROR"`) | The plain text `ok` |
+
+Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
+
+- **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max is thinking..."` or `"Idle"`), `ended`, `maxTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
+- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for the initial team prompt), `text` and `shouldBeActedOn`.
+- **A cron job** has `pattern` and `prompt`.
+- **A member** has:
+
+| Field | What it is |
+| --- | --- |
+| `id` | The member's ID, which `update-team-member-on-call` takes as `memberID` |
+| `name` | The member's name |
+| `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
+| `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
+| `currentActivity` | What it is doing right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
+| `modelName` | The model it runs with, such as `"opus"` (from `agent.model.name.cnf`) |
+| `modelEffort` | The effort level it runs with, such as `"high"` (from `agent.model.effort.cnf`) |
+| `initialPrompt` | Its brief for its first turn, or `""` |
+| `totalCostUSD` | What it has cost so far (Claude Code's own estimate) |
+| `totalTurns` | The Claude turns it has taken so far |
+
+Only one member of a team works at a time, so `"IDLE"` doesn't mean that a member is done with its task, only that it isn't its turn.
+
+For example, to get every team:
+
+```sh
+curl -s -X POST -H "Content-Type: application/json" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
+```
+
+`src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.
+
+## Team templates
+
+See [templates/teams/README.md](templates/teams/README.md) for the format. Three examples ship with the project:
+
+- `example_trip_planner.json`: a leader and two travel experts.
+- `example_scheduled_weather.json`: a weather reporter with a cron job.
+- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. The specialists it hires change files and run commands in the team's working directory.
+
+## Contributing and license
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Bertil Desktop is licensed under the [Apache License 2.0](LICENSE). The libraries in `libs/` are under the same license; see [NOTICE](NOTICE).

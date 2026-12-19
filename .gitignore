@@ -1,0 +1,16 @@
+# IDE
+/.idea/
+/*.iml
+
+# Java output
+/out/
+
+# Built jars and zips; releases are published on GitHub, not committed
+/releases/*.jar
+/releases/*.zip
+
+# Server logs, which include every prompt and answer
+/logs/
+
+# Claude Code data (sessions, settings and login), if start.bat sets CLAUDE_CONFIG_DIR to this folder
+/claude_sessions/

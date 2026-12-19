@@ -1,0 +1,19 @@
+{
+    "permissions": {
+        "allow": [
+            "Read",
+            "Glob",
+            "Grep",
+            "Edit",
+            "Write",
+            "NotebookEdit",
+            "Bash",
+            "WebFetch",
+            "WebSearch"
+        ],
+        "deny": [
+            "Bash(git push)",
+            "Bash(git push *)"
+        ]
+    }
+}
