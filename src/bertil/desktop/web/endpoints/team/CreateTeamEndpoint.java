@@ -1,6 +1,6 @@
 package bertil.desktop.web.endpoints.team;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
@@ -23,7 +23,7 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
     // Takes the JSON body { "label", "workingDirectory", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
     // workingDirectory is the folder every member works in, such as "C:\code\my-repo"; a folder that doesn't exist gives a 400.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String label = requestData.getPostData("label", "The label is missing.");
         String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing.");

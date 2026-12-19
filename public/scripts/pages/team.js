@@ -388,8 +388,9 @@
     // Adds the message box: what the user writes goes to the team as an external event from "User", which wakes the members.
     const appendMessageBox = ( parent, teamID, parts ) => {
 
-        const input = bertilComponents.appendInputText(parent);
-        input.placeholder = "Write a message to the members";
+        // A text area, so a message can have several lines
+        const input = bertilComponents.appendTextArea(parent);
+        input.placeholder = "Write a message to the members (Enter sends, Shift+Enter makes a new line)";
 
         const errorParagraph = bertilComponents.appendParagraph(parent, {
             className: "error"
@@ -420,9 +421,12 @@
 
         appendTalkButton(parent, input, send, errorParagraph);
 
-        // Enter sends, as in any chat
+        // Enter sends, as in any chat, and Shift+Enter makes a new line, which the text area does by itself.
+        // An Enter that only confirms a word in an input method (such as for Japanese) is left alone
         input.addEventListener("keydown", ( event ) => {
-            if( event.key === "Enter" ) {
+            if( event.key === "Enter" && !event.shiftKey && !event.isComposing ) {
+                // Keeps the text area from also adding a line break
+                event.preventDefault();
                 send();
             }
         });
@@ -505,7 +509,9 @@
                 if( !result.isFinal ) {
                     continue;
                 }
-                input.value = `${input.value.trim()} ${result[0].transcript.trim()}`.trim();
+                // A space goes between the phrases, unless the input is empty or already ends with one or with a line break, which is kept
+                const separator = input.value === "" || /\s$/.test(input.value) ? "" : " ";
+                input.value = `${input.value}${separator}${result[0].transcript.trim()}`;
             }
         };
 

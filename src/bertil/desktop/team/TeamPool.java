@@ -1,7 +1,7 @@
 package bertil.desktop.team;
 
 import bertil.desktop.cron.CronUtil;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,7 +52,7 @@ public class TeamPool {
                     if (CronUtil.matches(cronJob.getCronPattern(), time)) {
                         team.addCronJobEvent(cronJob);
                     }
-                } catch (ControlledException exception) {
+                } catch (BadRequestException exception) {
                     throw new IllegalStateException("The cron job's pattern was checked when it was created, but is invalid now.", exception);
                 }
             }

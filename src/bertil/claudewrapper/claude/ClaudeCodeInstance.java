@@ -268,6 +268,8 @@ public class ClaudeCodeInstance {
             if (this.killed) {
                 throw new BertilException("The prompt was killed.");
             }
+            // Logged as well as thrown, so the log shows how the prompt ended; for example when "claude" is not on the PATH
+            this.logService.error(ClaudeCodeInstance.class, this.labeled("Running Claude Code failed: " + exception.getMessage()));
             throw exception;
         } finally {
             this.runningProcess = null;
@@ -284,12 +286,19 @@ public class ClaudeCodeInstance {
 
         ClaudeCodeResult response = findResult(output);
         if (response == null) {
-            BertilException exception = new BertilException("Claude Code returned no output.");
+            BertilException exception = new BertilException("Claude Code returned no result message.");
             exception.addMetadata("output", output);
+            this.logService.error(ClaudeCodeInstance.class, this.labeled("Claude Code returned no result message."));
             throw exception;
         }
 
-        this.logService.info(ClaudeCodeInstance.class, this.labeled("Prompt finished in session \"" + response.getSessionID() + "\" with subtype \"" + response.getSubtype() + "\" after " + response.getNumTurns() + " turns, " + response.getDurationMS() + " ms; the session has cost $" + NumberUtil.toPlainString(response.getTotalCostUSD(), 8) + " so far."));
+        String summary = "in session \"" + response.getSessionID() + "\" with subtype \"" + response.getSubtype() + "\" after " + response.getNumTurns() + " turns, " + response.getDurationMS() + " ms; the session has cost $" + NumberUtil.toPlainString(response.getTotalCostUSD(), 8) + " so far.";
+        // A failed run (such as hitting --max-turns) is returned like any other, but logged as an error with the reason
+        if (response.isError()) {
+            this.logService.error(ClaudeCodeInstance.class, this.labeled("Prompt failed " + summary + " Errors: " + response.getErrors()));
+        } else {
+            this.logService.info(ClaudeCodeInstance.class, this.labeled("Prompt finished " + summary));
+        }
 
         return response;
     }

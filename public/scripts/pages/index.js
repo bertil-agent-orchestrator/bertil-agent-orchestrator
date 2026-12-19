@@ -240,8 +240,9 @@
                 label: template.members.map(( member ) => member.name).join(", ")
             });
             const messageCell = bertilComponents.appendTableCell(row);
-            const messageInput = bertilComponents.appendInputText(messageCell);
-            messageInput.placeholder = "What the team should do, such as \"Plan two weeks in Kenya in March\"";
+            // A text area, so the message can have several lines
+            const messageInput = bertilComponents.appendTextArea(messageCell);
+            messageInput.placeholder = "What the team should do, such as \"Plan two weeks in Kenya in March\" (Enter creates the team, Shift+Enter makes a new line)";
 
             // Required, since the members take their first turns as soon as they join, and without it they would start with nothing to work on
             const createFromTemplate = () => {
@@ -259,9 +260,12 @@
                 onclick: createFromTemplate
             });
 
-            // Enter in the message creates the team too, like the other inputs on the page
+            // Enter in the message creates the team too, like the other inputs on the page, and Shift+Enter makes a new line, which the text area does by itself.
+            // An Enter that only confirms a word in an input method (such as for Japanese) is left alone
             messageInput.addEventListener("keydown", ( event ) => {
-                if( event.key === "Enter" ) {
+                if( event.key === "Enter" && !event.shiftKey && !event.isComposing ) {
+                    // Keeps the text area from also adding a line break
+                    event.preventDefault();
                     createFromTemplate();
                 }
             });

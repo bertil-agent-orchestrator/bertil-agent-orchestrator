@@ -1,6 +1,6 @@
 package bertil.desktop.web.endpoints.teamtemplate;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.teamtemplate.TeamTemplateService;
 import bertil.desktop.web.AbstractEndpoint;
 import bertil.desktop.web.ConnectionData;
@@ -23,7 +23,7 @@ public class GetAllTeamTemplatesEndpoint extends AbstractEndpoint {
     // Answers { "teamTemplates": [ { "name", "prompt", "members": [ { "name", "prompt" }, ... ], "cronJobs": [ { "pattern", "prompt" }, ... ] }, ... ] }.
     // A TeamTemplate is a plain data model of strings, so Gson can write it as it is, unlike the teams.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("teamTemplates", this.teamTemplateService.getTemplates());
         output.send200JSON(json);

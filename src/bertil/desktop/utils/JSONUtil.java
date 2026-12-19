@@ -1,6 +1,6 @@
 package bertil.desktop.utils;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import com.google.gson.Gson;
 
 public abstract class JSONUtil {
@@ -10,17 +10,17 @@ public abstract class JSONUtil {
         return new Gson().toJson(object);
     }
 
-    // Parses JSON into an object of the class, throwing a BackendException for invalid JSON.
-    public static <T> T parse(String json, Class<T> c) throws BackendException {
+    // Parses JSON into an object of the class, throwing a BertilException for invalid JSON.
+    public static <T> T parse(String json, Class<T> c) throws BertilException {
         return parse(new Gson(), json, c);
     }
 
-    // Parses with the given Gson, so callers can use differently configured instances; Gson's errors become BackendExceptions.
-    private static <T> T parse(Gson gson, String json, Class<T> c) throws BackendException {
+    // Parses with the given Gson, so callers can use differently configured instances; Gson's errors become BertilExceptions.
+    private static <T> T parse(Gson gson, String json, Class<T> c) throws BertilException {
         try {
             return gson.fromJson(json, c);
         } catch (Exception e) {
-            throw new BackendException(e);
+            throw new BertilException(e);
         }
     }
 

@@ -3,7 +3,7 @@ package bertil.desktop.teamtemplate;
 import bertil.claudewrapper.log.LogServiceInterface;
 import bertil.desktop.cron.CronPattern;
 import bertil.desktop.cron.CronUtil;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.file.FileService;
 import bertil.desktop.utils.JSONUtil;
 import bertil.desktop.utils.StringUtil;
@@ -26,7 +26,7 @@ public class TeamTemplateService {
     private final List<TeamTemplate> templates;
 
     // Takes the log and the file service, and reads every template; a missing templates folder or a broken template stops the server, like a broken config file.
-    public TeamTemplateService(LogServiceInterface logService, FileService fileService) throws BackendException {
+    public TeamTemplateService(LogServiceInterface logService, FileService fileService) throws BertilException {
         this.logService = logService;
         this.templates = new ArrayList<>();
         for (File file : fileService.listFiles(TEMPLATES_DIRECTORY, "json")) {
@@ -37,22 +37,22 @@ public class TeamTemplateService {
 
     // Reads one template file and checks it, so a mistake in it stops the server with the file's name instead of failing later when a team is made from it.
     // Optional fields that are missing are filled in (a prompt becomes "", a list becomes empty), so the front-end never gets null.
-    private TeamTemplate readTemplate(FileService fileService, File file) throws BackendException {
+    private TeamTemplate readTemplate(FileService fileService, File file) throws BertilException {
 
         TeamTemplate template;
         try {
             template = JSONUtil.parse(fileService.readFileAsString(file), TeamTemplate.class);
-        } catch (BackendException exception) {
-            throw new BackendException("The team template \"" + file.getPath() + "\" is not valid JSON: " + exception.getMessage());
+        } catch (BertilException exception) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" is not valid JSON: " + exception.getMessage());
         }
         // Gson gives null for an empty file
         if (template == null) {
-            throw new BackendException("The team template \"" + file.getPath() + "\" is empty.");
+            throw new BertilException("The team template \"" + file.getPath() + "\" is empty.");
         }
 
         // The start page shows the name, and uses it as the label of a team made from the template
         if (StringUtil.isEmpty(template.name)) {
-            throw new BackendException("The team template \"" + file.getPath() + "\" has no name.");
+            throw new BertilException("The team template \"" + file.getPath() + "\" has no name.");
         }
         template.prompt = StringUtil.coalesce(template.prompt, "");
 
@@ -62,7 +62,7 @@ public class TeamTemplateService {
         for (TeamTemplate.Member member : template.members) {
             // The server refuses a member without a name, so the template would make half a team
             if (StringUtil.isEmpty(member.name)) {
-                throw new BackendException("A member in the team template \"" + file.getPath() + "\" has no name.");
+                throw new BertilException("A member in the team template \"" + file.getPath() + "\" has no name.");
             }
             member.prompt = StringUtil.coalesce(member.prompt, "");
         }
@@ -72,12 +72,12 @@ public class TeamTemplateService {
         }
         for (TeamTemplate.CronJob cronJob : template.cronJobs) {
             if (StringUtil.isEmpty(cronJob.pattern) || StringUtil.isEmpty(cronJob.prompt)) {
-                throw new BackendException("A cron job in the team template \"" + file.getPath() + "\" needs both a pattern and a prompt.");
+                throw new BertilException("A cron job in the team template \"" + file.getPath() + "\" needs both a pattern and a prompt.");
             }
             try {
                 CronUtil.validate(new CronPattern(cronJob.pattern));
-            } catch (BackendException exception) {
-                throw new BackendException("A cron job in the team template \"" + file.getPath() + "\" is invalid: " + exception.getMessage());
+            } catch (BertilException exception) {
+                throw new BertilException("A cron job in the team template \"" + file.getPath() + "\" is invalid: " + exception.getMessage());
             }
         }
 

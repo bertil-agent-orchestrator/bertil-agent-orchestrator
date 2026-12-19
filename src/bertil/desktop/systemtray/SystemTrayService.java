@@ -1,7 +1,8 @@
 package bertil.desktop.systemtray;
 
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.DesktopUtil;
 
@@ -20,7 +21,6 @@ import java.awt.TrayIcon;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 
 // The server's icon in the system tray: a double click opens the web page, the right-click menu stops the server, and toasts are shown through it.
 public class SystemTrayService {
@@ -75,11 +75,11 @@ public class SystemTrayService {
         this.logService.info(SystemTrayService.class, "Added the icon to the system tray.");
     }
 
-    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a ControlledException (a 400) when there is no icon to show it through.
-    public void showToast(String title, String text, ToastType type) throws ControlledException {
+    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BadRequestException (a 400) when there is no icon to show it through.
+    public void showToast(String title, String text, ToastType type) throws BadRequestException {
         TrayIcon icon = this.trayIcon;
         if (icon == null) {
-            throw new ControlledException("The toast can't be shown, since the server has no icon in the system tray.");
+            throw new BadRequestException("The toast can't be shown, since the server has no icon in the system tray.");
         }
         icon.displayMessage(title, text, type.getValue());
     }
@@ -100,7 +100,7 @@ public class SystemTrayService {
     private void openWebPage() {
         try {
             DesktopUtil.openInDefaultBrowser("http://localhost:" + this.configuration.getWebserverPort() + "/");
-        } catch (IOException exception) {
+        } catch (BertilException exception) {
             this.logService.exception(exception);
         }
     }

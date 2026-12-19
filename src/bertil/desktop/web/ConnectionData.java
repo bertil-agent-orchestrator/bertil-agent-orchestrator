@@ -1,6 +1,6 @@
 package bertil.desktop.web;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.utils.StringUtil;
 import io.undertow.server.HttpServerExchange;
 
@@ -10,8 +10,8 @@ public class ConnectionData {
     private final String path;
     private final String clientRemoteAddress;
 
-    // Reads the method, path and client address from the request; an unsupported method (such as PUT) throws a ControlledException.
-    public ConnectionData(HttpServerExchange request) throws BackendException {
+    // Reads the method, path and client address from the request; an unsupported method (such as PUT) throws a BadRequestException.
+    public ConnectionData(HttpServerExchange request) throws BertilException {
         this.requestMethod = RequestMethod.get(request.getRequestMethod().toString());
         this.path = request.getRelativePath();
         this.clientRemoteAddress = initClientRemoteAddress(request);

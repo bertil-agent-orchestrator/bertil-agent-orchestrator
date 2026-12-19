@@ -1,8 +1,8 @@
 package bertil.desktop.web;
 
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.BackendException;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.FileUtil;
 import bertil.desktop.utils.StringUtil;
@@ -91,7 +91,7 @@ public class WebServerService implements HttpHandler {
             // Against DNS rebinding: a web page whose own domain has been pointed at 127.0.0.1 counts as same-origin to the browser, but its requests still carry its own domain in Host
             String host = httpServerExchange.getRequestHeaders().getFirst("Host");
             if (!this.isAllowedHost(host)) {
-                throw new ControlledException("Unknown host \"" + host + "\"; open the server as http://localhost:" + this.configuration.getWebserverPort() + "/.");
+                throw new BadRequestException("Unknown host \"" + host + "\"; open the server as http://localhost:" + this.configuration.getWebserverPort() + "/.");
             }
 
             // If it is OPTIONS, it is a CORS check
@@ -111,13 +111,15 @@ public class WebServerService implements HttpHandler {
             this.logService.warning(WebServerService.class, "Not found: " + connectionData.getRequestMethod() + " \"" + connectionData.getPath() + "\" from \"" + connectionData.getClientRemoteAddress() + "\".");
             exchangeOutput.send404NotFound("Not found.");
 
-        } catch (ControlledException exception) {
+        } catch (BadRequestException exception) {
+            // The caller's mistake, so it gets the real message and nothing is logged
             exchangeOutput.sendBadRequest(exception.getMessage());
         } catch (ExchangeOutput.IOExceptionWhileSendingToClient exception) {
             // The client went away before the response was written (closed tab, aborted request, etc.).
             // That is not a server error, so do not report it, and do not try to send anything back on a dead connection.
             this.logService.warning(WebServerService.class, "Client disconnected before the response could be sent: " + exception.getMessage());
-        } catch (BackendException exception) {
+        } catch (BertilException exception) {
+            // A failure on the server's side, such as an unreadable file: logged with the request it came from, and the client gets only a general message
             exception.addMetadata("sourceAddress", httpServerExchange.getSourceAddress().toString());
             exception.addMetadata("requestMethod", httpServerExchange.getRequestMethod().toString());
             exception.addMetadata("requestPath", httpServerExchange.getRelativePath());
@@ -156,7 +158,7 @@ public class WebServerService implements HttpHandler {
 
         // Endpoints only take POST requests, so every call, reading or changing, works the same way
         if (connectionData.getRequestMethod() != RequestMethod.POST) {
-            throw new ControlledException("Endpoints only accept POST requests.");
+            throw new BadRequestException("Endpoints only accept POST requests.");
         }
 
         // Against cross-site requests: any web page the user visits can make the browser POST here (a form, or fetch with "no-cors"), and members can run any command.
@@ -164,7 +166,7 @@ public class WebServerService implements HttpHandler {
         // curl and other programs send no Origin and are let through, since they already run on this machine
         String origin = httpServerExchange.getRequestHeaders().getFirst("Origin");
         if (origin != null && !this.isAllowedOrigin(origin, httpServerExchange.getRequestHeaders().getFirst("Host"))) {
-            throw new ControlledException("Requests from \"" + origin + "\" are not allowed.");
+            throw new BadRequestException("Requests from \"" + origin + "\" are not allowed.");
         }
 
         String postString = new String(httpServerExchange.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -173,7 +175,7 @@ public class WebServerService implements HttpHandler {
         String contentType = httpServerExchange.getRequestHeaders().getFirst("Content-Type");
         boolean isJSON = contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("application/json");
         if (!postString.isBlank() && !isJSON) {
-            throw new ControlledException("Endpoints only accept a JSON body (Content-Type: application/json) or query parameters, not form posts.");
+            throw new BadRequestException("Endpoints only accept a JSON body (Content-Type: application/json) or query parameters, not form posts.");
         }
 
         RequestData requestData = new RequestData(httpServerExchange.getQueryParameters(), postString);
@@ -182,14 +184,14 @@ public class WebServerService implements HttpHandler {
 
         String requestID = requestData.getQueryParameter("rid", "Request ID is missing.");
         if (!UUIDUtil.valid(requestID)) {
-            throw new ControlledException("Request ID \"" + requestID + "\" is invalid.");
+            throw new BadRequestException("Request ID \"" + requestID + "\" is invalid.");
         }
 
         this.logService.info(WebServerService.class, "Got endpoint method \"" + method + "\" from \"" + connectionData.getClientRemoteAddress() + "\".");
 
         AbstractEndpoint endpoint = endpointsService.getByMethod(method);
         if (endpoint == null) {
-            throw new ControlledException("Unknown method \"" + method + "\".");
+            throw new BadRequestException("Unknown method \"" + method + "\".");
         }
 
         endpoint.perform(
@@ -198,8 +200,9 @@ public class WebServerService implements HttpHandler {
                 exchangeOutput
         );
 
+        // A mistake in the endpoint's code, not an expected failure, so it is an unchecked exception, which gives a 500
         if (!exchangeOutput.isOutputSent()) {
-            throw new BackendException("Endpoint \"" + method + "\" did not send an output.");
+            throw new IllegalStateException("Endpoint \"" + method + "\" did not send an output.");
         }
 
         return true;
@@ -221,7 +224,7 @@ public class WebServerService implements HttpHandler {
     }
 
     // Sends the file from the public folder for a GET or HEAD request; returns false when there is no such file.
-    private boolean handleStaticFile(ConnectionData connectionData, ExchangeOutput exchangeOutput) throws BackendException {
+    private boolean handleStaticFile(ConnectionData connectionData, ExchangeOutput exchangeOutput) throws BertilException {
 
         RequestMethod requestMethod = connectionData.getRequestMethod();
         if (requestMethod != RequestMethod.GET && requestMethod != RequestMethod.HEAD) {

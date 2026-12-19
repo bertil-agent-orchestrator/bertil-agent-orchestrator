@@ -1,6 +1,6 @@
 package bertil.desktop.systemtray;
 
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
 
 import java.awt.TrayIcon;
 import java.util.Arrays;
@@ -32,14 +32,14 @@ public enum ToastType {
         return this.value;
     }
 
-    // The type with exactly that name, such as "INFO"; a ControlledException (a 400) that lists the valid names when there is none.
-    public static ToastType fromName(String name) throws ControlledException {
+    // The type with exactly that name, such as "INFO"; a BadRequestException (a 400) that lists the valid names when there is none.
+    public static ToastType fromName(String name) throws BadRequestException {
         for (ToastType type : values()) {
             if (type.name().equals(name)) {
                 return type;
             }
         }
-        throw new ControlledException("The toast type must be one of " + Arrays.toString(values()) + ", not \"" + name + "\".");
+        throw new BadRequestException("The toast type must be one of " + Arrays.toString(values()) + ", not \"" + name + "\".");
     }
 
 }

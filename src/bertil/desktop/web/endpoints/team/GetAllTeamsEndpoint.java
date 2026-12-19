@@ -2,7 +2,7 @@ package bertil.desktop.web.endpoints.team;
 
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.Team;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
@@ -21,7 +21,7 @@ public class GetAllTeamsEndpoint extends AbstractTeamEndpoint {
 
     // Answers { "teams": [ { id, label, workingDirectory, status, ended, maxTurns, memberCount, eventCount, totalCostUSD, totalTurns }, ... ] } in the order the teams were added.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         List<Map<String, Object>> teams = new ArrayList<>();
         for (Team team : this.pool.getTeams()) {

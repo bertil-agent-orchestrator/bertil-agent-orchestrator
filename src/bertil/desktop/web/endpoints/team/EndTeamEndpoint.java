@@ -2,7 +2,7 @@ package bertil.desktop.web.endpoints.team;
 
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.Team;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
@@ -17,7 +17,7 @@ public class EndTeamEndpoint extends AbstractTeamEndpoint {
 
     // Takes the JSON body { "teamID" } and answers the team's summary. Ending a team that has already ended changes nothing.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
 

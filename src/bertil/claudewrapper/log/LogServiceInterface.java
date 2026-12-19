@@ -22,7 +22,7 @@ public interface LogServiceInterface {
     // Something unexpected that the library gets past, such as a running prompt being killed.
     void warning(Class<?> c, String message);
 
-    // Something that failed.
+    // Something that failed, such as a run that hit the turn limit, or "claude" missing from the PATH.
     void error(Class<?> c, String message);
 
     // The ClaudeCodeInstance methods also get the instance's label (such as "George"), so the caller can tell several instances apart in its log.

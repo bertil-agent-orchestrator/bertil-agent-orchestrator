@@ -1,7 +1,7 @@
 package bertil.desktop.file;
 
 import bertil.claudewrapper.log.LogServiceInterface;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import org.apache.commons.io.FileUtils;
 
 import java.io.File;
@@ -23,11 +23,11 @@ public class FileService {
     }
 
     // Every file with the extension (such as "json", with or without the dot) in the directory and all its subdirectories, sorted by path so the order is the same on every run.
-    // A directory that doesn't exist is a BackendException, since it is a folder of the project that should be there.
-    public List<File> listFiles(String directory, String extension) throws BackendException {
+    // A directory that doesn't exist is a BertilException, since it is a folder of the project that should be there.
+    public List<File> listFiles(String directory, String extension) throws BertilException {
         File folder = new File(directory);
         if (!folder.isDirectory()) {
-            throw new BackendException("The directory \"" + folder.getAbsolutePath() + "\" does not exist.");
+            throw new BertilException("The directory \"" + folder.getAbsolutePath() + "\" does not exist.");
         }
         // commons-io wants the extension without the dot, and true lists every subdirectory too
         String extensionWithoutDot = extension.startsWith(".") ? extension.substring(1) : extension;
@@ -37,12 +37,12 @@ public class FileService {
         return files;
     }
 
-    // The whole file as UTF-8 text; a file that can't be read is a BackendException with its path.
-    public String readFileAsString(File file) throws BackendException {
+    // The whole file as UTF-8 text; a file that can't be read is a BertilException with its path.
+    public String readFileAsString(File file) throws BertilException {
         try {
             return FileUtils.readFileToString(file, StandardCharsets.UTF_8);
         } catch (IOException exception) {
-            throw new BackendException("Could not read the file \"" + file.getAbsolutePath() + "\": " + exception.getMessage());
+            throw new BertilException("Could not read the file \"" + file.getAbsolutePath() + "\": " + exception.getMessage());
         }
     }
 

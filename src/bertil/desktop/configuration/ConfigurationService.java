@@ -1,6 +1,6 @@
 package bertil.desktop.configuration;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 
 import java.io.IOException;
@@ -22,7 +22,7 @@ public class ConfigurationService {
     }
 
     // Reads every setting and returns a complete Configuration; throws if any file is missing, empty or invalid, so the server never starts half configured.
-    public Configuration create() throws BackendException {
+    public Configuration create() throws BertilException {
 
         Configuration configuration = new Configuration(
                 readPort("webserver.port"),
@@ -39,32 +39,32 @@ public class ConfigurationService {
     }
 
     // The trimmed content of config/<name>.cnf; trimmed, so a trailing newline from an editor is not part of the value.
-    private String readString(String name) throws BackendException {
+    private String readString(String name) throws BertilException {
 
         Path file = Path.of(CONFIG_FOLDER, name + ".cnf");
 
         // Fail fast: every setting is required
         if (!Files.isRegularFile(file)) {
-            throw new BackendException("The configuration file \"" + file + "\" does not exist.");
+            throw new BertilException("The configuration file \"" + file + "\" does not exist.");
         }
 
         String value;
         try {
             value = Files.readString(file, StandardCharsets.UTF_8).trim();
         } catch (IOException exception) {
-            throw new BackendException("Could not read the configuration file \"" + file + "\".");
+            throw new BertilException("Could not read the configuration file \"" + file + "\".");
         }
 
         // An empty file is treated like a missing one, since an empty value is never a valid setting
         if (value.isEmpty()) {
-            throw new BackendException("The configuration file \"" + file + "\" is empty.");
+            throw new BertilException("The configuration file \"" + file + "\" is empty.");
         }
 
         return value;
     }
 
     // The content of config/<name>.cnf as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.
-    private int readPort(String name) throws BackendException {
+    private int readPort(String name) throws BertilException {
         String value = readString(name);
         int port;
         try {
@@ -74,17 +74,17 @@ public class ConfigurationService {
         }
         // A port outside the TCP range is as invalid as one that isn't a number
         if (port < 1 || port > 65535) {
-            throw new BackendException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
         }
         return port;
     }
 
     // The content of config/<name>.cnf as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.
-    private String readOrigin(String name) throws BackendException {
+    private String readOrigin(String name) throws BertilException {
         String value = readString(name);
         // An origin is only scheme, host and port: no "*", no path and no trailing slash, or the browser's Origin header would never match it
         if (!value.matches("https?://[^/*\\s]+")) {
-            throw new BackendException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
         }
         return value;
     }

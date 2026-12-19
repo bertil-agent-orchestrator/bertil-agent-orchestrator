@@ -65,6 +65,14 @@ textarea:focus {
 
 textarea {
     min-height: 10vh;
+    /* Arial like the other inputs, since browsers show text areas in a monospace font */
+    font-family: Arial, sans-serif;
+}
+
+/* A text area in a table cell has no space below it, so it sits evenly inside the cell */
+td textarea {
+    display: block;
+    margin-bottom: 0;
 }
 
 /* Collapsed borders, so neighboring cells share one line instead of each drawing its own */

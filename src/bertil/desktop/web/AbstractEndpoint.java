@@ -1,6 +1,6 @@
 package bertil.desktop.web;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 
 // The base for every endpoint; endpoints are registered by method name in EndpointsService.
 public abstract class AbstractEndpoint {
@@ -10,6 +10,6 @@ public abstract class AbstractEndpoint {
             ConnectionData connectionData,
             RequestData requestData,
             ExchangeOutput output
-    ) throws BackendException;
+    ) throws BertilException;
 
 }

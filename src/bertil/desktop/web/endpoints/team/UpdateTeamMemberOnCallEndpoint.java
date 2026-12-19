@@ -3,8 +3,8 @@ package bertil.desktop.web.endpoints.team;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamMember;
-import bertil.desktop.exceptions.BackendException;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
@@ -20,7 +20,7 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
     // Takes the JSON body { "teamID", "memberID", "onCall": "true" or "false" } and answers the member.
     // A 400 when the member already has that value, when the team or member doesn't exist, or when the team has ended.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
         String memberID = requestData.getPostData("memberID", "The member ID is missing.");
@@ -30,12 +30,12 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
 
         // An ended team takes no more turns, so putting a member in it on call or off call would mean nothing
         if (team.isEnded()) {
-            throw new ControlledException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
+            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
         }
 
         TeamMember member = team.getMember(memberID);
         if (member == null) {
-            throw new ControlledException("Team \"" + team.getLabel() + "\" has no member with the ID \"" + memberID + "\".");
+            throw new BadRequestException("Team \"" + team.getLabel() + "\" has no member with the ID \"" + memberID + "\".");
         }
 
         team.setMemberOnCall(member, onCall);

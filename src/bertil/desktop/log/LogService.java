@@ -2,7 +2,7 @@ package bertil.desktop.log;
 
 import bertil.claudewrapper.claude.ClaudeCodeResult;
 import bertil.claudewrapper.log.LogServiceInterface;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.utils.DateUtil;
 import bertil.desktop.utils.FileUtil;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -77,14 +77,14 @@ public class LogService implements LogServiceInterface {
         System.out.println(line);
         try {
             FileUtil.appendFile(this.logFilePath, line + "\n");
-        } catch (BackendException exception) {
+        } catch (BertilException exception) {
             // Can't log this through the log file itself, so it only goes to stderr
             System.err.println("Could not write to the log file \"" + this.logFilePath + "\": " + exception.getMessage());
         }
     }
 
-    // Logs a BackendException together with its metadata.
-    public void exception(BackendException exception) {
+    // Logs a BertilException together with its metadata.
+    public void exception(BertilException exception) {
         exception(exception, exception.getMetadata());
     }
 

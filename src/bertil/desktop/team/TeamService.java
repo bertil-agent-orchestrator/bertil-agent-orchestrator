@@ -2,7 +2,7 @@ package bertil.desktop.team;
 
 import bertil.claudewrapper.process.ProcessService;
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.team.exceptions.MaxTeamMembersReachedException;
 import bertil.desktop.log.LogService;
 
@@ -55,12 +55,12 @@ public class TeamService {
     }
 
     // Creates a team with no members, adds it to the pool and starts it; members are added afterwards, such as from a team template, and until then the team is idle.
-    // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a ControlledException says so.
+    // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BadRequestException says so.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
-    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt) throws ControlledException {
+    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt) throws BadRequestException {
         // Checked here too, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
         if (!new File(workingDirectory).isDirectory()) {
-            throw new ControlledException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
+            throw new BadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
         }
         Team team = new Team(this.logService, label, TeamType.ROUND_ROBIN, workingDirectory, initialTeamPrompt, MAX_MEMBERS, MAX_TURNS);
         this.pool.addTeam(team);

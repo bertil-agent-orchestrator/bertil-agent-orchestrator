@@ -5,7 +5,7 @@ import bertil.desktop.configuration.ConfigurationService;
 import bertil.desktop.systemtray.SystemTrayService;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.file.FileService;
 import bertil.desktop.teamtemplate.TeamTemplateService;
 import bertil.desktop.log.LogService;
@@ -21,10 +21,10 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "2";
+    public static final String VERSION = "3";
 
     // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file throws, which stops the server before it starts.
-    public static void main(String[] args) throws BackendException {
+    public static void main(String[] args) throws BertilException {
 
         // A new random ID for this run of the server; LogService writes everything it logs to logs/<sessionID>.txt
         String sessionID = System.currentTimeMillis() + "_" + UUIDUtil.generate();

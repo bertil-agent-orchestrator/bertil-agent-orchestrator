@@ -1,8 +1,8 @@
 package bertil.desktop.team;
 
 import bertil.claudewrapper.claude.ClaudeCodeResult;
-import bertil.claudewrapper.exceptions.BertilException;
 import bertil.claudewrapper.utils.NumberUtil;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.team.exceptions.MaxTeamMembersReachedException;
 import bertil.desktop.team.exceptions.TeamMemberOnCallUnchangedException;
 import bertil.desktop.log.LogService;

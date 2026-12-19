@@ -3,8 +3,8 @@ package bertil.desktop.web.endpoints.team;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
 import bertil.desktop.team.Team;
-import bertil.desktop.exceptions.BackendException;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.utils.StringUtil;
@@ -24,7 +24,7 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
     // Takes the JSON body { "teamID", "name", "initialPrompt" } (initialPrompt is optional; missing or blank means none) and answers the team's summary.
     // An ended team, or one with its maximum of members, gives a 400.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
         String name = requestData.getPostData("name", "The name is missing.");
@@ -35,7 +35,7 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
 
         // Checked here, since the team itself throws an IllegalStateException for it, which would be a 500
         if (team.isEnded()) {
-            throw new ControlledException("Team \"" + team.getLabel() + "\" has ended, so no member can join.");
+            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so no member can join.");
         }
 
         this.teamService.createTeamMember(team, name, initialPrompt);

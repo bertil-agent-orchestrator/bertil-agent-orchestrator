@@ -1,6 +1,6 @@
 package bertil.desktop.web.endpoints;
 
-import bertil.desktop.exceptions.BackendException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.team.TeamService;
 import bertil.desktop.web.AbstractEndpoint;
 import bertil.desktop.web.ConnectionData;
@@ -22,7 +22,7 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
 
     // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_desktop" }: the project folder, which only the server knows, since it is the folder the server runs from.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("defaultWorkingDirectory", this.teamService.getDefaultWorkingDirectory());
         output.send200JSON(json);

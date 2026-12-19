@@ -5,7 +5,7 @@ import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamCronJob;
 import bertil.desktop.team.TeamEvent;
 import bertil.desktop.team.TeamMember;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.utils.DateUtil;
 import bertil.desktop.web.AbstractEndpoint;
 
@@ -27,10 +27,10 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
     }
 
     // The team with the ID, or a 400 when there is none, so a wrong or old ID is the client's error.
-    protected Team findTeam(String teamID) throws ControlledException {
+    protected Team findTeam(String teamID) throws BadRequestException {
         Team team = this.pool.getTeam(teamID);
         if (team == null) {
-            throw new ControlledException("There is no team with the ID \"" + teamID + "\".");
+            throw new BadRequestException("There is no team with the ID \"" + teamID + "\".");
         }
         return team;
     }

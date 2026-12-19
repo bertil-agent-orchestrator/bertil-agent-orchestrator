@@ -2,8 +2,8 @@ package bertil.desktop.web.endpoints.team;
 
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.Team;
-import bertil.desktop.exceptions.BackendException;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
@@ -19,7 +19,7 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
     // Takes the JSON body { "teamID", "source", "text" }, such as { "source": "User", "text": "Steve, what's left?" }, and answers the team's summary.
     // A quiet discussion wakes up for it. A team that has ended gives a 400, since the event would never reach anyone.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         // All three are required; a missing or blank value gives a 400 with the message
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
@@ -30,7 +30,7 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
 
         // Checked here, since the team itself only logs and ignores an event after it has ended
         if (team.isEnded()) {
-            throw new ControlledException("Team \"" + team.getLabel() + "\" has ended, so the event was not created.");
+            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so the event was not created.");
         }
 
         team.addExternalEvent(source, text);

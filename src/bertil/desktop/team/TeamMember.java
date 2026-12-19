@@ -2,8 +2,8 @@ package bertil.desktop.team;
 
 import bertil.claudewrapper.claude.ClaudeCodeInstance;
 import bertil.claudewrapper.claude.ClaudeCodeResult;
-import bertil.claudewrapper.exceptions.BertilException;
 import bertil.claudewrapper.process.ProcessService;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.UUIDUtil;
 
@@ -143,7 +143,15 @@ public class TeamMember {
     // Sends one prompt and blocks until claude has answered; throws when claude could not be run or the member has been stopped.
     // Only a successful run counts as the first turn, so after a failed one the initial prompt is sent again.
     public ClaudeCodeResult prompt(String prompt) throws BertilException {
-        ClaudeCodeResult result = this.claudeCodeInstance.prompt(prompt);
+        ClaudeCodeResult result;
+        try {
+            result = this.claudeCodeInstance.prompt(prompt);
+        } catch (bertil.claudewrapper.exceptions.BertilException exception) {
+            // The wrapper's exception is turned into ours with its metadata kept, such as the output of a failed run
+            BertilException bertilException = new BertilException(exception);
+            exception.getMetadata().forEach(bertilException::addMetadata);
+            throw bertilException;
+        }
         if (!result.isError()) {
             this.hasHadTurn = true;
         }

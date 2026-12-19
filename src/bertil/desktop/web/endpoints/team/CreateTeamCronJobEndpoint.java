@@ -1,8 +1,8 @@
 package bertil.desktop.web.endpoints.team;
 
 import bertil.desktop.cron.CronPattern;
-import bertil.desktop.exceptions.BackendException;
-import bertil.desktop.exceptions.ControlledException;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamCronJob;
 import bertil.desktop.team.TeamPool;
@@ -20,7 +20,7 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
 
     // Takes the JSON body { "teamID", "pattern", "prompt" } and answers the team's summary. An invalid pattern or an ended team gives a 400.
     @Override
-    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BackendException {
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
         String pattern = requestData.getPostData("pattern", "The cron pattern is missing.");
@@ -30,10 +30,10 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
 
         // An ended team never runs its cron jobs, so adding one is the client's mistake
         if (team.isEnded()) {
-            throw new ControlledException("Team \"" + team.getLabel() + "\" has ended, so it can't get a cron job.");
+            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so it can't get a cron job.");
         }
 
-        // TeamCronJob checks the pattern and throws a ControlledException (a 400) when it is invalid
+        // TeamCronJob checks the pattern and throws a BadRequestException (a 400) when it is invalid
         team.addCronJob(new TeamCronJob(new CronPattern(pattern), prompt));
 
         output.send200JSON(toSummaryJSON(team));
