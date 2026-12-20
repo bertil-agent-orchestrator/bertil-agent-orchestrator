@@ -135,7 +135,7 @@
             `Current task: ${team.currentTask === "" ? "None" : team.currentTask}`,
             `Status: ${team.status} · Turns: ${team.totalTurns} · Cost: ${formatCost(team.totalCostUSD)} · ID: ${team.id}`,
             `Working directory: ${team.workingDirectory}`,
-            `Max concurrent turns: ${team.maxConcurrentTurns}`
+            `Max concurrent workers: ${team.maxConcurrentWorkers}`
         ];
         if( hasChanged(parts, "summary", summaryLines) ) {
             bertilComponents.clearChildren(parts.summary);
@@ -288,7 +288,7 @@
         speak(toSpokenText(latest));
     };
 
-    // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting", "🟢 Idle" or "⚪ Killed" (its team has ended).
+    // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting (12 s)", "🟢 Idle" or "⚪ Killed" (its team has ended).
     // The circles show at a glance who is busy; white for killed, since a black one can't be seen on the dark page.
     // Says nothing about being on call, which has its own column, since a member taken off call during its turn still finishes it.
     const toActivityText = ( member ) => {
@@ -299,13 +299,13 @@
             // The activity is empty when the prompt ended just as the server answered
             return member.currentTechnicalActivity === "" ? "🔴 Working" : `🔴 Working: ${member.currentTechnicalActivity}`;
         }
-        // It has something to answer, but the team's max concurrent turns are already running
+        // It has something to answer, but the team's max concurrent workers are already running
         if( member.status === "WAITING" ) {
             return "🟡 Waiting for its turn";
         }
         // It has passed on its last turns, so it waits a little before it reads the new messages
         if( member.status === "RESTING" ) {
-            return "🔵 Resting";
+            return `🔵 Resting (${member.restingSecondsLeft} s)`;
         }
         return "🟢 Idle";
     };
@@ -468,7 +468,7 @@
         let refreshInterval = idleInterval;
         try {
             const team = await bertilAPI.getTeam(teamID);
-            if( team.members.some(( member ) => member.status === "WORKING") ) {
+            if( team.members.some(( member ) => member.status === "WORKING" || member.status === "RESTING") ) {
                 refreshInterval = WORKING_REFRESH_INTERVAL_MS;
             }
             showTeam(team, parts);

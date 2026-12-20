@@ -1,3 +1,36 @@
+/* Mona Sans, the font of every page, in the weights and styles the pages use. The browser shows Arial until a file has loaded, and only downloads the ones it needs */
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/dashboard/fonts/MonaSansRegular-nA6wR.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/dashboard/fonts/MonaSansItalic-MAMqn.ttf") format("truetype");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/dashboard/fonts/MonaSansBold-1j0pB.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Mona Sans";
+    src: url("/dashboard/fonts/MonaSansBoldItalic-R97D6.ttf") format("truetype");
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -14,7 +47,7 @@ body {
     max-width: 1280px;
     margin: 0 auto;
     padding: 16px;
-    font-family: Arial, sans-serif;
+    font-family: "Mona Sans", Arial, sans-serif;
     font-size: 16px;
     line-height: 1.5;
     color: #ffffff;
@@ -26,6 +59,8 @@ input[type="text"],
 input[type="number"],
 textarea {
     padding: 12px 16px;
+    /* The page's font, since browsers give these a font of their own */
+    font-family: inherit;
     /* White text, since the browser's default dark text would not show on black */
     color: #ffffff;
     background: #000000;
@@ -65,8 +100,6 @@ textarea:focus {
 
 textarea {
     min-height: 10vh;
-    /* Arial like the other inputs, since browsers show text areas in a monospace font */
-    font-family: Arial, sans-serif;
 }
 
 /* A text area in a table cell has no space below it, so it sits evenly inside the cell */

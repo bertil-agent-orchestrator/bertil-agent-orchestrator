@@ -4,7 +4,7 @@ package bertil.orchestrator.team;
 public enum TeamMemberStatus {
     // No turn is running, and there is nothing the member should start one for now
     IDLE,
-    // The member has something new to answer, but the team's maxConcurrentTurns turns are already running; it starts when there is a free place and nobody else waiting has been quiet longer
+    // The member has something new to answer, but the team's maxConcurrentWorkers members are already working; it starts when there is a free place and nobody else waiting has been quiet longer
     WAITING,
     // The member has something new to answer, but it has passed on its last turns, so it rests for a while first and gets more messages in one turn; a message from the user ends the rest
     RESTING,

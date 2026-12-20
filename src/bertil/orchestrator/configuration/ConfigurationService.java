@@ -45,7 +45,7 @@ public class ConfigurationService {
                 readPositiveInteger("agent.max.turns"),
                 readPositiveInteger("agent.max.budget.usd"),
                 readPositiveInteger("team.max.turns"),
-                readPositiveInteger("team.max.concurrent.turns"),
+                readPositiveInteger("team.max.concurrent.workers"),
                 readTTSEngine("tts.engine"),
                 readString("user.name"),
                 // Not a file: the folder the server runs from, which is the project folder (start.bat changes to it first), absolute

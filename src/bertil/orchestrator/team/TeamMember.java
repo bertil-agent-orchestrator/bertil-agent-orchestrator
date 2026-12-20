@@ -5,7 +5,6 @@ import bertil.agentinstance.AgentInstance;
 import bertil.agentinstance.AgentResult;
 import bertil.agentinstance.AgentStatus;
 import bertil.orchestrator.exceptions.BertilException;
-import bertil.orchestrator.utils.DateUtil;
 import bertil.orchestrator.utils.UUIDUtil;
 
 import java.time.LocalDateTime;
@@ -58,26 +57,38 @@ public class TeamMember {
     // How many turns in a row the member has passed on. Only read and changed by the member's own thread
     private int passesInARow = 0;
 
-    // Until when the member rests, in UTC; null when its last answer wasn't a pass. Only read and changed by the member's own thread
-    private LocalDateTime restingUntil = null;
+    // The cooldown after passing: how many seconds the member still rests, counted down by one every tick; 0 when it doesn't rest.
+    // Volatile, since the member's thread changes it while other threads (such as an endpoint) read it
+    private volatile int restingSecondsLeft = 0;
 
     // Notes that the member passed, so it rests: 2 seconds after the first pass, then 4, 8, 16, 32 and at most 64 for every pass in a row.
     void restAfterPass() {
         this.passesInARow++;
         // 1 << n is 2 to the power of n
-        int seconds = 1 << Math.min(this.passesInARow, MAX_REST_DOUBLINGS);
-        this.restingUntil = DateUtil.nowUTC().plusSeconds(seconds);
+        this.restingSecondsLeft = 1 << Math.min(this.passesInARow, MAX_REST_DOUBLINGS);
     }
 
     // Notes that the member said something, so it doesn't rest and its next pass counts as the first again.
     void clearRest() {
         this.passesInARow = 0;
-        this.restingUntil = null;
+        this.restingSecondsLeft = 0;
+    }
+
+    // Counts the rest down by one second; called by the member's own thread every tick, which is one second.
+    void countDownRest() {
+        if (this.restingSecondsLeft > 0) {
+            this.restingSecondsLeft--;
+        }
+    }
+
+    // How many seconds the member still rests after passing; 0 when it doesn't rest. Can be above 0 while the status is IDLE, when there is nothing new for it anyway.
+    public int getRestingSecondsLeft() {
+        return this.restingSecondsLeft;
     }
 
     // Whether the member still rests after passing.
     boolean isResting() {
-        return this.restingUntil != null && DateUtil.nowUTC().isBefore(this.restingUntil);
+        return this.restingSecondsLeft > 0;
     }
 
     // How many turns in a row the member has passed on.

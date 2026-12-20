@@ -20,9 +20,9 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
         this.teamService = teamService;
     }
 
-    // Takes the JSON body { "label", "workingDirectory", "maxConcurrentTurns", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
+    // Takes the JSON body { "label", "workingDirectory", "maxConcurrentWorkers", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
     // workingDirectory is the folder every member works in, such as "C:\code\my-repo"; a folder that doesn't exist gives a 400.
-    // maxConcurrentTurns is how many members may take a turn at the same time, such as "3"; required, and anything but a whole number of at least 1 gives a 400.
+    // maxConcurrentWorkers is how many members may work at the same time, such as "3"; required, and anything but a whole number of at least 1 gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -30,11 +30,11 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
         // Required: a blank one counts as missing, and the message says what to send, since the front-end's input may be empty
         String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing: send the folder every member works in, such as \"C:\\code\\my-repo\".");
         // Required, so whoever creates a team decides it; get-settings has the default
-        int maxConcurrentTurns = requestData.getPostDataAsInteger("maxConcurrentTurns", "\"maxConcurrentTurns\" is missing: send how many members may take a turn at the same time, such as \"3\".");
+        int maxConcurrentWorkers = requestData.getPostDataAsInteger("maxConcurrentWorkers", "\"maxConcurrentWorkers\" is missing: send how many members may work at the same time, such as \"3\".");
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no shared setting)
         String initialTeamPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialTeamPrompt"), "");
 
-        Team team = this.teamService.createTeam(label, workingDirectory, initialTeamPrompt, maxConcurrentTurns);
+        Team team = this.teamService.createTeam(label, workingDirectory, initialTeamPrompt, maxConcurrentWorkers);
 
         output.send200JSON(toSummaryJSON(team));
 

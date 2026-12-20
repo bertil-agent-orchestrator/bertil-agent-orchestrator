@@ -51,8 +51,8 @@ public class Team {
     // The most turns the discussion runs for, a pass included; after the last one the team ends
     private final int maxTurns;
 
-    // How many members may take a turn at the same time; a member with something to answer doesn't start while that many are running (see startTurn)
-    private final int maxConcurrentTurns;
+    // How many members may work at the same time; a member with something to answer doesn't start while that many are running (see startTurn)
+    private final int maxConcurrentWorkers;
 
     // Every member, in the order they were added; CopyOnWriteArrayList, since members may be added while other threads read the list
     private final List<TeamMember> members;
@@ -87,7 +87,7 @@ public class Team {
     // Only a label for the user, unlike the status, which the team sets itself. Volatile, since an endpoint writes it and other threads read it
     private volatile String currentTask = "";
 
-    // How long every member's thread sleeps between checking whether there is something new for its member, in milliseconds
+    // How long every member's thread sleeps between checking whether there is something new for its member, in milliseconds. One second, since a member's rest is counted down by one second per tick
     private static final long MEMBER_TICK_INTERVAL_MS = 1000;
 
     // Who the web pages post the user's messages as; a message from this source answers what the team needs the user for
@@ -101,8 +101,8 @@ public class Team {
     // label is what it is called, such as "Pre-game show". workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
     // each member still has its own initial system prompt for who it is. maxMembers is the most members it may have;
-    // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the discussion runs for before it ends. maxConcurrentTurns is how many members may take a turn at the same time, at least 1.
-    public Team(LogService logService, String label, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentTurns) {
+    // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the discussion runs for before it ends. maxConcurrentWorkers is how many members may work at the same time, at least 1.
+    public Team(LogService logService, String label, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
         // Fail fast: without a label, the log can't tell this team from the others
         if (StringUtil.isEmpty(label)) {
             throw new IllegalArgumentException("A team needs a label.");
@@ -124,8 +124,8 @@ public class Team {
             throw new IllegalArgumentException("A team must allow at least one turn, not " + maxTurns + ".");
         }
         // Fail fast: with room for no turn at all, no member could ever answer
-        if (maxConcurrentTurns < 1) {
-            throw new IllegalArgumentException("A team must allow at least one turn at a time, not " + maxConcurrentTurns + ".");
+        if (maxConcurrentWorkers < 1) {
+            throw new IllegalArgumentException("A team must allow at least one member to work at a time, not " + maxConcurrentWorkers + ".");
         }
         this.id = UUIDUtil.generate();
         this.label = label;
@@ -135,7 +135,7 @@ public class Team {
         this.logService = logService;
         this.maxMembers = maxMembers;
         this.maxTurns = maxTurns;
-        this.maxConcurrentTurns = maxConcurrentTurns;
+        this.maxConcurrentWorkers = maxConcurrentWorkers;
         this.members = new CopyOnWriteArrayList<>();
         this.events = new CopyOnWriteArrayList<>();
         this.cronJobs = new CopyOnWriteArrayList<>();
@@ -192,9 +192,9 @@ public class Team {
         return this.maxTurns;
     }
 
-    // How many members may take a turn at the same time.
-    public int getMaxConcurrentTurns() {
-        return this.maxConcurrentTurns;
+    // How many members may work at the same time.
+    public int getMaxConcurrentWorkers() {
+        return this.maxConcurrentWorkers;
     }
 
     // Adds a member and starts its thread, so it gets its first turn at once if it has something to answer (its initial prompt, or what was said before it joined).
@@ -373,6 +373,8 @@ public class Team {
                 // Nothing interrupts these threads on purpose; the loop condition decides what happens next
             }
 
+            member.countDownRest();
+
         }
 
         this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" stops, since the team has ended."));
@@ -407,13 +409,13 @@ public class Team {
         // Not WAITING, so it doesn't keep a free place from the others
         if (member.isResting() && !this.hasNewFromUser(member)) {
             member.setStatusBetweenTurns(TeamMemberStatus.RESTING);
-            return "it rests after passing " + member.getPassesInARow() + " time" + (member.getPassesInARow() == 1 ? "" : "s") + " in a row";
+            return "it rests for " + member.getRestingSecondsLeft() + " more seconds after passing " + member.getPassesInARow() + " time" + (member.getPassesInARow() == 1 ? "" : "s") + " in a row";
         }
 
         // No free place, so the member waits and tries again every tick
-        if (this.thinking.size() >= this.maxConcurrentTurns) {
+        if (this.thinking.size() >= this.maxConcurrentWorkers) {
             member.setStatusBetweenTurns(TeamMemberStatus.WAITING);
-            return this.thinking.size() + " of " + this.maxConcurrentTurns + " turns are already running";
+            return this.thinking.size() + " of " + this.maxConcurrentWorkers + " members are already working";
         }
 
         // There is a free place, but it goes to the one who has been quiet the longest, so nobody can be passed over again and again

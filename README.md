@@ -57,7 +57,7 @@ Every setting is one YAML file in `config/`: a comment that explains it, then it
 | `agent.max.turns.yaml` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
 | `agent.max.budget.usd.yaml` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
 | `team.max.turns.yaml` | `240000` | The most turns a team takes before it ends itself |
-| `team.max.concurrent.turns.yaml` | `3` | The default for how many members of a new team may take a turn at the same time. When that many turns are running, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago |
+| `team.max.concurrent.workers.yaml` | `3` | The default for how many members of a new team may work at the same time. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago |
 | `tts.engine.yaml` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
 | `user.name.yaml` | `Quacky McDuckface` | Your name, which every member is told; change it to your own |
 
@@ -70,10 +70,10 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.yaml` and `agent.model.effort.yaml`), `defaultMaxConcurrentTurns` (from `team.max.concurrent.turns.yaml`), and `ttsEngine` (from `tts.engine.yaml`) |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.yaml` and `agent.model.effort.yaml`), `defaultMaxConcurrentWorkers` (from `team.max.concurrent.workers.yaml`), and `ttsEngine` (from `tts.engine.yaml`) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
-| `create-team` | `label`, `workingDirectory`, `maxConcurrentTurns`, `initialTeamPrompt` (optional) | The team summary |
+| `create-team` | `label`, `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
 | `update-team-current-task` | `teamID`, `currentTask` (`""` clears it) | The team summary |
 | `update-team-needs-user` | `teamID`, `needsUser` (`""` clears it); a new question also shows a toast | The team summary |
 | `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
@@ -86,11 +86,11 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
 | `create-toast` | `title`, `text`, `type` (optional, for the icon: `"NONE"` by default, `"INFO"`, `"WARNING"` or `"ERROR"`) | The plain text `ok` |
 
-`create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. It also requires `maxConcurrentTurns`: how many members may take a turn at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many turns are running, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
+`create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
 
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
 
-- **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max and Sarah are thinking..."` or `"Idle"`), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `needsUser` (what it needs you for, such as `"Should I use Postgres or SQLite?"`, or `""`; cleared when an external event with the source `"User"` is created), `ended`, `maxTurns`, `maxConcurrentTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
+- **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max and Sarah are thinking..."` or `"Idle"`), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `needsUser` (what it needs you for, such as `"Should I use Postgres or SQLite?"`, or `""`; cleared when an external event with the source `"User"` is created), `ended`, `maxTurns`, `maxConcurrentWorkers`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
 - **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call or cron job update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, and enabling or disabling a cron job is a `"CRON_JOB_ENABLED_UPDATED"` event; neither gives anybody a turn.
 - **A cron job** has `id`, `name` (such as `"Report weather"`), `pattern`, `prompt`, `enabled` (`true` by default; a disabled one is skipped until it is enabled again) and `lastRun` (ISO 8601, UTC, or `""` when it has not run yet).
 - **A member** has:
@@ -101,11 +101,12 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `name` | The member's name |
 | `title` | What the member does in the team, such as `"Back-end developer"`, or `""` |
 | `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
-| `status` | `"WAITING"` (it has something to answer, but `maxConcurrentTurns` turns are already running), `"RESTING"` (it passed on its last turns, so it rests for 2 to 64 seconds before it reads what is new; a message from you ends the rest), `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
+| `status` | `"WAITING"` (it has something to answer, but `maxConcurrentWorkers` members are already working), `"RESTING"` (it passed on its last turns, so it rests for 2 to 64 seconds before it reads what is new; a message from you ends the rest), `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
 | `currentTechnicalActivity` | The low-level step it is on right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion |
 | `modelName` | The model it runs with, chosen when it was added (the default is in `agent.model.name.yaml`) |
 | `modelEffort` | The effort level it runs with, chosen when it was added (the default is in `agent.model.effort.yaml`) |
+| `restingSecondsLeft` | How many seconds it still rests when its `status` is `"RESTING"`; `0` otherwise |
 | `lastTurnEnded` | When its last turn ended, whether it answered, passed or failed (ISO 8601, UTC); `""` before its first turn has ended |
 | `agentInstanceSessionID` | The Claude Code session ID of its conversation, which `claude --resume` takes when run in the team's working directory; `""` before its first answer, and it can change later |
 | `initialPrompt` | Its brief for its first turn, or `""` |

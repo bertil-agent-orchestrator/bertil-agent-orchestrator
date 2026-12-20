@@ -37,7 +37,7 @@ None of these are built yet. The ones under Next are the suggested next steps.
 
 ## @mentions
 
-**Goal:** a message only gives a turn to the members it is meant for. `maxConcurrentTurns` limits how many work at once, but every message still gives every other member a turn, and most of them just answer `PASS`. In a test with the trip planner (3 members), one question took 9 turns: 3 answers, 1 repeat and 5 `PASS`. It gets much worse with 8 members.
+**Goal:** a message only gives a turn to the members it is meant for. `maxConcurrentWorkers` limits how many work at once, but every message still gives every other member a turn, and most of them just answer `PASS`. In a test with the trip planner (3 members), one question took 9 turns: 3 answers, 1 repeat and 5 `PASS`. It gets much worse with 8 members.
 
 **Who gets a turn:**
 

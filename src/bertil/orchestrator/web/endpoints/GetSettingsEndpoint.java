@@ -20,14 +20,14 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
         this.configuration = configuration;
     }
 
-    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "defaultModelName": "haiku", "defaultModelEffort": "medium", "defaultMaxConcurrentTurns": 3, "ttsEngine": "browser" }: the project folder, which only the server knows, and the model and effort from the config files, which the front-end prefills when adding a member, how many members of a new team may take a turn at the same time, and what reads messages aloud.
+    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "defaultModelName": "haiku", "defaultModelEffort": "medium", "defaultMaxConcurrentWorkers": 3, "ttsEngine": "browser" }: the project folder, which only the server knows, and the model and effort from the config files, which the front-end prefills when adding a member, how many members of a new team may work at the same time, and what reads messages aloud.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("defaultWorkingDirectory", this.configuration.getDefaultWorkingDirectory());
         json.put("defaultModelName", this.configuration.getAgentModelName());
         json.put("defaultModelEffort", this.configuration.getAgentModelEffort());
-        json.put("defaultMaxConcurrentTurns", this.configuration.getTeamMaxConcurrentTurns());
+        json.put("defaultMaxConcurrentWorkers", this.configuration.getTeamMaxConcurrentWorkers());
         json.put("ttsEngine", this.configuration.getTTSEngine());
         output.send200JSON(json);
     }

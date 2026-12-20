@@ -27,8 +27,8 @@ public class Configuration {
     // The most turns a team runs for before it ends itself, a pass included
     private final int teamMaxTurns;
 
-    // The default for how many of a team's members may take a turn at the same time; every team sets its own when it is created
-    private final int teamMaxConcurrentTurns;
+    // The default for how many of a team's members may work at the same time; every team sets its own when it is created
+    private final int teamMaxConcurrentWorkers;
 
     // What reads new messages aloud on the team page (text-to-speech); "browser", the browser's own speech, is the only one so far
     private final String ttsEngine;
@@ -49,7 +49,7 @@ public class Configuration {
             int agentMaxTurns,
             int agentMaxBudgetUSD,
             int teamMaxTurns,
-            int teamMaxConcurrentTurns,
+            int teamMaxConcurrentWorkers,
             String ttsEngine,
             String userName,
             String defaultWorkingDirectory
@@ -62,7 +62,7 @@ public class Configuration {
         this.agentMaxTurns = agentMaxTurns;
         this.agentMaxBudgetUSD = agentMaxBudgetUSD;
         this.teamMaxTurns = teamMaxTurns;
-        this.teamMaxConcurrentTurns = teamMaxConcurrentTurns;
+        this.teamMaxConcurrentWorkers = teamMaxConcurrentWorkers;
         this.ttsEngine = ttsEngine;
         this.userName = userName;
         this.defaultWorkingDirectory = defaultWorkingDirectory;
@@ -108,9 +108,9 @@ public class Configuration {
         return this.teamMaxTurns;
     }
 
-    // The default for how many of a team's members may take a turn at the same time.
-    public int getTeamMaxConcurrentTurns() {
-        return this.teamMaxConcurrentTurns;
+    // The default for how many of a team's members may work at the same time.
+    public int getTeamMaxConcurrentWorkers() {
+        return this.teamMaxConcurrentWorkers;
     }
 
     // What reads new messages aloud on the team page, such as "browser".

@@ -57,8 +57,8 @@ public class TeamTemplateService {
             throw new BertilException("The team template \"" + file.getPath() + "\" has no name.");
         }
         // The server refuses a team without it, so the template would make no team at all
-        if (template.maxConcurrentTurns == null || template.maxConcurrentTurns < 1) {
-            throw new BertilException("The team template \"" + file.getPath() + "\" needs maxConcurrentTurns: how many members may take a turn at the same time, a whole number of at least 1.");
+        if (template.maxConcurrentWorkers == null || template.maxConcurrentWorkers < 1) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" needs maxConcurrentWorkers: how many members may work at the same time, a whole number of at least 1.");
         }
         template.prompt = StringUtil.coalesce(template.prompt, "");
         // Optional: a missing folder stays "" for the start page to fill in with the project folder

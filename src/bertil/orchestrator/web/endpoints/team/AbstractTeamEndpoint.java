@@ -43,7 +43,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("needsUser", team.getNeedsUser());
         json.put("ended", team.isEnded());
         json.put("maxTurns", team.getMaxTurns());
-        json.put("maxConcurrentTurns", team.getMaxConcurrentTurns());
+        json.put("maxConcurrentWorkers", team.getMaxConcurrentWorkers());
         json.put("memberCount", team.getMembers().size());
         json.put("eventCount", team.getEvents().size());
         json.put("totalCostUSD", team.getTotalCost());
@@ -102,7 +102,10 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("name", member.getName());
         json.put("title", member.getTitle());
         json.put("onCall", member.isOnCall());
-        json.put("status", member.getStatus().name());
+        // Read once, so the status and the seconds belong together
+        TeamMemberStatus status = member.getStatus();
+        json.put("status", status.name());
+        json.put("restingSecondsLeft", status == TeamMemberStatus.RESTING ? member.getRestingSecondsLeft() : 0);
         json.put("currentTechnicalActivity", member.getCurrentTechnicalActivity());
         json.put("currentTask", member.getCurrentTask());
         // "" rather than null when no turn has ended yet, like a cron job's lastRun

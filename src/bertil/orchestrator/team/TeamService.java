@@ -42,17 +42,17 @@ public class TeamService {
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.
     // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BertilBadRequestException says so.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
-    // maxConcurrentTurns is how many members may take a turn at the same time, at least 1, or a BertilBadRequestException says so.
-    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt, int maxConcurrentTurns) throws BertilBadRequestException {
+    // maxConcurrentWorkers is how many members may work at the same time, at least 1, or a BertilBadRequestException says so.
+    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
         // Checked here too, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
         if (!new File(workingDirectory).isDirectory()) {
             throw new BertilBadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
         }
         // Checked here too, since the number usually comes from the user
-        if (maxConcurrentTurns < 1) {
-            throw new BertilBadRequestException("\"maxConcurrentTurns\" must be at least 1, not " + maxConcurrentTurns + ".");
+        if (maxConcurrentWorkers < 1) {
+            throw new BertilBadRequestException("\"maxConcurrentWorkers\" must be at least 1, not " + maxConcurrentWorkers + ".");
         }
-        Team team = new Team(this.logService, label, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentTurns);
+        Team team = new Team(this.logService, label, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
         this.pool.addTeam(team);
         return team;
     }
@@ -76,7 +76,7 @@ public class TeamService {
         // Who the user is; the web pages post the user's messages as "User", so the name is tied to that author here
         initialSystemPrompt += "\nThe user you work for is called " + this.configuration.getUserName() + "; messages from \"User\" in the discussion are from them.";
         // How the turns work (see Team.runMember), so the members can plan around it, such as handing out all work at once instead of waiting for an answer during their own turn
-        initialSystemPrompt += "\nThe members work at the same time, each at their own pace, but at most " + team.getMaxConcurrentTurns() + " at once: a new message gives every other member who is on call a turn, as soon as there is room.";
+        initialSystemPrompt += "\nThe members work at the same time, each at their own pace, but at most " + team.getMaxConcurrentWorkers() + " at once: a new message gives every other member who is on call a turn, as soon as there is room.";
         initialSystemPrompt += " On your turn you get everything written since your last turn. What the others write while you work reaches you on your next turn, so you can't get an answer from them during your own turn.";
         initialSystemPrompt += " You all share the same working directory, so others may be changing files while you work: only change the files your task is about, and never undo or overwrite changes you didn't make.";
         // The server's address, since a team template can't know the port: a template whose members call the team API (such as example_software_team.yaml) documents the endpoints itself
