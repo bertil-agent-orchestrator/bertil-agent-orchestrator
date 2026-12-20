@@ -75,7 +75,7 @@ public class TeamService {
         initialSystemPrompt += "\nThe team works round robin: the members take turns one at a time, in the order they joined, and never work at the same time.";
         initialSystemPrompt += " On your turn you get everything written since your last turn, and what you reply reaches the others on their turns, so you can't get an answer from them during your own turn.";
         initialSystemPrompt += " A member with nothing new to answer, or who is off call, is skipped.";
-        // The server's address, since a team template can't know the port: a template whose members call the team API (such as example_software_team.json) documents the endpoints itself
+        // The server's address, since a team template can't know the port: a template whose members call the team API (such as example_software_team.yaml) documents the endpoints itself
         String serverURL = "http://127.0.0.1:" + this.configuration.getWebserverPort() + "/";
         initialSystemPrompt += "\nThe Bertil Desktop server that runs your team is at " + serverURL + ".";
         // Here rather than in the templates, since every member may report, also one the user or another member adds, and only the server knows its ID

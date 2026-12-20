@@ -1,37 +1,43 @@
 # Team templates
 
-This is where all team templates are kept: predefined teams, one JSON file per template, such as `example_trip_planner.json`. The start page lists them, and creates a team from one with your first message.
+This is where all team templates are kept: predefined teams, one YAML file per template, such as `example_trip_planner.yaml`. The start page lists them, and creates a team from one with your first message.
 
-The server reads every `.json` file in this folder and its subfolders once, at startup, so restart it after adding or changing a template. A broken template stops the server from starting, with a message that names the file, and so does a missing folder. The endpoint `get-all-team-templates` returns them all.
+The server reads every `.yaml` file in this folder and its subfolders once, at startup, so restart it after adding or changing a template. A broken template stops the server from starting, with a message that names the file, and so does a missing folder. The endpoint `get-all-team-templates` returns them all.
 
 A template has:
 
 - `name` (required): shown on the start page, and the label of a team made from it when you don't give one.
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
-- `workingDirectory` (optional): the folder every member works in, such as `"C:\\code\\my-repo"`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template.
+- `workingDirectory` (optional): the folder every member works in, such as `'C:\code\my-repo'`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template.
 - `members` (optional): the members, in the order they take turns, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
-- `cronJobs` (optional): prompts the team gets on a schedule, each with a short `name` (such as `"Report weather"`), a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`, all required. See `example_scheduled_weather.json`.
+- `cronJobs` (optional): prompts the team gets on a schedule, each with a short `name` (such as `"Report weather"`), a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`, all required. See `example_scheduled_weather.yaml`.
 
-```json
-{
-    "name": "Trip planning",
-    "prompt": "We are a team planning a trip for the user.",
-    "members": [
-        {
-            "name": "Sarah",
-            "title": "Travel expert",
-            "prompt": "You are Sarah, an expert on travel in Africa."
-        }
-    ]
-}
+```yaml
+name: "Trip planning"
+prompt: "We are a team planning a trip for the user."
+
+members:
+  - name: "Sarah"
+    title: "Travel expert"
+    prompt: |-
+      You are Sarah, an expert on travel in Africa.
+      Give concrete facts, such as the best month to go.
 ```
 
-Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.json` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
+Some things to know about YAML:
 
-Every member is also told its own ID and the call to show what it is working on, which the team page shows in the "Current task" column. Each turn reminds the member of what it last reported, so it can correct or clear it. Reporting is optional by default; a template can require it in its `prompt`, as `example_software_team.json` does.
+- Put every short value in double quotes, and write long texts, such as prompts, as blocks with `|-` or `>-`. Then no character in them has a special meaning by accident: without quotes, a cron pattern that starts with `*` stops the server, and a ` #` quietly cuts off the rest of the text as a comment.
+- `|-` starts a text that keeps its line breaks. `>-` starts one whose lines are joined into one paragraph, so a long text can be wrapped. Both need the text to be indented, and need no quotes or escaping inside it.
+- Write a Windows path in single quotes, such as `'C:\code\my-repo'`; in double quotes every `\` must be doubled.
+- A misspelled field, such as `promt`, stops the server too, with the line it is on.
+- A line that starts with `#` is a comment.
 
-A team has a current task too, for what the whole team is working on and how far it has come, shown at the top of the team page and on the start page. The server doesn't tell the members about it: have the team leader's prompt explain the call (`update-team-current-task`), as `example_software_team.json` does.
+Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.yaml` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
 
-Every member is also told how to say that the team needs the user (`update-team-needs-user`), which shows a toast and marks the team on the web pages until the user answers. In a team with a leader, have the prompts say that only the leader does this, as `example_software_team.json` and `example_trip_planner.json` do.
+Every member is also told its own ID and the call to show what it is working on, which the team page shows in the "Current task" column. Each turn reminds the member of what it last reported, so it can correct or clear it. Reporting is optional by default; a template can require it in its `prompt`, as `example_software_team.yaml` does.
+
+A team has a current task too, for what the whole team is working on and how far it has come, shown at the top of the team page and on the start page. The server doesn't tell the members about it: have the team leader's prompt explain the call (`update-team-current-task`), as `example_software_team.yaml` does.
+
+Every member is also told how to say that the team needs the user (`update-team-needs-user`), which shows a toast and marks the team on the web pages until the user answers. In a team with a leader, have the prompts say that only the leader does this, as `example_software_team.yaml` and `example_trip_planner.yaml` do.
 
 Messages are read aloud on the team page, so the examples ask the members for short answers in plain text, without markdown.

@@ -2,13 +2,14 @@ package bertil.desktop.configuration;
 
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
+import bertil.desktop.utils.YAMLUtil;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-// Builds the Configuration from one file per setting, config/<name>.cnf, relative to the working directory.
+// Builds the Configuration from one file per setting, config/<name>.yaml, relative to the working directory.
 public class ConfigurationService {
 
     // The folder the setting files are in
@@ -18,6 +19,14 @@ public class ConfigurationService {
     private static final String TTS_ENGINE_BROWSER = "browser";
 
     private final LogService logService;
+
+    // What every setting file holds: one field called value, with a comment above it in the file that explains the setting.
+    // A text for every setting, also the numbers, so each one is checked here with a message that says what it must be
+    public static class Value {
+
+        public String value;
+
+    }
 
     // Takes the LogService, so it is clear in the log which settings were loaded.
     public ConfigurationService(LogService logService) {
@@ -48,32 +57,39 @@ public class ConfigurationService {
         return configuration;
     }
 
-    // The trimmed content of config/<name>.cnf; trimmed, so a trailing newline from an editor is not part of the value.
+    // The value in config/<name>.yaml, trimmed, so a space typed by mistake is not part of it.
     private String readString(String name) throws BertilException {
 
-        Path file = Path.of(CONFIG_FOLDER, name + ".cnf");
+        Path file = Path.of(CONFIG_FOLDER, name + ".yaml");
 
         // Fail fast: every setting is required
         if (!Files.isRegularFile(file)) {
             throw new BertilException("The configuration file \"" + file + "\" does not exist.");
         }
 
-        String value;
+        String yaml;
         try {
-            value = Files.readString(file, StandardCharsets.UTF_8).trim();
+            yaml = Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new BertilException("Could not read the configuration file \"" + file + "\".");
         }
 
-        // An empty file is treated like a missing one, since an empty value is never a valid setting
-        if (value.isEmpty()) {
-            throw new BertilException("The configuration file \"" + file + "\" is empty.");
+        Value content;
+        try {
+            content = YAMLUtil.parse(yaml, Value.class);
+        } catch (BertilException exception) {
+            throw new BertilException("The configuration file \"" + file + "\" is not valid; it must hold one line such as value: \"...\". " + exception.getMessage());
         }
 
-        return value;
+        // Null for a file with nothing but comments, and for "value:" with nothing after it; an empty value is never a valid setting
+        if (content == null || content.value == null || content.value.isBlank()) {
+            throw new BertilException("The configuration file \"" + file + "\" has no value.");
+        }
+
+        return content.value.trim();
     }
 
-    // The content of config/<name>.cnf as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.
+    // The value in config/<name>.yaml as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.
     private int readPort(String name) throws BertilException {
         String value = readString(name);
         int port;
@@ -84,12 +100,12 @@ public class ConfigurationService {
         }
         // A port outside the TCP range is as invalid as one that isn't a number
         if (port < 1 || port > 65535) {
-            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".yaml\" must hold a port from 1 to 65535, such as 8085, not \"" + value + "\".");
         }
         return port;
     }
 
-    // The content of config/<name>.cnf as a whole number of at least 1, such as a limit; anything else throws, so a typo can't turn a limit off.
+    // The value in config/<name>.yaml as a whole number of at least 1, such as a limit; anything else throws, so a typo can't turn a limit off.
     private int readPositiveInteger(String name) throws BertilException {
         String value = readString(name);
         int number;
@@ -100,26 +116,26 @@ public class ConfigurationService {
         }
         // 0 or less is as invalid as something that isn't a whole number
         if (number < 1) {
-            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a whole number from 1 to " + Integer.MAX_VALUE + ", such as 100, not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".yaml\" must hold a whole number from 1 to " + Integer.MAX_VALUE + ", such as 100, not \"" + value + "\".");
         }
         return number;
     }
 
-    // The content of config/<name>.cnf as a text-to-speech engine; anything but "browser" throws, so a typo is found at startup rather than as missing speech.
+    // The value in config/<name>.yaml as a text-to-speech engine; anything but "browser" throws, so a typo is found at startup rather than as missing speech.
     private String readTTSEngine(String name) throws BertilException {
         String value = readString(name);
         if (!value.equals(TTS_ENGINE_BROWSER)) {
-            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold \"" + TTS_ENGINE_BROWSER + "\", the only text-to-speech engine so far, not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".yaml\" must hold \"" + TTS_ENGINE_BROWSER + "\", the only text-to-speech engine so far, not \"" + value + "\".");
         }
         return value;
     }
 
-    // The content of config/<name>.cnf as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.
+    // The value in config/<name>.yaml as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.
     private String readOrigin(String name) throws BertilException {
         String value = readString(name);
         // An origin is only scheme, host and port: no "*", no path and no trailing slash, or the browser's Origin header would never match it
         if (!value.matches("https?://[^/*\\s]+")) {
-            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".yaml\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
         }
         return value;
     }

@@ -1,0 +1,3 @@
+# The most one turn of a member may cost, in whole US dollars, as Claude Code estimates it.
+# A whole number of at least 1.
+value: "100"

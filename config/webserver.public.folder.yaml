@@ -1,0 +1,2 @@
+# The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
+value: "public"

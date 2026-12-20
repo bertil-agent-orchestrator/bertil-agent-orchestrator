@@ -15,6 +15,7 @@ set CP=
 set CP=%CP%;libs/apache_commons_io/*
 set CP=%CP%;libs/apache_commons_lang3/*
 set CP=%CP%;libs/gson/*
+set CP=%CP%;libs/snakeyaml/*
 set CP=%CP%;libs/undertow/*
 
 :: -encoding utf8 is required: the sources are UTF-8, and javac on Windows otherwise reads files as windows-1252

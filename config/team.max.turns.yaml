@@ -1,0 +1,3 @@
+# The most turns a team takes before it ends itself.
+# A whole number of at least 1.
+value: "240000"

@@ -5,7 +5,7 @@ Bertil Desktop runs **teams of Claude Code agents** on your own machine and lets
 Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members take turns round robin: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
 - **Teams** have a label, a working directory that every member works in, and an optional shared setting.
-- **Team templates** (`templates/teams/*.json`) are predefined teams, such as a trip planning team with a leader and two experts. The start page creates a team from one with your first message.
+- **Team templates** (`templates/teams/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts. The start page creates a team from one with your first message.
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
@@ -14,7 +14,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 ## ⚠️ Before you run it
 
 - **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
-- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.max.turns.cnf`, `agent.max.turns.cnf` and `agent.max.budget.usd.cnf`, for example to 100, 20 and 2.
+- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.max.turns.yaml`, `agent.max.turns.yaml` and `agent.max.budget.usd.yaml`, for example to 100, 20 and 2.
 - **The server is for this machine only.** It listens on `127.0.0.1`, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that runs on your machine can call it.
 
 ## Requirements
@@ -23,7 +23,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 - [Claude Code](https://code.claude.com/) installed as `claude` on your `PATH`, and logged in
 - A browser; talking to the team and having messages read aloud work best in Chrome or Edge
 
-The dependencies (Undertow, Gson, Apache Commons IO and Lang) are checked in as jars in `libs/`, so there is no build tool to install.
+The dependencies (Undertow, Gson, SnakeYAML, Apache Commons IO and Lang) are checked in as jars in `libs/`, so there is no build tool to install.
 
 ## Start
 
@@ -45,20 +45,20 @@ To try it out, create a team from the **Trip planning** template, with a first m
 
 ## Configuration
 
-Every setting is one file in `config/`, holding only its value. A missing, empty or invalid file stops the server at startup.
+Every setting is one YAML file in `config/`: a comment that explains it, then its value in quotes, such as `value: "8085"`. A missing, empty or invalid file stops the server at startup.
 
 | File | Default | What it is |
 | --- | --- | --- |
-| `webserver.port.cnf` | `8085` | The port the server listens on |
-| `webserver.cors.allowed.origin.cnf` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
-| `webserver.public.folder.cnf` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
-| `agent.model.name.cnf` | See the file | The default model for new members: any model name the `claude` command accepts |
-| `agent.model.effort.cnf` | See the file | The default effort level for new members: any level the `claude` command accepts for the model |
-| `agent.max.turns.cnf` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
-| `agent.max.budget.usd.cnf` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
-| `team.max.turns.cnf` | `240000` | The most turns a team takes before it ends itself |
-| `tts.engine.cnf` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
-| `user.name.cnf` | `Quacky McDuckface` | Your name, which every member is told; change it to your own |
+| `webserver.port.yaml` | `8085` | The port the server listens on |
+| `webserver.cors.allowed.origin.yaml` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
+| `webserver.public.folder.yaml` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
+| `agent.model.name.yaml` | See the file | The default model for new members: any model name the `claude` command accepts |
+| `agent.model.effort.yaml` | See the file | The default effort level for new members: any level the `claude` command accepts for the model |
+| `agent.max.turns.yaml` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
+| `agent.max.budget.usd.yaml` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
+| `team.max.turns.yaml` | `240000` | The most turns a team takes before it ends itself |
+| `tts.engine.yaml` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
+| `user.name.yaml` | `Quacky McDuckface` | Your name, which every member is told; change it to your own |
 
 The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer. Each team's chat is also saved on its own, in `logs/teams/<teamID>/chat_events.txt` (with the team's name at the top), which is kept after a restart.
 
@@ -69,7 +69,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.cnf` and `agent.model.effort.cnf`), and `ttsEngine` (from `tts.engine.cnf`) |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.yaml` and `agent.model.effort.yaml`), and `ttsEngine` (from `tts.engine.yaml`) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
@@ -103,8 +103,8 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
 | `currentTechnicalActivity` | The low-level step it is on right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion |
-| `modelName` | The model it runs with, chosen when it was added (the default is in `agent.model.name.cnf`) |
-| `modelEffort` | The effort level it runs with, chosen when it was added (the default is in `agent.model.effort.cnf`) |
+| `modelName` | The model it runs with, chosen when it was added (the default is in `agent.model.name.yaml`) |
+| `modelEffort` | The effort level it runs with, chosen when it was added (the default is in `agent.model.effort.yaml`) |
 | `agentInstanceSessionID` | The Claude Code session ID of its conversation, which `claude --resume` takes when run in the team's working directory; `""` before its first answer, and it can change later |
 | `initialPrompt` | Its brief for its first turn, or `""` |
 | `totalCostUSD` | What it has cost so far (Claude Code's own estimate) |
@@ -136,9 +136,9 @@ The server runs every agent through the interface `bertil.agentinstance.AgentIns
 
 See [templates/teams/README.md](templates/teams/README.md) for the format. Three examples ship with the project:
 
-- `example_trip_planner.json`: a leader and two travel experts.
-- `example_scheduled_weather.json`: a weather reporter with a cron job.
-- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks in the discussion, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. Every member shows what it is working on before it starts on a task, so you can follow the work in the "Current task" column on the team page. The lead also keeps the whole team's current task up to date, which is shown at the top of the team page and on the start page. The specialists it hires change files and run commands in the team's working directory.
+- `example_trip_planner.yaml`: a leader and two travel experts.
+- `example_scheduled_weather.yaml`: a weather reporter with a cron job.
+- `example_software_team.yaml`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks in the discussion, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. Every member shows what it is working on before it starts on a task, so you can follow the work in the "Current task" column on the team page. The lead also keeps the whole team's current task up to date, which is shown at the top of the team page and on the start page. The specialists it hires change files and run commands in the team's working directory.
 
 ## Contributing and license
 

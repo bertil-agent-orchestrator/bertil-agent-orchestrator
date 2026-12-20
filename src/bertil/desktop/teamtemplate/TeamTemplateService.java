@@ -5,8 +5,8 @@ import bertil.desktop.cron.CronPattern;
 import bertil.desktop.cron.CronUtil;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.file.FileService;
-import bertil.desktop.utils.JSONUtil;
 import bertil.desktop.utils.StringUtil;
+import bertil.desktop.utils.YAMLUtil;
 
 import java.io.File;
 import java.nio.file.InvalidPathException;
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-// Team templates: predefined teams kept in the project as JSON files in templates/teams/, such as templates/teams/example_trip_planner.json,
+// Team templates: predefined teams kept in the project as YAML files in templates/teams/, such as templates/teams/example_trip_planner.yaml,
 // so a team can be created from a template instead of adding every member by hand. They are read once, at startup.
 public class TeamTemplateService {
 
@@ -31,7 +31,7 @@ public class TeamTemplateService {
     public TeamTemplateService(LogServiceInterface logService, FileService fileService) throws BertilException {
         this.logService = logService;
         this.templates = new ArrayList<>();
-        for (File file : fileService.listFiles(TEMPLATES_DIRECTORY, "json")) {
+        for (File file : fileService.listFiles(TEMPLATES_DIRECTORY, "yaml")) {
             this.templates.add(this.readTemplate(fileService, file));
             this.logService.info(TeamTemplateService.class, "Read the team template \"" + file.getPath() + "\".");
         }
@@ -43,11 +43,11 @@ public class TeamTemplateService {
 
         TeamTemplate template;
         try {
-            template = JSONUtil.parse(fileService.readFileAsString(file), TeamTemplate.class);
+            template = YAMLUtil.parse(fileService.readFileAsString(file), TeamTemplate.class);
         } catch (BertilException exception) {
-            throw new BertilException("The team template \"" + file.getPath() + "\" is not valid JSON: " + exception.getMessage());
+            throw new BertilException("The team template \"" + file.getPath() + "\" is not valid: " + exception.getMessage());
         }
-        // Gson gives null for an empty file
+        // SnakeYAML gives null for an empty file
         if (template == null) {
             throw new BertilException("The team template \"" + file.getPath() + "\" is empty.");
         }

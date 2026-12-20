@@ -1,0 +1,3 @@
+# The one other origin allowed to call the endpoints from a browser. Change it along with webserver.port.yaml.
+# One exact origin: no * and no slash at the end.
+value: "http://localhost:8085"
