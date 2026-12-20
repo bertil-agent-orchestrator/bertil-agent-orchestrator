@@ -98,18 +98,23 @@ public class TeamEvent {
     // The text of an event, such as a message from the user, which every member reads on its next turn; validate() checks its length.
     public static class EventText extends AtomicString {
 
-        // The most characters an event's text may have, so one message can't fill the memory or every member's prompt.
-        private static final int MAX_LENGTH = 10000;
-
         // Takes the text of the event, as the request sent it.
         public EventText(String value) {
             super(value);
         }
 
+        // The fewest characters the text may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters an event's text may have: 0, since 3 would refuse a short message such as "OK"; a blank one is refused by validate() and by create-external-event's RequestData.getOptionalPostData.
+            return 1;
+        }
+
         // The most characters the text may have.
         @Override
         public int getMaxLength() {
-            return MAX_LENGTH;
+            // The most characters an event's text may have, so one message can't fill the memory or every member's prompt.
+            return 10000;
         }
 
     }

@@ -17,18 +17,23 @@ public class TeamMember {
     // The name of a member, such as "Max"; validate() checks its length. Its own type so the rules of a name are kept in one place.
     public static class TeamMemberName extends AtomicString {
 
-        // The most characters a member's name may have, so a name can't fill a log line or every prompt that mentions it.
-        private static final int MAX_LENGTH = 100;
-
         // Takes the name of the member, as the request sent it.
         public TeamMemberName(String value) {
             super(value);
         }
 
+        // The fewest characters the name may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a member's name may have: 3, since a name is the label on every log line and a name of one or two characters is rare, so it is refused; "Al" is the cost of that.
+            return 3;
+        }
+
         // The most characters the name may have.
         @Override
         public int getMaxLength() {
-            return MAX_LENGTH;
+            // The most characters a member's name may have, so a name can't fill a log line or every prompt that mentions it.
+            return 100;
         }
 
     }

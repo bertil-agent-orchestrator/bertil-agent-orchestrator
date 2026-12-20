@@ -23,18 +23,23 @@ public class SystemTrayService {
     // The title of a toast, such as "Team X needs you"; validate() checks its length, so a long one is refused rather than shown cut off.
     public static class ToastTitle extends AtomicString {
 
-        // The most characters a toast's title may have: 64, Windows' upper limit for a balloon title (its 64-character array).
-        private static final int MAX_LENGTH = 64;
-
         // Takes the title of the toast, as the request sent it.
         public ToastTitle(String value) {
             super(value);
         }
 
+        // The fewest characters the title may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a toast's title may have: 0, since 3 would refuse a short title such as "OK"; a blank one is refused by validate() and by create-toast's RequestData.getOptionalPostData.
+            return 1;
+        }
+
         // The most characters the title may have.
         @Override
         public int getMaxLength() {
-            return MAX_LENGTH;
+            // The most characters a toast's title may have: 63, since NOTIFYICONDATA's szInfoTitle is a 64-element array (shellapi.h) and one element is the terminating null.
+            return 63;
         }
 
     }
@@ -42,18 +47,22 @@ public class SystemTrayService {
     // The text of a toast, such as a question for the user; validate() checks its length, so one long text can't fill the notification or the memory.
     public static class ToastText extends AtomicString {
 
-        // The most characters a toast's text may have: 256, Windows' upper limit for a balloon text (its 256-character array).
-        private static final int MAX_LENGTH = 256;
-
         // Takes the text of the toast, as the request sent it.
         public ToastText(String value) {
             super(value);
         }
 
+        // The fewest characters the text may have.
+        @Override
+        public int getMinLength() {
+            return 1;
+        }
+
         // The most characters the text may have.
         @Override
         public int getMaxLength() {
-            return MAX_LENGTH;
+            // The most characters a toast's text may have: 255, since NOTIFYICONDATA's szInfo is a 256-element array (shellapi.h) and one element is the terminating null.
+            return 255;
         }
 
     }

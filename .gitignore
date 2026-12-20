@@ -14,3 +14,9 @@
 
 # Claude Code data (sessions, settings and login), if start.bat sets CLAUDE_CONFIG_DIR to this folder
 /claude_sessions/
+
+# Any other templates than the examples
+/templates/teams/*.yaml
+!/templates/teams/example_scheduled_weather.yaml
+!/templates/teams/example_software_team.yaml
+!/templates/teams/example_trip_planner.yaml
