@@ -1,8 +1,8 @@
 package bertil.desktop.systemtray;
 
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
 
-import java.awt.TrayIcon;
+import java.awt.*;
 import java.util.Arrays;
 
 // What kind of message a toast is, which decides the icon Windows shows in it. Our own enum around Java's TrayIcon.MessageType, so only this package depends on AWT.
@@ -32,14 +32,14 @@ public enum ToastType {
         return this.value;
     }
 
-    // The type with exactly that name, such as "INFO"; a BadRequestException (a 400) that lists the valid names when there is none.
-    public static ToastType fromName(String name) throws BadRequestException {
+    // The type with exactly that name, such as "INFO"; a BertilBadRequestException (a 400) that lists the valid names when there is none.
+    public static ToastType fromName(String name) throws BertilBadRequestException {
         for (ToastType type : values()) {
             if (type.name().equals(name)) {
                 return type;
             }
         }
-        throw new BadRequestException("The toast type must be one of " + Arrays.toString(values()) + ", not \"" + name + "\".");
+        throw new BertilBadRequestException("The toast type must be one of " + Arrays.toString(values()) + ", not \"" + name + "\".");
     }
 
 }

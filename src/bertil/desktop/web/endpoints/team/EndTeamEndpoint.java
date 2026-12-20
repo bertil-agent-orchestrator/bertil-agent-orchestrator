@@ -7,7 +7,7 @@ import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
 
-// "end-team": ends a team at once, killing the claude process of whoever is speaking. The team and its events stay readable.
+// "end-team": ends a team at once, killing the running prompt of whoever is speaking. The team and its events stay readable.
 public class EndTeamEndpoint extends AbstractTeamEndpoint {
 
     // Takes the pool every team lives in.

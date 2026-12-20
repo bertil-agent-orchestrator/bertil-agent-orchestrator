@@ -23,8 +23,6 @@ public class TeamEvent {
         EXTERNAL_EVENT,
         // One of the team's cron jobs ran; its text is the job's prompt and its source is "Cron job"
         CRON_JOB,
-        // A member's current task was set, replaced or cleared; its recipient is that member and its text says what the task is now
-        MEMBER_TASK_UPDATED,
         // A member was put on call or taken off call; its text says which
         MEMBER_ON_CALL_UPDATED
     }
@@ -49,16 +47,8 @@ public class TeamEvent {
     // One that shouldn't (such as a join or a failed run) is still in the history and sent with the next prompt, but wakes nobody
     private final boolean shouldBeActedOn;
 
-    // The only member that should act on the event, such as the one who got a new task; null when every member should. The others are still sent it with their next prompt
-    private final TeamMember recipient;
-
-    // Creates an event for every member that happened now; source is only for external events and cron jobs, null otherwise.
+    // Creates an event that happened now; source is only for external events and cron jobs, null otherwise.
     public TeamEvent(Type type, TeamMember author, String source, String text, boolean shouldBeActedOn) {
-        this(type, author, source, text, shouldBeActedOn, null);
-    }
-
-    // Creates an event that happened now and that only the recipient should act on; a null recipient means every member.
-    public TeamEvent(Type type, TeamMember author, String source, String text, boolean shouldBeActedOn, TeamMember recipient) {
         this.id = UUIDUtil.generate();
         this.type = type;
         this.time = DateUtil.nowUTC();
@@ -66,17 +56,11 @@ public class TeamEvent {
         this.source = source;
         this.text = text;
         this.shouldBeActedOn = shouldBeActedOn;
-        this.recipient = recipient;
     }
 
     // Whether the members should act on it, that is, whether it gives a member that hasn't seen it a turn.
     public boolean shouldBeActedOn() {
         return this.shouldBeActedOn;
-    }
-
-    // Whether this member should act on it, that is, whether it gives the member a turn: it should be acted on, and it is for everyone or for this member.
-    public boolean shouldBeActedOnBy(TeamMember member) {
-        return this.shouldBeActedOn && (this.recipient == null || this.recipient == member);
     }
 
     // Who or what an external event came from; null for the other types.
@@ -97,7 +81,7 @@ public class TeamEvent {
         return this.time;
     }
 
-    // Who said it; null for events nobody in the team said (the initial team prompt, external events, cron jobs, and task and on call updates).
+    // Who said it; null for events nobody in the team said (the initial team prompt, external events, cron jobs and on call updates).
     public TeamMember getAuthor() {
         return this.author;
     }

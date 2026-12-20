@@ -24,7 +24,7 @@
     const USER_SOURCE = "User";
 
     // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
-    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_TASK_UPDATED", "MEMBER_ON_CALL_UPDATED"];
+    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED"];
 
     // The cost in dollars with 4 decimals, such as "$0.1234", since the server's numbers can carry float noise such as 0.30000000000000004
     const formatCost = ( costUSD ) => {
@@ -56,7 +56,7 @@
             className: "event-time"
         });
 
-        // A member joining, getting a new task or going on or off call is a note, not something said, so it has no author in front
+        // A member joining or going on or off call is a note, not something said, so it has no author in front
         if( NOTE_EVENT_TYPES.includes(event.type) ) {
             bertilComponents.appendSpan(line, {
                 label: event.text
@@ -264,7 +264,7 @@
         }
         if( member.status === "WORKING" ) {
             // The activity is empty when the prompt ended just as the server answered
-            return member.currentActivity === "" ? "Working" : `Working: ${member.currentActivity}`;
+            return member.currentTechnicalActivity === "" ? "Working" : `Working: ${member.currentTechnicalActivity}`;
         }
         return "Idle";
     };
@@ -317,7 +317,7 @@
                 }
             });
 
-            // What the member was told to work on, which stays until it is replaced or cleared, unlike the activity, which changes by the second
+            // What the member says it is working on, if it has reported it; it stays until the member changes it, unlike the activity, which is the technical step it is on
             bertilComponents.appendTableCell(row, {
                 label: member.currentTask === "" ? "None" : member.currentTask,
                 className: "member-current-task"

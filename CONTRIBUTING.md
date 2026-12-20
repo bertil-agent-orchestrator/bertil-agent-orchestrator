@@ -21,7 +21,7 @@ There is no build tool: the dependencies are jars in `libs/`. On Windows, `start
 
 There are no automated tests yet. A few things to keep in mind when you try a change:
 
-- **Every member's turn is a real `claude` run** and uses your Claude plan. To test team logic without that, pass a fake `bertil.claudewrapper.process.ProcessService` (override `exec` to return a stream-json `result` line) to `TeamService` or `TeamMember`.
+- **Every member's turn is a real `claude` run** and uses your Claude plan. To test team logic without that, pass a fake `bertil.claudewrapper.process.ProcessService` (override `exec` to return a stream-json `result` line) to `TeamService`, or a fake `bertil.agentinstance.AgentInstance` to `TeamMember`.
 - **Use another port** for a test server, so it doesn't clash with the one you use: change `config/webserver.port.cnf` and `config/webserver.cors.allowed.origin.cnf` in a copy of the project folder.
 - **Front-end changes** need a browser: there is no build step, so reload the page.
 

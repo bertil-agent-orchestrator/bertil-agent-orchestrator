@@ -1,8 +1,8 @@
 package bertil.desktop.web.endpoints.team;
 
 import bertil.desktop.cron.CronPattern;
+import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
-import bertil.desktop.exceptions.BadRequestException;
 import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamCronJob;
 import bertil.desktop.team.TeamPool;
@@ -30,10 +30,10 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
 
         // An ended team never runs its cron jobs, so adding one is the client's mistake
         if (team.isEnded()) {
-            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so it can't get a cron job.");
+            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so it can't get a cron job.");
         }
 
-        // TeamCronJob checks the pattern and throws a BadRequestException (a 400) when it is invalid
+        // TeamCronJob checks the pattern and throws a BertilBadRequestException (a 400) when it is invalid
         team.addCronJob(new TeamCronJob(new CronPattern(pattern), prompt));
 
         output.send200JSON(toSummaryJSON(team));

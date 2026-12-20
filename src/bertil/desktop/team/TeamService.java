@@ -1,11 +1,13 @@
 package bertil.desktop.team;
 
+import bertil.agentinstance.AgentInstance;
+import bertil.agentinstance.claude.ClaudeAgentInstance;
 import bertil.claudewrapper.process.ProcessService;
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.log.LogService;
-import bertil.desktop.team.exceptions.DuplicateTeamMemberNameException;
-import bertil.desktop.team.exceptions.MaxTeamMembersReachedException;
+import bertil.desktop.team.exceptions.BertilDuplicateTeamMemberNameException;
+import bertil.desktop.team.exceptions.BertilMaxTeamMembersReachedException;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -14,7 +16,7 @@ import java.nio.file.Path;
 // Every team it creates is added to the pool and started.
 public class TeamService {
 
-    // The most members a team may have, so a team can't start an unlimited number of claude processes
+    // The most members a team may have, so a team can't start an unlimited number of agents
     private static final int MAX_MEMBERS = 24;
 
     private final Configuration configuration;
@@ -38,12 +40,12 @@ public class TeamService {
     }
 
     // Creates a team with no members, adds it to the pool and starts it; members are added afterwards, such as from a team template, and until then the team is idle.
-    // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BadRequestException says so.
+    // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BertilBadRequestException says so.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
-    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt) throws BadRequestException {
+    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt) throws BertilBadRequestException {
         // Checked here too, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
         if (!new File(workingDirectory).isDirectory()) {
-            throw new BadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
+            throw new BertilBadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
         }
         Team team = new Team(this.logService, label, TeamType.ROUND_ROBIN, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns());
         this.pool.addTeam(team);
@@ -53,40 +55,49 @@ public class TeamService {
 
     // Adds a member called name to the team, running modelName with modelEffort (such as "opus" and "high"); title ("" for none, never null) is what it does in the team, such as "Back-end developer".
     // initialPrompt ("" for none, never null) is its brief for its first turn, such as "You review the code for security issues.".
-    // currentTask ("" for none, never null) is what it should start working on, such as "Review WebServerService"; it can be changed later with Team.setMemberCurrentTask.
     // It joins with the whole discussion so far, which it gets on its first turn. Throws when the team already has its maximum of members, or a member with the same name (ignoring case).
-    public TeamMember createTeamMember(Team team, String name, String title, String modelName, String modelEffort, String initialPrompt, String currentTask) throws MaxTeamMembersReachedException, DuplicateTeamMemberNameException {
+    public TeamMember createTeamMember(Team team, String name, String title, String modelName, String modelEffort, String initialPrompt) throws BertilMaxTeamMembersReachedException, BertilDuplicateTeamMemberNameException {
         TeamMember member = this.newMember(team, name, "Your name is " + name + ".", title, modelName, modelEffort, initialPrompt);
-        team.addMember(member, currentTask);
+        team.addMember(member);
         return member;
     }
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
-    // The team's label and ID, how the turns work and the server's address are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
-    // In the system prompt rather than the first prompt, since it is sent on every run and survives Claude Code compacting the conversation.
+    // The team's label and ID, how the turns work, the server's address and how to report what it is working on are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
+    // In the system prompt rather than the first prompt, since it is sent on every run and survives the agent compacting the conversation.
     // The model and effort are the member's own, given by the caller, so each member can run a different one.
     private TeamMember newMember(Team team, String name, String initialSystemPrompt, String title, String modelName, String modelEffort, String initialPrompt) {
+        String memberID = TeamMember.generateID();
         initialSystemPrompt += "\nYou are a member of the team \"" + team.getLabel() + "\" (team ID " + team.getID() + ").";
         // How the turns work (see Team.run), so the members can plan around it, such as handing out all work at once instead of waiting for an answer during their own turn
         initialSystemPrompt += "\nThe team works round robin: the members take turns one at a time, in the order they joined, and never work at the same time.";
         initialSystemPrompt += " On your turn you get everything written since your last turn, and what you reply reaches the others on their turns, so you can't get an answer from them during your own turn.";
         initialSystemPrompt += " A member with nothing new to answer, or who is off call, is skipped.";
         // The server's address, since a team template can't know the port: a template whose members call the team API (such as example_software_team.json) documents the endpoints itself
-        initialSystemPrompt += "\nThe Bertil Desktop server that runs your team is at http://127.0.0.1:" + this.configuration.getWebserverPort() + "/.";
-        return new TeamMember(
+        String serverURL = "http://127.0.0.1:" + this.configuration.getWebserverPort() + "/";
+        initialSystemPrompt += "\nThe Bertil Desktop server that runs your team is at " + serverURL + ".";
+        // Here rather than in the templates, since every member may report, also one the user or another member adds, and only the server knows its ID
+        initialSystemPrompt += "\nIf you want, you can show the user what you are working on, in a few words, when you start on something that takes a while:";
+        initialSystemPrompt += " curl -s -X POST -H \"Content-Type: application/json\" -d '{\"teamID\":\"" + team.getID() + "\",\"memberID\":\"" + memberID + "\",\"currentTask\":\"Reviewing the web server for security issues\"}' \"" + serverURL + "?method=update-team-member-current-task&rid=<UUID>\"";
+        initialSystemPrompt += " where <UUID> is a new random UUID you make up. Use no apostrophes in the text, and send \"\" as currentTask when you are done.";
+        initialSystemPrompt += " It is only shown next to your name: the others are not told, so work is still given out and reported in the discussion. Only report your own.";
+        AgentInstance agentInstance = this.newAgentInstance(name, team.getWorkingDirectory(), modelName, modelEffort, initialSystemPrompt);
+        return new TeamMember(memberID, name, title, agentInstance, initialPrompt);
+    }
+
+    // The agent of a new member, with the standard settings; it works in its team's folder. The only place that decides which agent runs: Claude Code, for now the only one.
+    private AgentInstance newAgentInstance(String label, String workingDirectory, String modelName, String modelEffort, String initialSystemPrompt) {
+        return new ClaudeAgentInstance(
                 this.logService,
                 this.claudeProcessService,
-                name,
-                title,
-                // Every member works in its team's folder
-                team.getWorkingDirectory(),
+                label,
+                workingDirectory,
                 modelName,
                 modelEffort,
                 this.configuration.getAgentMaxTurns(),
                 this.configuration.getAgentMaxBudgetUSD(),
                 this.claudeSettingsFilePath,
-                initialSystemPrompt,
-                initialPrompt
+                initialSystemPrompt
         );
     }
 

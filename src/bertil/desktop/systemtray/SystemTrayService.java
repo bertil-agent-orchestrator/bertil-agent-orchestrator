@@ -2,21 +2,13 @@ package bertil.desktop.systemtray;
 
 import bertil.desktop.Main;
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.DesktopUtil;
 
 import javax.imageio.ImageIO;
-import java.awt.AWTException;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.MenuItem;
-import java.awt.PopupMenu;
-import java.awt.RenderingHints;
-import java.awt.SystemTray;
-import java.awt.TrayIcon;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -55,7 +47,7 @@ public class SystemTrayService {
         // The PNG at the size the tray asks for; there is no fallback image, so a failure here stops the server
         Image image = loadImage(systemTray.getTrayIconSize());
 
-        // The tooltip shows the name and the version, such as "Bertil Desktop v8", so the user can see which server is running when hovering over the icon
+        // The tooltip shows the name and the version, such as "Bertil Desktop v9", so the user can see which server is running when hovering over the icon
         TrayIcon icon = new TrayIcon(image, "Bertil Desktop v" + Main.VERSION, this.createMenu());
 
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
@@ -83,11 +75,11 @@ public class SystemTrayService {
         this.logService.info(SystemTrayService.class, "Added the icon to the system tray.");
     }
 
-    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BadRequestException (a 400) when there is no icon to show it through.
-    public void showToast(String title, String text, ToastType type) throws BadRequestException {
+    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BertilBadRequestException (a 400) when there is no icon to show it through.
+    public void showToast(String title, String text, ToastType type) throws BertilBadRequestException {
         TrayIcon icon = this.trayIcon;
         if (icon == null) {
-            throw new BadRequestException("The toast can't be shown, since the server has no icon in the system tray.");
+            throw new BertilBadRequestException("The toast can't be shown, since the server has no icon in the system tray.");
         }
         icon.displayMessage(title, text, type.getValue());
     }

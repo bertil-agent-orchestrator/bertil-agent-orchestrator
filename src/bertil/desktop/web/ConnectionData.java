@@ -10,7 +10,7 @@ public class ConnectionData {
     private final String path;
     private final String clientRemoteAddress;
 
-    // Reads the method, path and client address from the request; an unsupported method (such as PUT) throws a BadRequestException.
+    // Reads the method, path and client address from the request; an unsupported method (such as PUT) throws a BertilBadRequestException.
     public ConnectionData(HttpServerExchange request) throws BertilException {
         this.requestMethod = RequestMethod.get(request.getRequestMethod().toString());
         this.path = request.getRelativePath();

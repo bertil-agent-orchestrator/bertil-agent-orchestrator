@@ -1,10 +1,10 @@
 package bertil.desktop.web.endpoints.team;
 
-import bertil.desktop.team.TeamPool;
+import bertil.desktop.exceptions.BertilBadRequestException;
+import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.team.Team;
 import bertil.desktop.team.TeamMember;
-import bertil.desktop.exceptions.BertilException;
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.team.TeamPool;
 import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
@@ -30,12 +30,12 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
 
         // An ended team takes no more turns, so putting a member in it on call or off call would mean nothing
         if (team.isEnded()) {
-            throw new BadRequestException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
+            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
         }
 
         TeamMember member = team.getMember(memberID);
         if (member == null) {
-            throw new BadRequestException("Team \"" + team.getLabel() + "\" has no member with the ID \"" + memberID + "\".");
+            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has no member with the ID \"" + memberID + "\".");
         }
 
         team.setMemberOnCall(member, onCall);

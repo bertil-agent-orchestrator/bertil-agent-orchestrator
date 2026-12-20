@@ -1,7 +1,7 @@
 package bertil.desktop.web;
 
 import bertil.desktop.configuration.Configuration;
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.FileUtil;
@@ -91,7 +91,7 @@ public class WebServerService implements HttpHandler {
             // Against DNS rebinding: a web page whose own domain has been pointed at 127.0.0.1 counts as same-origin to the browser, but its requests still carry its own domain in Host
             String host = httpServerExchange.getRequestHeaders().getFirst("Host");
             if (!this.isAllowedHost(host)) {
-                throw new BadRequestException("Unknown host \"" + host + "\"; open the server as http://localhost:" + this.configuration.getWebserverPort() + "/.");
+                throw new BertilBadRequestException("Unknown host \"" + host + "\"; open the server as http://localhost:" + this.configuration.getWebserverPort() + "/.");
             }
 
             // If it is OPTIONS, it is a CORS check
@@ -111,7 +111,7 @@ public class WebServerService implements HttpHandler {
             this.logService.warning(WebServerService.class, "Not found: " + connectionData.getRequestMethod() + " \"" + connectionData.getPath() + "\" from \"" + connectionData.getClientRemoteAddress() + "\".");
             exchangeOutput.send404NotFound("Not found.");
 
-        } catch (BadRequestException exception) {
+        } catch (BertilBadRequestException exception) {
             // The caller's mistake, so it gets the real message and nothing is logged
             exchangeOutput.sendBadRequest(exception.getMessage());
         } catch (ExchangeOutput.IOExceptionWhileSendingToClient exception) {
@@ -158,7 +158,7 @@ public class WebServerService implements HttpHandler {
 
         // Endpoints only take POST requests, so every call, reading or changing, works the same way
         if (connectionData.getRequestMethod() != RequestMethod.POST) {
-            throw new BadRequestException("Endpoints only accept POST requests.");
+            throw new BertilBadRequestException("Endpoints only accept POST requests.");
         }
 
         // Against cross-site requests: any web page the user visits can make the browser POST here (a form, or fetch with "no-cors"), and members can run any command.
@@ -166,7 +166,7 @@ public class WebServerService implements HttpHandler {
         // curl and other programs send no Origin and are let through, since they already run on this machine
         String origin = httpServerExchange.getRequestHeaders().getFirst("Origin");
         if (origin != null && !this.isAllowedOrigin(origin, httpServerExchange.getRequestHeaders().getFirst("Host"))) {
-            throw new BadRequestException("Requests from \"" + origin + "\" are not allowed.");
+            throw new BertilBadRequestException("Requests from \"" + origin + "\" are not allowed.");
         }
 
         String postString = new String(httpServerExchange.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -175,7 +175,7 @@ public class WebServerService implements HttpHandler {
         String contentType = httpServerExchange.getRequestHeaders().getFirst("Content-Type");
         boolean isJSON = contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("application/json");
         if (!postString.isBlank() && !isJSON) {
-            throw new BadRequestException("Endpoints only accept a JSON body (Content-Type: application/json) or query parameters, not form posts.");
+            throw new BertilBadRequestException("Endpoints only accept a JSON body (Content-Type: application/json) or query parameters, not form posts.");
         }
 
         RequestData requestData = new RequestData(httpServerExchange.getQueryParameters(), postString);
@@ -184,14 +184,14 @@ public class WebServerService implements HttpHandler {
 
         String requestID = requestData.getQueryParameter("rid", "Request ID is missing.");
         if (!UUIDUtil.valid(requestID)) {
-            throw new BadRequestException("Request ID \"" + requestID + "\" is invalid.");
+            throw new BertilBadRequestException("Request ID \"" + requestID + "\" is invalid.");
         }
 
         this.logService.info(WebServerService.class, "Got endpoint method \"" + method + "\" from \"" + connectionData.getClientRemoteAddress() + "\".");
 
         AbstractEndpoint endpoint = endpointsService.getByMethod(method);
         if (endpoint == null) {
-            throw new BadRequestException("Unknown method \"" + method + "\".");
+            throw new BertilBadRequestException("Unknown method \"" + method + "\".");
         }
 
         endpoint.perform(

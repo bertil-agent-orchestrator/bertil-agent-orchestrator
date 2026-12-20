@@ -214,10 +214,9 @@ td.member-activity {
     color: #ff6b6b;
 }
 
-/* The setting, joins, task updates and on call updates are notes about the discussion, not something said, so they are gray and italic */
+/* The setting, joins and on call updates are notes about the discussion, not something said, so they are gray and italic */
 .event-initial_team_prompt,
 .event-member_joined,
-.event-member_task_updated,
 .event-member_on_call_updated {
     color: #aaaaaa;
     font-style: italic;

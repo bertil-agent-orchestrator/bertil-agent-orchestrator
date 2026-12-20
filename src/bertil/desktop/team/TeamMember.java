@@ -1,13 +1,13 @@
 package bertil.desktop.team;
 
-import bertil.claudewrapper.claude.ClaudeCodeInstance;
-import bertil.claudewrapper.claude.ClaudeCodeResult;
-import bertil.claudewrapper.process.ProcessService;
+import bertil.agentinstance.AgentException;
+import bertil.agentinstance.AgentInstance;
+import bertil.agentinstance.AgentResult;
+import bertil.agentinstance.AgentStatus;
 import bertil.desktop.exceptions.BertilException;
-import bertil.desktop.log.LogService;
 import bertil.desktop.utils.UUIDUtil;
 
-// One Bertil taking part in a team: a name, one Claude conversation, and how far it has read in the team.
+// One Bertil taking part in a team: a name, one conversation with an agent, and how far it has read in the team.
 // Not a Java thread: the team's own Java thread calls prompt() on each member in turn.
 public class TeamMember {
 
@@ -20,15 +20,11 @@ public class TeamMember {
     // What the member is called, such as "Max"; shown in front of every log line and in front of its messages to the others
     private final String name;
 
-    // What the member does in the team, such as "Back-end developer"; "" for none, never null. Shown in the members table, not sent to claude
+    // What the member does in the team, such as "Back-end developer"; "" for none, never null. Shown in the members table, not sent to the agent
     private final String title;
 
-    // The one Claude conversation of this member; every prompt continues the same session
-    private final ClaudeCodeInstance claudeCodeInstance;
-
-    // The model and effort every prompt runs with, such as "opus" and "high"
-    private final String modelName;
-    private final String modelEffort;
+    // The one agent conversation of this member, whichever agent it is; every prompt continues the same conversation
+    private final AgentInstance agentInstance;
 
     // A private brief sent only on the member's first turn, such as "Open the show."; "" for none, never null
     private final String initialPrompt;
@@ -44,17 +40,18 @@ public class TeamMember {
     // True by default. Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile boolean onCall = true;
 
-    // What the member should be working on right now, such as "Review WebServerService for security issues"; "" for none, never null. Sent with every prompt while it is set.
+    // What the member says it is working on, such as "Reviewing WebServerService for security issues"; "" for none, never null. Reported by the member itself, if it wants to.
+    // Only a label for the user, never an instruction: work is given out in the discussion, and the member's prompts don't include it.
     // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile String currentTask = "";
 
-    // What the member should be working on right now; "" when it has no task.
+    // What the member is working on; "" when nothing has been reported.
     public String getCurrentTask() {
         return this.currentTask;
     }
 
-    // Package-private: changed through Team.setMemberCurrentTask, which also adds the event that tells the team. "" clears it, never null.
-    void setCurrentTask(String currentTask) {
+    // Sets what the member says it is working on; "" clears it, never null. Adds no event, so the discussion isn't filled with reports.
+    public void setCurrentTask(String currentTask) {
         this.currentTask = currentTask;
     }
 
@@ -68,25 +65,15 @@ public class TeamMember {
         this.onCall = onCall;
     }
 
-    // Takes everything the Claude instance needs and the initial prompt; nothing runs until the team gives the member a turn.
-    // name is what the member is called, such as "Max"; it is also given to the Claude instance as its label, so both log with the same "[Max]".
-    // initialPrompt is its private brief for its first turn; "" for none, never null.
-    // workingDirectory is the folder the member's claude works in, such as a repository to review or a shared workspace; required, and it must already exist.
-    // initialSystemPrompt is who the member is (such as "You are Max, a hype play-by-play caster."), sent with every prompt; null or blank for none.
-    public TeamMember(
-            LogService logService,
-            ProcessService processService,
-            String name,
-            String title,
-            String workingDirectory,
-            String modelName,
-            String modelEffort,
-            int maxTurns,
-            double maxBudgetUSD,
-            String settingsFilePath,
-            String initialSystemPrompt,
-            String initialPrompt
-    ) {
+    // A new unique ID for a member, such as "member-3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"; made before the member, since its agent is told the ID in its system prompt.
+    public static String generateID() {
+        return ID_PREFIX + UUIDUtil.generate();
+    }
+
+    // Takes the agent the member is and its initial prompt; nothing runs until the team gives the member a turn.
+    // id is its unique ID, from generateID(). name is what the member is called, such as "Max"; the agent instance should have it as its label, so both log with the same "[Max]".
+    // title is what it does in the team; "" for none, never null. initialPrompt is its private brief for its first turn; "" for none, never null.
+    public TeamMember(String id, String name, String title, AgentInstance agentInstance, String initialPrompt) {
         // A prompt is never null: "" means none, so every prompt can be read as a string without a null check
         if (initialPrompt == null) {
             throw new IllegalArgumentException("The initial prompt must not be null; use \"\" for none.");
@@ -95,27 +82,13 @@ public class TeamMember {
         if (title == null) {
             throw new IllegalArgumentException("The title must not be null; use \"\" for none.");
         }
-        this.id = ID_PREFIX + UUIDUtil.generate();
+        this.id = id;
         this.name = name;
         this.title = title;
-        this.modelName = modelName;
-        this.modelEffort = modelEffort;
+        this.agentInstance = agentInstance;
         this.initialPrompt = initialPrompt;
         this.readEvents = 0;
         this.hasHadTurn = false;
-
-        this.claudeCodeInstance = new ClaudeCodeInstance(
-                logService,
-                processService,
-                name,
-                workingDirectory,
-                modelName,
-                modelEffort,
-                maxTurns,
-                maxBudgetUSD,
-                settingsFilePath,
-                initialSystemPrompt
-        );
     }
 
     // The member's unique ID, such as "member-3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11".
@@ -138,19 +111,19 @@ public class TeamMember {
         return this.title;
     }
 
-    // The model the member's claude runs, such as "opus".
+    // The model the member's agent runs, such as "opus".
     public String getModelName() {
-        return this.modelName;
+        return this.agentInstance.getModelName();
     }
 
     // The effort the model runs with, such as "high".
     public String getModelEffort() {
-        return this.modelEffort;
+        return this.agentInstance.getModelEffort();
     }
 
-    // The folder the member's claude works in, absolute.
+    // The folder the member's agent works in, absolute.
     public String getWorkingDirectory() {
-        return this.claudeCodeInstance.getWorkingDirectory();
+        return this.agentInstance.getWorkingDirectory();
     }
 
     // The private brief for its first turn; "" when there is none.
@@ -173,14 +146,14 @@ public class TeamMember {
         return this.hasHadTurn;
     }
 
-    // Sends one prompt and blocks until claude has answered; throws when claude could not be run or the member has been stopped.
+    // Sends one prompt and blocks until the agent has answered; throws when the agent could not be run or the member has been stopped.
     // Only a successful run counts as the first turn, so after a failed one the initial prompt is sent again.
-    public ClaudeCodeResult prompt(String prompt) throws BertilException {
-        ClaudeCodeResult result;
+    public AgentResult prompt(String prompt) throws BertilException {
+        AgentResult result;
         try {
-            result = this.claudeCodeInstance.prompt(prompt);
-        } catch (bertil.claudewrapper.exceptions.BertilException exception) {
-            // The wrapper's exception is turned into ours with its metadata kept, such as the output of a failed run
+            result = this.agentInstance.prompt(prompt);
+        } catch (AgentException exception) {
+            // The agent's exception is turned into ours with its metadata kept, such as the output of a failed run
             BertilException bertilException = new BertilException(exception);
             exception.getMetadata().forEach(bertilException::addMetadata);
             throw bertilException;
@@ -191,29 +164,29 @@ public class TeamMember {
         return result;
     }
 
-    // Whether the member's claude is idle, working on a prompt or killed for good. Returns at once, also while a prompt runs.
-    public ClaudeCodeInstance.Status getStatus() {
-        return this.claudeCodeInstance.getStatus();
+    // Whether the member's agent is idle, working on a prompt or killed for good. Returns at once, also while a prompt runs.
+    public AgentStatus getStatus() {
+        return this.agentInstance.getStatus();
     }
 
-    // What the member is doing right now, such as "Editing team.js"; "" unless it is working. Returns at once, also while a prompt runs.
-    public String getCurrentActivity() {
-        return this.claudeCodeInstance.getCurrentActivity();
+    // The low-level step the member is on right now, such as "Editing team.js"; "" unless it is working. What it is working on as a whole is its current task. Returns at once, also while a prompt runs.
+    public String getCurrentTechnicalActivity() {
+        return this.agentInstance.getCurrentTechnicalActivity();
     }
 
     // The cost of every prompt the member has run so far, in USD.
     public double getTotalCostUSD() {
-        return this.claudeCodeInstance.getTotalCostUSD();
+        return this.agentInstance.getTotalCostUSD();
     }
 
-    // The number of Claude turns of every prompt the member has run so far.
+    // The number of agent turns of every prompt the member has run so far.
     public int getTotalTurns() {
-        return this.claudeCodeInstance.getTotalTurns();
+        return this.agentInstance.getTotalTurns();
     }
 
     // Stops the member for good: kills a running prompt and refuses later ones. Returns at once.
     public void stop() {
-        this.claudeCodeInstance.kill();
+        this.agentInstance.kill();
     }
 
 }

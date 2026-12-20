@@ -3,7 +3,7 @@ package bertil.desktop.exceptions;
 import java.util.HashMap;
 import java.util.Map;
 
-// The server's own error type for everything expected to go wrong, such as an unreadable file; WebServerService logs it with its metadata and answers a general 500, unless it is a BadRequestException.
+// The server's own error type for everything expected to go wrong, such as an unreadable file; WebServerService logs it with its metadata and answers a general 500, unless it is a BertilBadRequestException.
 // A copy of the Claude wrapper's BertilException, so the rest of the server doesn't depend on the wrapper's; TeamMember turns the wrapper's into this one.
 public class BertilException extends Exception {
 

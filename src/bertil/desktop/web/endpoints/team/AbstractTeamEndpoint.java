@@ -1,11 +1,7 @@
 package bertil.desktop.web.endpoints.team;
 
-import bertil.desktop.team.TeamPool;
-import bertil.desktop.team.Team;
-import bertil.desktop.team.TeamCronJob;
-import bertil.desktop.team.TeamEvent;
-import bertil.desktop.team.TeamMember;
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
+import bertil.desktop.team.*;
 import bertil.desktop.utils.DateUtil;
 import bertil.desktop.web.AbstractEndpoint;
 
@@ -16,7 +12,7 @@ import java.util.Map;
 
 // The base for the team endpoints: finds a team by ID and turns teams, members and events into JSON.
 // The JSON is built as maps rather than by serializing the objects themselves, since those hold things that must not reach the browser
-// (such as the member's Claude instance) and Gson can't read java.time classes on Java 17.
+// (such as the member's agent instance) and Gson can't read java.time classes on Java 17.
 public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
 
     protected final TeamPool pool;
@@ -27,10 +23,10 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
     }
 
     // The team with the ID, or a 400 when there is none, so a wrong or old ID is the client's error.
-    protected Team findTeam(String teamID) throws BadRequestException {
+    protected Team findTeam(String teamID) throws BertilBadRequestException {
         Team team = this.pool.getTeam(teamID);
         if (team == null) {
-            throw new BadRequestException("There is no team with the ID \"" + teamID + "\".");
+            throw new BertilBadRequestException("There is no team with the ID \"" + teamID + "\".");
         }
         return team;
     }
@@ -88,7 +84,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // A member: who it is and what its title is, whether it is on call, what it is doing right now, its current task, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
+    // A member: who it is and what its title is, whether it is on call, the technical step it is on right now, what it says it is working on, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
     // The status is "IDLE", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
@@ -97,7 +93,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("title", member.getTitle());
         json.put("onCall", member.isOnCall());
         json.put("status", member.getStatus().name());
-        json.put("currentActivity", member.getCurrentActivity());
+        json.put("currentTechnicalActivity", member.getCurrentTechnicalActivity());
         json.put("currentTask", member.getCurrentTask());
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
@@ -107,7 +103,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for a task or on call update.
+    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for an on call update.
     private static Map<String, Object> toJSON(TeamEvent event) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", event.getID());

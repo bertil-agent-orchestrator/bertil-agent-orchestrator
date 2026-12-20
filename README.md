@@ -70,7 +70,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
-| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional), `currentTask` (optional) | The team summary |
+| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
 | `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
 | `create-external-event` | `teamID`, `source`, `text` | The team summary |
@@ -84,7 +84,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
 
 - **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max is thinking..."` or `"Idle"`), `ended`, `maxTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
-- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for a task or on call update), `text` and `shouldBeActedOn`. A member's new task is an event of the type `"MEMBER_TASK_UPDATED"`; only that member acts on it. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, which gives nobody a turn.
+- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, which gives nobody a turn.
 - **A cron job** has `pattern` and `prompt`.
 - **A member** has:
 
@@ -95,8 +95,8 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `title` | What the member does in the team, such as `"Back-end developer"`, or `""` |
 | `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
 | `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
-| `currentActivity` | What it is doing right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
-| `currentTask` | What it was told to work on, such as `"Review WebServerService for security issues"`, or `""`; it is sent to the member on every turn until it is replaced or cleared |
+| `currentTechnicalActivity` | The low-level step it is on right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
+| `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion |
 | `modelName` | The model it runs with, such as `"opus"` (from `agent.model.name.cnf`) |
 | `modelEffort` | The effort level it runs with, such as `"high"` (from `agent.model.effort.cnf`) |
 | `initialPrompt` | Its brief for its first turn, or `""` |
@@ -117,13 +117,13 @@ To add a member called John with the title "senior backend developer" to a team,
 curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"opus","modelEffort":"high"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
-To give a member a task, which is added to the discussion and gives that member a turn (send `""` to clear it, which wakes nobody; the task the member already has gets a 400):
+To show what a member is working on, which every member is told how to do for itself (send `""` to clear it; it is only shown on the team page, not in the discussion):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Review WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
+curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Reviewing WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
 ```
 
-`src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.
+The server runs every agent through the interface `bertil.agentinstance.AgentInstance`, so other agents can be added; Claude Code is the only one for now. `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.
 
 ## Team templates
 
@@ -131,7 +131,7 @@ See [templates/teams/README.md](templates/teams/README.md) for the format. Three
 
 - `example_trip_planner.json`: a leader and two travel experts.
 - `example_scheduled_weather.json`: a weather reporter with a cron job.
-- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, sets each one's current task, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. The specialists it hires change files and run commands in the team's working directory.
+- `example_software_team.json`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks in the discussion, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. Every member shows what it is working on before it starts on a task, so you can follow the work in the "Current task" column on the team page. The specialists it hires change files and run commands in the team's working directory.
 
 ## Contributing and license
 

@@ -1,6 +1,6 @@
 package bertil.desktop.web;
 
-import bertil.desktop.exceptions.BadRequestException;
+import bertil.desktop.exceptions.BertilBadRequestException;
 
 import java.util.Locale;
 
@@ -12,7 +12,7 @@ public enum RequestMethod {
     OPTIONS;
 
     // The request method for an HTTP method name (ignoring case); any other method is answered with a 400.
-    public static RequestMethod get(String s) throws BadRequestException {
+    public static RequestMethod get(String s) throws BertilBadRequestException {
         // Locale.ROOT, so a machine set to a language such as Turkish (where "i" doesn't become "I") still reads the method
         switch (s.toUpperCase(Locale.ROOT)) {
             case "HEAD": {
@@ -28,7 +28,7 @@ public enum RequestMethod {
                 return RequestMethod.OPTIONS;
             }
         }
-        throw new BadRequestException("Unknown request method \"" + s + "\".");
+        throw new BertilBadRequestException("Unknown request method \"" + s + "\".");
     }
 
 }
