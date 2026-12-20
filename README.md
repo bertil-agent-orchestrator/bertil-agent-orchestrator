@@ -37,9 +37,9 @@ javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
 java -cp "out:$CP" bertil.desktop.Main
 ```
 
-When the server is up, it logs "Bertil Desktop is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Desktop icon (a white B on a teal disc) in the system tray. Right-click the icon and choose **Exit Bertil Desktop** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+When the server is up, it logs "Bertil Desktop is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Desktop icon (a white octopus) in the system tray. Right-click the icon and choose **Exit Bertil Desktop** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
 
-Always start the server from the project folder, since it reads `config/`, `public/` and `templates/` from there.
+Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `templates/` from there.
 
 To try it out, create a team from the **Trip planning** template, with a first message such as "Plan two weeks in Kenya in March".
 

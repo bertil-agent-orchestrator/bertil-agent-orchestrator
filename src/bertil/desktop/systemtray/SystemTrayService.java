@@ -19,24 +19,29 @@ import java.io.IOException;
 // The server's icon in the system tray: a double click opens the dashboard, the right-click menu stops the server, and toasts are shown through it.
 public class SystemTrayService {
 
-    // The PNG shown as the icon, relative to the working directory like config/; it is also the page icon of the web server, so it lives in public/.
-    private static final String ICON_PATH = "public/favicon.png";
+    // The PNG shown as the icon, relative to the working directory like config/; not in public/, since the web pages have their own icon.
+    private static final String ICON_PATH = "assets/images/system_tray_icon.png";
 
     private final Configuration configuration;
     private final LogService logService;
+
+    // The icon in its original size; start() scales it to the tray's
+    private final BufferedImage image;
 
     // The icon in the tray, or null when there is none (not started yet, or no system tray).
     // Volatile, since the main thread sets it while the web server's threads read it.
     private volatile TrayIcon trayIcon;
 
     // Takes the settings (the port in the URL) and the log; the icon is not shown until start() is called.
-    public SystemTrayService(Configuration configuration, LogService logService) {
+    // The PNG is read here already, before the web server runs, so a missing or broken file stops the whole program: once the web server is up, its threads would keep it running. There is no fallback image.
+    public SystemTrayService(Configuration configuration, LogService logService) throws BertilException {
         this.configuration = configuration;
         this.logService = logService;
+        this.image = loadImage();
     }
 
-    // Adds the icon to the system tray. Without a tray it only logs a warning, since the server works without the icon; a BertilException when the icon PNG can't be loaded, which stops the server before it starts.
-    public void start() throws BertilException {
+    // Adds the icon to the system tray. Without a tray it only logs a warning, since the server works without the icon.
+    public void start() {
 
         if (!SystemTray.isSupported()) {
             this.logService.warning(SystemTrayService.class, "There is no system tray on this machine, so the server runs without an icon and can't show toasts.");
@@ -45,11 +50,11 @@ public class SystemTrayService {
 
         SystemTray systemTray = SystemTray.getSystemTray();
 
-        // The PNG at the size the tray asks for; there is no fallback image, so a failure here stops the server
-        Image image = loadImage(systemTray.getTrayIconSize());
+        // The PNG at the size the tray asks for
+        Image scaledImage = scaleImage(this.image, systemTray.getTrayIconSize());
 
         // The tooltip shows the name and the version, such as "Bertil Desktop v9", so the user can see which server is running when hovering over the icon
-        TrayIcon icon = new TrayIcon(image, "Bertil Desktop v" + Main.VERSION, this.createMenu());
+        TrayIcon icon = new TrayIcon(scaledImage, "Bertil Desktop v" + Main.VERSION, this.createMenu());
 
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {
@@ -106,8 +111,8 @@ public class SystemTrayService {
         }
     }
 
-    // Reads the PNG at ICON_PATH and scales it to the tray's size; a BertilException when the file is missing or can't be read as an image.
-    private static Image loadImage(Dimension size) throws BertilException {
+    // Reads the PNG at ICON_PATH; a BertilException when the file is missing or can't be read as an image.
+    private static BufferedImage loadImage() throws BertilException {
 
         // Checked first, so a missing file gets its own clear message instead of a null image
         File file = new File(ICON_PATH);
@@ -133,7 +138,7 @@ public class SystemTrayService {
             throw exception;
         }
 
-        return scaleImage(original, size);
+        return original;
     }
 
     // Scales the image down to the tray's size in steps of half, so each step is a small shrink and the result is smooth rather than aliased.

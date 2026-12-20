@@ -501,7 +501,7 @@ public class Team extends Thread {
         this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason + " The discussion is paused until the next external event."));
     }
 
-    // The prompt for the member's turn: its initial prompt on the first turn, then the new events as plain text lines, then whose turn it is.
+    // The prompt for the member's turn: its initial prompt on the first turn, then the new events as plain text lines, then whose turn it is and what the user sees as its current task.
     // Plain text rather than JSON, since it reads like a conversation to the agent and uses fewer tokens.
     private String buildPrompt(TeamMember member) {
 
@@ -535,7 +535,13 @@ public class Team extends Thread {
         // The agent's run ends once the member has replied, and its own message gives it no new turn, so a member that only promises to do something would never do it
         prompt.append("It is your turn. If something needs doing, do it now with your tools, before you reply: your turn ends when you reply, and you only get another one when someone else writes something.");
         prompt.append(" Never say you will do something later; do it, then say what you did.");
-        prompt.append(" Reply with only what you say, or exactly ").append(PASS).append(" if you have nothing to add.");
+        // The member is reminded of what it reported, since it otherwise forgets, and the user would see an old task for as long as nothing changes it.
+        // The check before replying is also there without a task, since one reported during this turn may be done when the turn ends, and there may be no later turn to correct it in
+        // Only the endpoint's name, since the member's system prompt has the whole curl call
+        String currentTask = member.getCurrentTask();
+        prompt.append("\n\nYour current task, as the user sees it: ").append(currentTask.isEmpty() ? "none" : currentTask);
+        prompt.append("\nTo change it, use update-team-member-current-task (see your system prompt). Keep it true, and clear it with \"\" before you reply if you are done.");
+        prompt.append("\n\nReply with only what you say, or exactly ").append(PASS).append(" if you have nothing to add.");
 
         return prompt.toString();
     }

@@ -21,9 +21,9 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "15";
+    public static final String VERSION = "16";
 
-    // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file throws, which stops the server before it starts.
+    // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file, or a missing tray icon image, throws, which stops the server before it starts.
     public static void main(String[] args) throws BertilException {
 
         // A new random ID for this run of the server; LogService writes everything it logs to logs/<sessionID>.txt

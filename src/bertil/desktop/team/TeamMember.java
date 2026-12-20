@@ -41,7 +41,7 @@ public class TeamMember {
     private volatile boolean onCall = true;
 
     // What the member says it is working on, such as "Reviewing WebServerService for security issues"; "" for none, never null. Reported by the member itself, if it wants to.
-    // Only a label for the user, never an instruction: work is given out in the discussion, and the member's prompts don't include it.
+    // Only a label for the user, never an instruction: work is given out in the discussion. Each turn's prompt reminds the member of it, so it can correct or clear an old one.
     // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile String currentTask = "";
 

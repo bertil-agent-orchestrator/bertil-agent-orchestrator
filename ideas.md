@@ -2,6 +2,39 @@
 
 Parked ideas for Bertil Desktop, to pick up later.
 
+## Features
+
+None of these are built yet. The first three are the suggested next steps.
+
+### Next
+
+- **Pause and resume a team:** a button on the team page. The current turn finishes, then nobody gets a new one until the team is resumed. Today a team only pauses by itself, after a failed run.
+- **A budget per team:** the team pauses when it has cost a set amount, such as $5, and asks the user through "Needs you" whether to continue. Builds on pause and resume. Today there are only limits per prompt and on the number of turns.
+- **@mentions:** only the members a message mentions get a turn, which saves usage and makes bigger teams practical. `TeamType.MENTIONS` is already there as a placeholder.
+
+### Following and steering teams
+
+- **Stop this turn:** stop one member that is going the wrong way, without ending the team.
+- **See what changed:** show the `git diff` of the team's working directory on the team page.
+- **Export the chat:** download the discussion as Markdown from the team page. The text is already in `logs/teams/<teamID>/chat_events.txt`.
+
+### How teams work
+
+- **Persist teams:** teams survive a restart of the server, with their members, events and cron jobs. Today they live only in memory.
+- **Save as template:** turn a team that works well into a team template with one click.
+- **Teams that talk to each other:** such as a review team that hands its findings to a development team.
+
+### Agents
+
+- **A second kind of agent:** such as Codex or Gemini, as a new implementation of `AgentInstance`.
+- **A voice and avatar per member:** so the user can hear and see who is talking.
+
+### Small things
+
+- **The user's name in the chat:** show `user.name` instead of "User". The server clears "Needs you" when the source is `"User"`, so only change what is shown, not the source.
+- **Dark scrollbars:** the browser's default ones are white and stand out on the dark pages.
+- **A release script:** builds a zip with everything needed to run, so people don't have to compile it.
+
 ## Let Bertils call Java through our own MCP server
 
 **Goal:** a Bertil (a `claude` process started by the wrapper) can ask Bertil Desktop to do things that run in Java, such as playing text-to-speech, in the middle of its run, and get the result back.
