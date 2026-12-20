@@ -347,7 +347,7 @@
                 className: "yes-no"
             });
             bertilComponents.appendSpan(onCallCell, {
-                label: member.onCall ? "Yes" : "No"
+                label: member.onCall ? "🟢 Yes" : "🔴 No"
             });
             bertilComponents.appendButton(onCallCell, {
                 label: member.onCall ? "Take off call" : "Put on call",
