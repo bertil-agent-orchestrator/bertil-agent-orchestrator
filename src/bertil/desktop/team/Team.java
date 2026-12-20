@@ -77,6 +77,13 @@ public class Team extends Thread {
     // Only a label for the user, unlike the status, which the team sets itself. Volatile, since an endpoint writes it and other threads read it
     private volatile String currentTask = "";
 
+    // Who the web pages post the user's messages as; a message from this source answers what the team needs the user for
+    private static final String USER_SOURCE = "User";
+
+    // What the team needs the user for, in short, such as "Should I use Postgres or SQLite?"; "" when it doesn't need the user, never null.
+    // Set by a member and cleared when the user writes in the discussion. Volatile, since an endpoint writes it and other threads read it
+    private volatile String needsUser = "";
+
     // Creates a new team with a new random ID; start() starts the discussion.
     // label is what it is called, such as "Pre-game show". type is how its members take turns. workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
@@ -215,6 +222,11 @@ public class Team extends Thread {
         if (this.ended) {
             this.logService.warning(Team.class, this.labeled("The discussion has ended, so the external event from \"" + source + "\" was ignored."));
             return;
+        }
+
+        // The user answered, so the team no longer waits for them; other sources, such as a game feed, answer nothing
+        if (USER_SOURCE.equals(source)) {
+            this.needsUser = "";
         }
 
         // Someone from outside spoke, so the members get to try again
@@ -538,6 +550,8 @@ public class Team extends Thread {
 
         this.ended = true;
         this.status = "Ended";
+        // Nobody is left to read an answer
+        this.needsUser = "";
 
         for (TeamMember member : this.members) {
             member.stop();
@@ -562,6 +576,26 @@ public class Team extends Thread {
     // Sets what the team says it is working on; "" clears it, never null. Adds no event and gives nobody a turn, like a member's current task.
     public void setCurrentTask(String currentTask) {
         this.currentTask = currentTask;
+    }
+
+    // What the team needs the user for, in short; "" when it doesn't need the user.
+    public String getNeedsUser() {
+        return this.needsUser;
+    }
+
+    // Sets what the team needs the user for; "" clears it, never null. Returns whether it is a new question, so the caller can tell the user once and not again when a member repeats it.
+    // Adds no event and doesn't pause the team: the member asks in the discussion too, and the others can go on with what doesn't depend on the answer.
+    // Synchronized with end() and addExternalEvent(), so it can't be set on an ended team. The newest question replaces an older one.
+    public synchronized boolean setNeedsUser(String needsUser) throws BertilBadRequestException {
+        if (this.ended) {
+            throw new BertilBadRequestException("Team \"" + this.label + "\" has ended, so it was not updated.");
+        }
+        boolean isNew = !needsUser.isEmpty() && !needsUser.equals(this.needsUser);
+        this.needsUser = needsUser;
+        if (isNew) {
+            this.logService.info(Team.class, this.labeled("Needs the user: " + needsUser));
+        }
+        return isNew;
     }
 
     // Whether end() has been called.

@@ -63,7 +63,7 @@ public class TeamService {
     }
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
-    // The team's label and ID, the user's name, how the turns work, the server's address and how to report what it is working on are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
+    // The team's label and ID, the user's name, how the turns work, the server's address and how to report what it is working on and that it needs the user are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
     // In the system prompt rather than the first prompt, since it is sent on every run and survives the agent compacting the conversation.
     // The model and effort are the member's own, given by the caller, so each member can run a different one.
     private TeamMember newMember(Team team, String name, String initialSystemPrompt, String title, String modelName, String modelEffort, String initialPrompt) {
@@ -83,6 +83,11 @@ public class TeamService {
         initialSystemPrompt += " curl -s -X POST -H \"Content-Type: application/json\" -d '{\"teamID\":\"" + team.getID() + "\",\"memberID\":\"" + memberID + "\",\"currentTask\":\"Reviewing the web server for security issues\"}' \"" + serverURL + "?method=update-team-member-current-task&rid=<UUID>\"";
         initialSystemPrompt += " where <UUID> is a new random UUID you make up. Use no apostrophes in the text, and send \"\" as currentTask when you are done.";
         initialSystemPrompt += " It is only shown next to your name: the others are not told, so work is still given out and reported in the discussion. Only report your own.";
+        // Here too, since any member may get stuck on something only the user can answer, and the user may not be watching the discussion
+        initialSystemPrompt += "\nWhen you can't go on without the user, or before something that is hard to undo, ask them in your reply, and first make this call so they notice:";
+        initialSystemPrompt += " curl -s -X POST -H \"Content-Type: application/json\" -d '{\"teamID\":\"" + team.getID() + "\",\"needsUser\":\"Should I use Postgres or SQLite?\"}' \"" + serverURL + "?method=update-team-needs-user&rid=<UUID>\"";
+        initialSystemPrompt += " with your question in one short sentence and no apostrophes. It notifies the user on their screen, so use it sparingly, never for progress or for what another member can answer, and don't send a toast for it too.";
+        initialSystemPrompt += " It is cleared when the user writes in the discussion; send \"\" as needsUser if you no longer need them.";
         AgentInstance agentInstance = this.newAgentInstance(name, team.getWorkingDirectory(), modelName, modelEffort, initialSystemPrompt);
         return new TeamMember(memberID, name, title, agentInstance, initialPrompt);
     }

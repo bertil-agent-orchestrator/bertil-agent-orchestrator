@@ -35,7 +35,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Team", "ID", "Status", "Current task", "Members", "Turns", "Cost"] ) {
+        for( const label of ["Team", "ID", "Status", "Needs you", "Current task", "Members", "Turns", "Cost"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -54,6 +54,11 @@
             });
             bertilComponents.appendTableCell(row, {
                 label: team.status
+            });
+            // What the team needs the user for, highlighted so it stands out among many teams
+            bertilComponents.appendTableCell(row, {
+                label: team.needsUser === "" ? "No" : team.needsUser,
+                className: team.needsUser === "" ? "" : "needs-user"
             });
             // What the team says it is working on and how far it has come, if it has reported it
             bertilComponents.appendTableCell(row, {

@@ -94,6 +94,36 @@
         return true;
     };
 
+    // Shows what the team needs the user for, with a button that dismisses it when no answer is needed; nothing when it doesn't need the user.
+    // Writing a message clears it too, which the server does itself.
+    const showNeedsUser = ( team, teamID, parts ) => {
+        if( !hasChanged(parts, "needsUser", team.needsUser) ) {
+            return;
+        }
+        bertilComponents.clearChildren(parts.needsUser);
+        parts.needsUserError.innerText = "";
+        if( team.needsUser === "" ) {
+            return;
+        }
+        const box = bertilComponents.appendDiv(parts.needsUser, {
+            className: "needs-user"
+        });
+        bertilComponents.appendParagraph(box, {
+            label: `The team needs you: ${team.needsUser}`
+        });
+        bertilComponents.appendButton(box, {
+            label: "Dismiss",
+            onclick: async () => {
+                try {
+                    await bertilAPI.updateTeamNeedsUser(teamID, "");
+                    await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);
+                } catch( error ) {
+                    parts.needsUserError.innerText = `Could not dismiss it: ${error.message}`;
+                }
+            }
+        });
+    };
+
     // Shows the team's label, status, members, turns and cost, and its events; returns how many events there are.
     const showTeam = ( team, parts ) => {
 
@@ -427,6 +457,7 @@
                 refreshInterval = WORKING_REFRESH_INTERVAL_MS;
             }
             showTeam(team, parts);
+            showNeedsUser(team, teamID, parts);
             showMembers(team, teamID, parts);
             showCronJobs(team, teamID, parts);
             speakNewEvents(team.events, parts);
@@ -827,6 +858,10 @@
             label: "Loading..."
         }),
         error: bertilComponents.appendParagraph(document.body, {
+            className: "error"
+        }),
+        needsUser: bertilComponents.appendDiv(document.body),
+        needsUserError: bertilComponents.appendParagraph(document.body, {
             className: "error"
         }),
         summary: bertilComponents.appendDiv(document.body),

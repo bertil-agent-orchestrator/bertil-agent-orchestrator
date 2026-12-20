@@ -32,4 +32,6 @@ Every member is also told its own ID and the call to show what it is working on,
 
 A team has a current task too, for what the whole team is working on and how far it has come, shown at the top of the team page and on the start page. The server doesn't tell the members about it: have the team leader's prompt explain the call (`update-team-current-task`), as `example_software_team.json` does.
 
+Every member is also told how to say that the team needs the user (`update-team-needs-user`), which shows a toast and marks the team on the web pages until the user answers. In a team with a leader, have the prompts say that only the leader does this, as `example_software_team.json` and `example_trip_planner.json` do.
+
 Messages are read aloud on the team page, so the examples ask the members for short answers in plain text, without markdown.

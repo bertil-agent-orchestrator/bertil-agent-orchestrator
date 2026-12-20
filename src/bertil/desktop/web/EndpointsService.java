@@ -1,6 +1,7 @@
 package bertil.desktop.web;
 
 import bertil.desktop.configuration.Configuration;
+import bertil.desktop.log.LogService;
 import bertil.desktop.systemtray.SystemTrayService;
 import bertil.desktop.team.TeamPool;
 import bertil.desktop.team.TeamService;
@@ -19,6 +20,7 @@ import bertil.desktop.web.endpoints.team.UpdateTeamCronJobEnabledEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberOnCallEndpoint;
+import bertil.desktop.web.endpoints.team.UpdateTeamNeedsUserEndpoint;
 import bertil.desktop.web.endpoints.teamtemplate.GetAllTeamTemplatesEndpoint;
 
 import java.util.HashMap;
@@ -30,7 +32,7 @@ public class EndpointsService {
     private final Map<String, AbstractEndpoint> endpoints;
 
     // Registers every endpoint by its method name, handing each the services it needs; add new endpoints here.
-    public EndpointsService(Configuration configuration, TeamPool pool, TeamService teamService, TeamTemplateService teamTemplateService, SystemTrayService systemTrayService) {
+    public EndpointsService(Configuration configuration, LogService logService, TeamPool pool, TeamService teamService, TeamTemplateService teamTemplateService, SystemTrayService systemTrayService) {
         this.endpoints = new HashMap<>();
         this.endpoints.put("uptime", new UptimeEndpoint());
         this.endpoints.put("get-settings", new GetSettingsEndpoint(configuration));
@@ -41,6 +43,7 @@ public class EndpointsService {
         this.endpoints.put("get-all-teams", new GetAllTeamsEndpoint(pool));
         this.endpoints.put("get-team", new GetTeamEndpoint(pool));
         this.endpoints.put("update-team-current-task", new UpdateTeamCurrentTaskEndpoint(pool));
+        this.endpoints.put("update-team-needs-user", new UpdateTeamNeedsUserEndpoint(pool, systemTrayService, logService));
         this.endpoints.put("create-team-member", new CreateTeamMemberEndpoint(pool, teamService));
         this.endpoints.put("update-team-member-on-call", new UpdateTeamMemberOnCallEndpoint(pool));
         this.endpoints.put("update-team-member-current-task", new UpdateTeamMemberCurrentTaskEndpoint(pool));

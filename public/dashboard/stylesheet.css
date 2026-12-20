@@ -149,6 +149,28 @@ td.current-task {
     overflow-wrap: anywhere;
 }
 
+/* What a team needs the user for, in yellow, so it stands out: a cell on the start page and a box on the team page */
+.needs-user {
+    color: #ffd166;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+td.needs-user {
+    min-width: 220px;
+}
+
+div.needs-user {
+    margin-bottom: 1em;
+    padding: 16px;
+    border: 1px solid #ffd166;
+    border-radius: 4px;
+}
+
+div.needs-user p {
+    margin-top: 0;
+}
+
 /* A member's activity has a fixed width and breaks long words, so the table doesn't jump every time it changes */
 td.member-activity {
     width: 260px;

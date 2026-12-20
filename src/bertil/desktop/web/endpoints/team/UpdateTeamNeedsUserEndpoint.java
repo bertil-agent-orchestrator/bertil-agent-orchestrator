@@ -1,0 +1,51 @@
+package bertil.desktop.web.endpoints.team;
+
+import bertil.desktop.exceptions.BertilBadRequestException;
+import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.log.LogService;
+import bertil.desktop.systemtray.SystemTrayService;
+import bertil.desktop.systemtray.ToastType;
+import bertil.desktop.team.Team;
+import bertil.desktop.team.TeamPool;
+import bertil.desktop.web.ConnectionData;
+import bertil.desktop.web.ExchangeOutput;
+import bertil.desktop.web.RequestData;
+
+// "update-team-needs-user": how a member says that the team needs the user, such as for an answer or a decision, or clears it. Shown on the web pages and as a toast; it adds no event and gives nobody a turn.
+public class UpdateTeamNeedsUserEndpoint extends AbstractTeamEndpoint {
+
+    private final SystemTrayService systemTrayService;
+    private final LogService logService;
+
+    // Takes the pool every team lives in, the service that shows the toast, and the log for when it can't be shown.
+    public UpdateTeamNeedsUserEndpoint(TeamPool pool, SystemTrayService systemTrayService, LogService logService) {
+        super(pool);
+        this.systemTrayService = systemTrayService;
+        this.logService = logService;
+    }
+
+    // Takes the JSON body { "teamID", "needsUser" }, such as "Should I use Postgres or SQLite?", or "" to clear it, and answers the team's summary. A new question is also shown as a toast.
+    // A 400 when needsUser is missing, when the team doesn't exist, or when it has ended.
+    @Override
+    public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
+
+        String teamID = requestData.getPostData("teamID", "The team ID is missing.");
+        // "" is a value here (the user isn't needed), but a missing one is refused, so a misspelled key can't clear the question
+        String needsUser = requestData.getPostDataOrBlank("needsUser", "\"needsUser\" is missing; send \"\" to clear it.");
+
+        Team team = this.findTeam(teamID);
+
+        if (team.setNeedsUser(needsUser)) {
+            // Without a system tray the question still shows on the web pages, so the call doesn't fail because of the toast
+            try {
+                this.systemTrayService.showToast(team.getLabel() + " needs you", needsUser, ToastType.WARNING);
+            } catch (BertilBadRequestException exception) {
+                this.logService.warning(UpdateTeamNeedsUserEndpoint.class, exception.getMessage());
+            }
+        }
+
+        output.send200JSON(toSummaryJSON(team));
+
+    }
+
+}

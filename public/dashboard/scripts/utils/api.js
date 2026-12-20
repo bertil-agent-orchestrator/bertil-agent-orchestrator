@@ -114,6 +114,16 @@ window.bertilAPI = (() => {
         });
     };
 
+    // Sets what a team needs the user for; "" clears it. Resolves to the team's summary.
+    const updateTeamNeedsUser = async ( teamID, needsUser ) => {
+        return await request("update-team-needs-user", {
+            body: {
+                teamID: teamID,
+                needsUser: needsUser
+            }
+        });
+    };
+
     // Enables or disables a team's cron job (enabled is true or false); fails when it already has that value. Resolves to the cron job.
     const updateTeamCronJobEnabled = async ( teamID, cronJobID, enabled ) => {
         return await request("update-team-cron-job-enabled", {
@@ -136,7 +146,8 @@ window.bertilAPI = (() => {
         updateTeamMemberOnCall,
         createExternalEvent,
         createTeamCronJob,
-        updateTeamCronJobEnabled
+        updateTeamCronJobEnabled,
+        updateTeamNeedsUser
     };
 
 })();
