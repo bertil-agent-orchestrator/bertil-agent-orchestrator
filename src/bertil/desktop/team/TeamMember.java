@@ -121,6 +121,11 @@ public class TeamMember {
         return this.agentInstance.getModelEffort();
     }
 
+    // The ID the member's agent knows its conversation by, such as Claude Code's session ID; "" before its first answer.
+    public String getAgentInstanceSessionID() {
+        return this.agentInstance.getSessionID();
+    }
+
     // The folder the member's agent works in, absolute.
     public String getWorkingDirectory() {
         return this.agentInstance.getWorkingDirectory();

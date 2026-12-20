@@ -94,6 +94,13 @@ public class ClaudeAgentInstance implements AgentInstance {
         return this.modelEffort;
     }
 
+    // Claude Code's session ID, which "claude --resume" takes; the wrapper's null before the first answer becomes "".
+    @Override
+    public String getSessionID() {
+        String sessionID = this.claudeCodeInstance.getSessionID();
+        return sessionID == null ? "" : sessionID;
+    }
+
     // A switch with every status, so a new one in the wrapper is a compile error here instead of a failure while running.
     @Override
     public AgentStatus getStatus() {

@@ -93,7 +93,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // A member: who it is and what its title is, whether it is on call, the technical step it is on right now, what it says it is working on, the model and effort it runs with, its initial prompt and what it has cost; where it works is on the team.
+    // A member: who it is and what its title is, whether it is on call, the technical step it is on right now, what it says it is working on, the model and effort it runs with, its agent's session ID ("" before its first answer), its initial prompt and what it has cost; where it works is on the team.
     // The status is "IDLE", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
@@ -106,6 +106,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("currentTask", member.getCurrentTask());
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
+        json.put("agentInstanceSessionID", member.getAgentInstanceSessionID());
         json.put("initialPrompt", member.getInitialPrompt());
         json.put("totalCostUSD", member.getTotalCostUSD());
         json.put("totalTurns", member.getTotalTurns());

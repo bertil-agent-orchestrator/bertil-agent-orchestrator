@@ -21,6 +21,10 @@ public interface AgentInstance {
     // The effort the model runs with, such as "high"; "" for an agent that has no such setting.
     String getModelEffort();
 
+    // The ID the agent's own program knows the conversation by, so it can be found or resumed there; "" before the first prompt has been answered, or for an agent that has none.
+    // It can change from one prompt to the next, when the agent goes on in a new session. Never waits for a running prompt.
+    String getSessionID();
+
     // Whether the agent is idle, working on a prompt or killed for good.
     AgentStatus getStatus();
 

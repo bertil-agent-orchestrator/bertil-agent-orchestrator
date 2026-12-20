@@ -105,6 +105,7 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion |
 | `modelName` | The model it runs with, chosen when it was added (the default is in `agent.model.name.cnf`) |
 | `modelEffort` | The effort level it runs with, chosen when it was added (the default is in `agent.model.effort.cnf`) |
+| `agentInstanceSessionID` | The Claude Code session ID of its conversation, which `claude --resume` takes when run in the team's working directory; `""` before its first answer, and it can change later |
 | `initialPrompt` | Its brief for its first turn, or `""` |
 | `totalCostUSD` | What it has cost so far (Claude Code's own estimate) |
 | `totalTurns` | The Claude turns it has taken so far |

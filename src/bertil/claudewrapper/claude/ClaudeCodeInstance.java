@@ -43,8 +43,9 @@ public class ClaudeCodeInstance {
     private final String settingsFilePath;
     private final String initialSystemPrompt;
 
-    // Null until the first prompt has been answered
-    private String sessionID;
+    // Null until the first prompt has been answered.
+    // Volatile, so other threads can read it without waiting for the lock prompt() holds while claude runs; only prompt() writes it
+    private volatile String sessionID;
 
     // Set by kill(); a killed instance runs no more prompts. Volatile, since kill() is called from another thread than the one running the prompt
     private volatile boolean killed;
@@ -160,7 +161,7 @@ public class ClaudeCodeInstance {
     }
 
     // The session ID of the conversation; null before the first prompt.
-    public synchronized String getSessionID() {
+    public String getSessionID() {
         return this.sessionID;
     }
 
