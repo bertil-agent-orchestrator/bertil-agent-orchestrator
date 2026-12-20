@@ -15,6 +15,7 @@ import bertil.desktop.web.endpoints.team.CreateTeamEndpoint;
 import bertil.desktop.web.endpoints.team.EndTeamEndpoint;
 import bertil.desktop.web.endpoints.team.GetAllTeamsEndpoint;
 import bertil.desktop.web.endpoints.team.GetTeamEndpoint;
+import bertil.desktop.web.endpoints.team.UpdateTeamCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberOnCallEndpoint;
 import bertil.desktop.web.endpoints.teamtemplate.GetAllTeamTemplatesEndpoint;
@@ -38,6 +39,7 @@ public class EndpointsService {
         this.endpoints.put("create-team", new CreateTeamEndpoint(pool, teamService));
         this.endpoints.put("get-all-teams", new GetAllTeamsEndpoint(pool));
         this.endpoints.put("get-team", new GetTeamEndpoint(pool));
+        this.endpoints.put("update-team-current-task", new UpdateTeamCurrentTaskEndpoint(pool));
         this.endpoints.put("create-team-member", new CreateTeamMemberEndpoint(pool, teamService));
         this.endpoints.put("update-team-member-on-call", new UpdateTeamMemberOnCallEndpoint(pool));
         this.endpoints.put("update-team-member-current-task", new UpdateTeamMemberCurrentTaskEndpoint(pool));

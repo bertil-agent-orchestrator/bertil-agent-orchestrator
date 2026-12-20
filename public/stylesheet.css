@@ -142,8 +142,8 @@ td.member-on-call span {
     width: 40px;
 }
 
-/* A member's current task wraps at a readable width and keeps its line breaks, so the whole task can be read */
-td.member-current-task {
+/* A member's or team's current task wraps at a readable width and keeps its line breaks, so the whole task can be read */
+td.current-task {
     min-width: 220px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

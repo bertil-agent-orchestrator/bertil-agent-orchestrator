@@ -71,6 +71,10 @@ public class Team extends Thread {
     // "Idle" otherwise, and "Ended" once it has ended. Volatile, since the loop writes it and other threads (such as an endpoint) read it
     private volatile String status;
 
+    // What the team says it is working on and how far it has come, such as "Reviewing version 9, 2 of 3 parts done"; "" for none, never null. Reported by a member, usually the leader.
+    // Only a label for the user, unlike the status, which the team sets itself. Volatile, since an endpoint writes it and other threads read it
+    private volatile String currentTask = "";
+
     // Creates a new team with a new random ID; start() starts the discussion.
     // label is what it is called, such as "Pre-game show". type is how its members take turns. workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
@@ -503,6 +507,16 @@ public class Team extends Thread {
     // What the team is doing right now: "Max is thinking...", "Paused: Max's run failed", "Idle" or "Ended".
     public String getStatus() {
         return this.status;
+    }
+
+    // What the team says it is working on and how far it has come; "" when nothing has been reported.
+    public String getCurrentTask() {
+        return this.currentTask;
+    }
+
+    // Sets what the team says it is working on; "" clears it, never null. Adds no event and gives nobody a turn, like a member's current task.
+    public void setCurrentTask(String currentTask) {
+        this.currentTask = currentTask;
     }
 
     // Whether end() has been called.

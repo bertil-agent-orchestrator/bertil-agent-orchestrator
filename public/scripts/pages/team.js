@@ -100,8 +100,9 @@
         document.title = `${team.label} - Bertil Desktop (localhost)`;
         parts.title.innerText = team.label;
 
-        // One line with what the team is doing and what it has cost, and one with where it works
+        // One line with what the team says it is working on, one with what it is doing right now and what it has cost, and one with where it works
         const summaryLines = [
+            `Current task: ${team.currentTask === "" ? "None" : team.currentTask}`,
             `Status: ${team.status} · Turns: ${team.totalTurns} · Cost: ${formatCost(team.totalCostUSD)} · ID: ${team.id}`,
             `Working directory: ${team.workingDirectory}`
         ];
@@ -320,7 +321,7 @@
             // What the member says it is working on, if it has reported it; it stays until the member changes it, unlike the activity, which is the technical step it is on
             bertilComponents.appendTableCell(row, {
                 label: member.currentTask === "" ? "None" : member.currentTask,
-                className: "member-current-task"
+                className: "current-task"
             });
 
             bertilComponents.appendTableCell(row, {

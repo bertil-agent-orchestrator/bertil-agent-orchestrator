@@ -38,6 +38,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("label", team.getLabel());
         json.put("workingDirectory", team.getWorkingDirectory());
         json.put("status", team.getStatus());
+        json.put("currentTask", team.getCurrentTask());
         json.put("ended", team.isEnded());
         json.put("maxTurns", team.getMaxTurns());
         json.put("memberCount", team.getMembers().size());
