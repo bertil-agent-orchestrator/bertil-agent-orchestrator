@@ -8,6 +8,7 @@ import bertil.desktop.utils.FileUtil;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 // Implements the Claude wrapper's log interface too, so everything the wrapper logs ends up in the same log file as the rest of the server.
@@ -71,15 +72,41 @@ public class LogService implements LogServiceInterface {
         write("DEBUG", "ClaudeCodeRawResponse", "[" + label + "] " + json);
     }
 
-    // Writes one timestamped line with its level to stdout and the session's log file; synchronized so lines from different teams don't interleave in the file.
+    // Writes one line with the local time, so it matches the user's clock, and its level to stdout and the session's log file; synchronized so lines from different teams don't interleave in the file.
     private synchronized void write(String level, String author, String message) {
-        String line = "[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.nowUTC()) + "] [" + level + "] [" + author + "] " + message;
+        String line = "[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.nowLocal()) + "] [" + level + "] [" + author + "] " + message;
         System.out.println(line);
         try {
             FileUtil.appendFile(this.logFilePath, line + "\n");
         } catch (BertilException exception) {
             // Can't log this through the log file itself, so it only goes to stderr
             System.err.println("Could not write to the log file \"" + this.logFilePath + "\": " + exception.getMessage());
+        }
+    }
+
+    // Starts a team's chat log with a header that says which team it is, since the folder is only named after the ID; called once, when the team is created, before its first event.
+    // createdAt is in UTC, like every date in the server, but written in local time, like the times of the events.
+    public void appendTeamChatHeader(String teamID, String label, String workingDirectory, LocalDateTime createdAt) {
+        this.appendToTeamChat(teamID, "Team: " + label + "\n"
+                + "Team ID: " + teamID + "\n"
+                + "Working directory: " + workingDirectory + "\n"
+                + "Created: " + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(createdAt)) + "\n"
+                + "\n");
+    }
+
+    // Appends one event of a team's chat to logs/teams/<teamID>/chat_events.txt (the folder is created if needed), so the whole discussion can be read afterwards, also when the team is gone.
+    // time is when it happened, in UTC, but written in local time, so it matches the user's clock; type is the kind of event, such as "MEMBER_MESSAGE"; author is who it is from, such as "Max (Lead developer)", or "" for none.
+    public void appendTeamChat(String teamID, LocalDateTime time, String type, String author, String text) {
+        this.appendToTeamChat(teamID, "[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(time)) + "] [" + type + "] " + (author.isEmpty() ? "" : "[" + author + "] ") + text + "\n");
+    }
+
+    // Appends the text as it is to the team's chat log. Synchronized, so texts don't interleave in the file. A failure is only logged, so a full disk can't stop the discussion.
+    private synchronized void appendToTeamChat(String teamID, String text) {
+        String path = Path.of("logs", "teams", teamID, "chat_events.txt").toAbsolutePath().toString();
+        try {
+            FileUtil.appendFile(path, text);
+        } catch (BertilException exception) {
+            this.warning(LogService.class, "Could not write to the chat log \"" + path + "\": " + exception.getMessage());
         }
     }
 

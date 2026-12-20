@@ -1,6 +1,7 @@
 package bertil.desktop.utils;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
@@ -14,9 +15,14 @@ public abstract class DateUtil {
         return LocalDateTime.now(ZoneOffset.UTC);
     }
 
-    // The current date and time in the machine's own time zone, such as for cron jobs, whose patterns are written in the user's local time.
+    // The current date and time in the machine's own time zone, such as for log lines, and for cron jobs, whose patterns are written in the user's local time.
     public static LocalDateTime nowLocal() {
         return LocalDateTime.now();
+    }
+
+    // Converts a UTC date time, such as an event's, to the machine's own time zone, with the daylight saving time of that date.
+    public static LocalDateTime toLocal(LocalDateTime dateTimeUTC) {
+        return dateTimeUTC.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     // Formats a date time as "2026-11-16 11:54:27", as used in log lines.

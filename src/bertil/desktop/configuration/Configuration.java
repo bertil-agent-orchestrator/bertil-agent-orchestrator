@@ -27,6 +27,12 @@ public class Configuration {
     // The most turns a team runs for before it ends itself, a pass included
     private final int teamMaxTurns;
 
+    // What reads new messages aloud on the team page (text-to-speech); "browser", the browser's own speech, is the only one so far
+    private final String ttsEngine;
+
+    // What the user is called, such as "Quacky McDuckface"; every member is told, so it knows who it works for
+    private final String userName;
+
     // The working directory the front-end suggests for a new team: the folder the server runs from, absolute, which is the project folder
     private final String defaultWorkingDirectory;
 
@@ -40,6 +46,8 @@ public class Configuration {
             int agentMaxTurns,
             int agentMaxBudgetUSD,
             int teamMaxTurns,
+            String ttsEngine,
+            String userName,
             String defaultWorkingDirectory
     ) {
         this.webserverPort = webserverPort;
@@ -50,6 +58,8 @@ public class Configuration {
         this.agentMaxTurns = agentMaxTurns;
         this.agentMaxBudgetUSD = agentMaxBudgetUSD;
         this.teamMaxTurns = teamMaxTurns;
+        this.ttsEngine = ttsEngine;
+        this.userName = userName;
         this.defaultWorkingDirectory = defaultWorkingDirectory;
     }
 
@@ -91,6 +101,16 @@ public class Configuration {
     // The most turns a team runs for before it ends itself.
     public int getTeamMaxTurns() {
         return this.teamMaxTurns;
+    }
+
+    // What reads new messages aloud on the team page, such as "browser".
+    public String getTTSEngine() {
+        return this.ttsEngine;
+    }
+
+    // What the user is called, such as "Quacky McDuckface".
+    public String getUserName() {
+        return this.userName;
     }
 
     // The working directory the front-end suggests for a new team, absolute.

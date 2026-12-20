@@ -63,12 +63,14 @@ public class TeamService {
     }
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
-    // The team's label and ID, how the turns work, the server's address and how to report what it is working on are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
+    // The team's label and ID, the user's name, how the turns work, the server's address and how to report what it is working on are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
     // In the system prompt rather than the first prompt, since it is sent on every run and survives the agent compacting the conversation.
     // The model and effort are the member's own, given by the caller, so each member can run a different one.
     private TeamMember newMember(Team team, String name, String initialSystemPrompt, String title, String modelName, String modelEffort, String initialPrompt) {
         String memberID = TeamMember.generateID();
         initialSystemPrompt += "\nYou are a member of the team \"" + team.getLabel() + "\" (team ID " + team.getID() + ").";
+        // Who the user is; the web pages post the user's messages as "User", so the name is tied to that author here
+        initialSystemPrompt += "\nThe user you work for is called " + this.configuration.getUserName() + "; messages from \"User\" in the discussion are from them.";
         // How the turns work (see Team.run), so the members can plan around it, such as handing out all work at once instead of waiting for an answer during their own turn
         initialSystemPrompt += "\nThe team works round robin: the members take turns one at a time, in the order they joined, and never work at the same time.";
         initialSystemPrompt += " On your turn you get everything written since your last turn, and what you reply reaches the others on their turns, so you can't get an answer from them during your own turn.";

@@ -20,13 +20,14 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
         this.configuration = configuration;
     }
 
-    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_desktop", "defaultModelName": "haiku", "defaultModelEffort": "medium" }: the project folder, which only the server knows, and the model and effort from the config files, which the front-end prefills when adding a member.
+    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_desktop", "defaultModelName": "haiku", "defaultModelEffort": "medium", "ttsEngine": "browser" }: the project folder, which only the server knows, and the model and effort from the config files, which the front-end prefills when adding a member, and what reads messages aloud.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("defaultWorkingDirectory", this.configuration.getDefaultWorkingDirectory());
         json.put("defaultModelName", this.configuration.getAgentModelName());
         json.put("defaultModelEffort", this.configuration.getAgentModelEffort());
+        json.put("ttsEngine", this.configuration.getTTSEngine());
         output.send200JSON(json);
     }
 

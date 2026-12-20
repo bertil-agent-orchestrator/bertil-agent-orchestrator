@@ -51,13 +51,15 @@ Every setting is one file in `config/`, holding only its value. A missing, empty
 | `webserver.port.cnf` | `8085` | The port the server listens on |
 | `webserver.cors.allowed.origin.cnf` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
 | `webserver.public.folder.cnf` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
-| `agent.model.name.cnf` | `opus` | The model every member runs with, such as `opus` or `sonnet` |
-| `agent.model.effort.cnf` | `high` | The effort level every member runs with, such as `medium` or `high` |
+| `agent.model.name.cnf` | See the file | The default model for new members: any model name the `claude` command accepts |
+| `agent.model.effort.cnf` | See the file | The default effort level for new members: any level the `claude` command accepts for the model |
 | `agent.max.turns.cnf` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
 | `agent.max.budget.usd.cnf` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
 | `team.max.turns.cnf` | `240000` | The most turns a team takes before it ends itself |
+| `tts.engine.cnf` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
+| `user.name.cnf` | `Quacky McDuckface` | Your name, which every member is told; change it to your own |
 
-The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer.
+The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer. Each team's chat is also saved on its own, in `logs/teams/<teamID>/chat_events.txt` (with the team's name at the top), which is kept after a restart.
 
 ## How it works
 
@@ -66,7 +68,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.cnf` and `agent.model.effort.cnf`) |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultModelName` and `defaultModelEffort` (the server's defaults, from `agent.model.name.cnf` and `agent.model.effort.cnf`), and `ttsEngine` (from `tts.engine.cnf`) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `label`, `workingDirectory`, `initialTeamPrompt` (optional) | The team summary |
@@ -99,8 +101,8 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `status` | `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` when its team has ended |
 | `currentTechnicalActivity` | The low-level step it is on right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion |
-| `modelName` | The model it runs with, such as `"opus"` (from `agent.model.name.cnf`) |
-| `modelEffort` | The effort level it runs with, such as `"high"` (from `agent.model.effort.cnf`) |
+| `modelName` | The model it runs with, chosen when it was added (the default is in `agent.model.name.cnf`) |
+| `modelEffort` | The effort level it runs with, chosen when it was added (the default is in `agent.model.effort.cnf`) |
 | `initialPrompt` | Its brief for its first turn, or `""` |
 | `totalCostUSD` | What it has cost so far (Claude Code's own estimate) |
 | `totalTurns` | The Claude turns it has taken so far |
@@ -113,10 +115,10 @@ For example, to get every team:
 curl -s -X POST -H "Content-Type: application/json" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
 ```
 
-To add a member called John with the title "senior backend developer" to a team, with the server's default model and effort (from `get-settings`):
+To add a member called John with the title "senior backend developer" to a team, with the server's default model and effort (use `defaultModelName` and `defaultModelEffort` from `get-settings`):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"opus","modelEffort":"high"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
+curl -s -X POST -H "Content-Type: application/json" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"<modelName>","modelEffort":"<modelEffort>"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
 To show what a member is working on, which every member is told how to do for itself (send `""` to clear it; it is only shown on the team page, not in the discussion):

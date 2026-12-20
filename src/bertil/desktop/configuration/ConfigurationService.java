@@ -14,6 +14,9 @@ public class ConfigurationService {
     // The folder the setting files are in
     private static final String CONFIG_FOLDER = "config";
 
+    // The only text-to-speech engine so far: the browser's own speech
+    private static final String TTS_ENGINE_BROWSER = "browser";
+
     private final LogService logService;
 
     // Takes the LogService, so it is clear in the log which settings were loaded.
@@ -33,6 +36,8 @@ public class ConfigurationService {
                 readPositiveInteger("agent.max.turns"),
                 readPositiveInteger("agent.max.budget.usd"),
                 readPositiveInteger("team.max.turns"),
+                readTTSEngine("tts.engine"),
+                readString("user.name"),
                 // Not a file: the folder the server runs from, which is the project folder (start.bat changes to it first), absolute
                 Path.of("").toAbsolutePath().toString()
         );
@@ -98,6 +103,15 @@ public class ConfigurationService {
             throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold a whole number from 1 to " + Integer.MAX_VALUE + ", such as 100, not \"" + value + "\".");
         }
         return number;
+    }
+
+    // The content of config/<name>.cnf as a text-to-speech engine; anything but "browser" throws, so a typo is found at startup rather than as missing speech.
+    private String readTTSEngine(String name) throws BertilException {
+        String value = readString(name);
+        if (!value.equals(TTS_ENGINE_BROWSER)) {
+            throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".cnf\" must hold \"" + TTS_ENGINE_BROWSER + "\", the only text-to-speech engine so far, not \"" + value + "\".");
+        }
+        return value;
     }
 
     // The content of config/<name>.cnf as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.

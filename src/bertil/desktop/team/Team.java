@@ -119,10 +119,13 @@ public class Team extends Thread {
         this.paused = false;
         this.status = "Idle";
 
+        // Before the first event, so the header is at the top of the team's chat log
+        this.logService.appendTeamChatHeader(this.id, this.label, this.workingDirectory, DateUtil.nowUTC());
+
         // The setting is the first event, so it reaches every member on its first turn
         if (!StringUtil.isEmpty(initialTeamPrompt)) {
             // The source gives the event an author in the web API ("Setting"), the same label the members see it under
-            this.events.add(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", initialTeamPrompt, true));
+            this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", initialTeamPrompt, true));
         }
 
         // The Java thread is named after the label, so the discussion is easy to find in thread dumps and the debugger
@@ -193,7 +196,7 @@ public class Team extends Thread {
 
         // An event, so the others and the UI see who joined; the new member leaves it out of its own prompts, like its own messages.
         // Not to be acted on: otherwise everyone would take a turn just to say hello
-        this.events.add(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getNameWithTitle() + " joined the team.", false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getNameWithTitle() + " joined the team.", false));
 
         this.logService.info(Team.class, this.labeled("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
 
@@ -297,9 +300,22 @@ public class Team extends Thread {
         this.logService.info(Team.class, this.labeled(text));
     }
 
+    // Adds the event to the discussion and to the team's chat log; every event goes through here, so the log is complete. Synchronized, so the log has them in the same order.
+    private synchronized void addEvent(TeamEvent event) {
+        this.events.add(event);
+        // A member is shown with its title, an event from outside with its source; an update, such as a member going off call, has neither
+        String author = "";
+        if (event.getAuthor() != null) {
+            author = event.getAuthor().getNameWithTitle();
+        } else if (event.getSource() != null) {
+            author = event.getSource();
+        }
+        this.logService.appendTeamChat(this.id, event.getTime(), event.getType().name(), author, event.getText());
+    }
+
     // Adds the event and wakes the loop if it is waiting for something new; synchronized with the loop's waiting, so the wake-up can't be missed.
     private synchronized void addEventAndWake(TeamEvent event) {
-        this.events.add(event);
+        this.addEvent(event);
         this.notifyAll();
     }
 
@@ -457,7 +473,7 @@ public class Team extends Thread {
         }
 
         if (!StringUtil.isEmpty(reason)) {
-            this.events.add(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, reason.trim(), false));
+            this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, reason.trim(), false));
         }
 
         for (int i = eventCount; i < this.events.size(); i++) {
