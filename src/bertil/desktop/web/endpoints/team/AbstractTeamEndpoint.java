@@ -43,6 +43,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("needsUser", team.getNeedsUser());
         json.put("ended", team.isEnded());
         json.put("maxTurns", team.getMaxTurns());
+        json.put("maxConcurrentTurns", team.getMaxConcurrentTurns());
         json.put("memberCount", team.getMembers().size());
         json.put("eventCount", team.getEvents().size());
         json.put("totalCostUSD", team.getTotalCost());
@@ -94,7 +95,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
     }
 
     // A member: who it is and what its title is, whether it is on call, the technical step it is on right now, what it says it is working on, the model and effort it runs with, its agent's session ID ("" before its first answer), its initial prompt and what it has cost; where it works is on the team.
-    // The status is "IDLE", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
+    // The status is "IDLE", "WAITING", "WORKING" or "KILLED"; it and the activity are read one after the other, so a prompt that ends in between can give "WORKING" with an empty activity.
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", member.getID());
@@ -104,6 +105,9 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("status", member.getStatus().name());
         json.put("currentTechnicalActivity", member.getCurrentTechnicalActivity());
         json.put("currentTask", member.getCurrentTask());
+        // "" rather than null when no turn has ended yet, like a cron job's lastRun
+        LocalDateTime lastTurnEnded = member.getLastTurnEnded();
+        json.put("lastTurnEnded", lastTurnEnded == null ? "" : DateUtil.toISO8601UTC(lastTurnEnded));
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
         json.put("agentInstanceSessionID", member.getAgentInstanceSessionID());

@@ -46,7 +46,7 @@ public class TeamEvent {
     private final String text;
 
     // Whether the members should act on it: an unseen event that should be acted on gives a member a turn.
-    // One that shouldn't (such as a join or a failed run) is still in the history and sent with the next prompt, but wakes nobody
+    // One that shouldn't (such as a join or a failed run) is still in the history and sent with the next prompt, but gives nobody a turn
     private final boolean shouldBeActedOn;
 
     // Creates an event that happened now; source is only for external events and cron jobs, null otherwise.

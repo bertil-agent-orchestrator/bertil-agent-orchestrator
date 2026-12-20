@@ -9,7 +9,7 @@ import bertil.desktop.web.ConnectionData;
 import bertil.desktop.web.ExchangeOutput;
 import bertil.desktop.web.RequestData;
 
-// "update-team-member-on-call": puts a member on call or takes it off call; one that is off call is skipped in the round robin until it is put on call again.
+// "update-team-member-on-call": puts a member on call or takes it off call; one that is off call gets no turns until it is put on call again.
 public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
 
     // Takes the pool every team lives in.

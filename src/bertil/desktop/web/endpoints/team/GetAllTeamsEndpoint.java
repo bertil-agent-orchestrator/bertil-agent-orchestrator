@@ -19,7 +19,7 @@ public class GetAllTeamsEndpoint extends AbstractTeamEndpoint {
         super(pool);
     }
 
-    // Answers { "teams": [ { id, label, workingDirectory, status, ended, maxTurns, memberCount, eventCount, totalCostUSD, totalTurns }, ... ] } in the order the teams were added.
+    // Answers { "teams": [ { id, label, workingDirectory, status, ended, maxTurns, maxConcurrentTurns, memberCount, eventCount, totalCostUSD, totalTurns }, ... ] } in the order the teams were added.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 

@@ -1,6 +1,6 @@
 package bertil.desktop.systemtray;
 
-import bertil.desktop.Main;
+import bertil.desktop.Version;
 import bertil.desktop.configuration.Configuration;
 import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
@@ -54,7 +54,7 @@ public class SystemTrayService {
         Image scaledImage = scaleImage(this.image, systemTray.getTrayIconSize());
 
         // The tooltip shows the name and the version, such as "Bertil Desktop v9", so the user can see which server is running when hovering over the icon
-        TrayIcon icon = new TrayIcon(scaledImage, "Bertil Desktop v" + Main.VERSION, this.createMenu());
+        TrayIcon icon = new TrayIcon(scaledImage, "Bertil Desktop v" + Version.VERSION, this.createMenu());
 
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {

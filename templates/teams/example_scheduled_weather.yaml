@@ -1,5 +1,6 @@
 name: "Scheduled weather"
 workingDirectory: "."
+maxConcurrentTurns: "1"
 prompt: >-
   We are a small team that keeps the user up to date on the weather. Keep every message brief, at most three sentences,
   in plain text with no markdown (no headings, lists, bold or links), since messages are read aloud. Answer PASS when

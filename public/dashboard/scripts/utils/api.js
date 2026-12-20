@@ -54,13 +54,15 @@ window.bertilAPI = (() => {
         return await request("get-all-team-templates");
     };
 
-    // Creates and starts a team with no members; workingDirectory is the folder every member works in, which must exist on the server. initialTeamPrompt is the setting every member shares, "" for none (never undefined or null). Resolves to the new team's summary, with its id.
-    const createTeam = async ( label, workingDirectory, initialTeamPrompt ) => {
+    // Creates and starts a team with no members; workingDirectory is the folder every member works in, which must exist on the server. initialTeamPrompt is the setting every member shares, "" for none (never undefined or null).
+    // maxConcurrentTurns is how many members may take a turn at the same time, as a number or the text the user typed; the server checks it. Resolves to the new team's summary, with its id.
+    const createTeam = async ( label, workingDirectory, initialTeamPrompt, maxConcurrentTurns ) => {
         return await request("create-team", {
             body: {
                 label: label,
                 workingDirectory: workingDirectory,
-                initialTeamPrompt: initialTeamPrompt
+                initialTeamPrompt: initialTeamPrompt,
+                maxConcurrentTurns: String(maxConcurrentTurns)
             }
         });
     };

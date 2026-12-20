@@ -130,11 +130,12 @@
         document.title = `${team.label} - Bertil Desktop (localhost)`;
         parts.title.innerText = team.label;
 
-        // One line with what the team says it is working on, one with what it is doing right now and what it has cost, and one with where it works
+        // One line with what the team says it is working on, one with what it is doing right now and what it has cost, one with where it works, and one with how many members may work at the same time
         const summaryLines = [
             `Current task: ${team.currentTask === "" ? "None" : team.currentTask}`,
             `Status: ${team.status} · Turns: ${team.totalTurns} · Cost: ${formatCost(team.totalCostUSD)} · ID: ${team.id}`,
-            `Working directory: ${team.workingDirectory}`
+            `Working directory: ${team.workingDirectory}`,
+            `Max concurrent turns: ${team.maxConcurrentTurns}`
         ];
         if( hasChanged(parts, "summary", summaryLines) ) {
             bertilComponents.clearChildren(parts.summary);
@@ -287,7 +288,7 @@
         speak(toSpokenText(latest));
     };
 
-    // What a member's Claude is doing, for the Activity column: "Working: Editing team.js", "Idle" or "Killed" (its team has ended).
+    // What a member's Claude is doing, for the Activity column: "Working: Editing team.js", "Waiting for its turn", "Idle" or "Killed" (its team has ended).
     // Says nothing about being on call, which has its own column, since a member taken off call during its turn still finishes it.
     const toActivityText = ( member ) => {
         if( member.status === "KILLED" ) {
@@ -297,10 +298,14 @@
             // The activity is empty when the prompt ended just as the server answered
             return member.currentTechnicalActivity === "" ? "Working" : `Working: ${member.currentTechnicalActivity}`;
         }
+        // It has something to answer, but the team's max concurrent turns are already running
+        if( member.status === "WAITING" ) {
+            return "Waiting for its turn";
+        }
         return "Idle";
     };
 
-    // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, its current task, what it is doing, the model and effort it runs with, and its initial prompt.
+    // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, its current task, what it is doing, when its last turn ended, the model and effort it runs with, and its initial prompt.
     // Rebuilt when a member has changed; it has no inputs that would lose what the user typed.
     const showMembers = ( team, teamID, parts ) => {
 
@@ -313,7 +318,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Name", "Title", "On call", "Current task", "Activity", "Model", "Effort", "Initial prompt"] ) {
+        for( const label of ["Name", "Title", "On call", "Current task", "Activity", "Last turn ended", "Model", "Effort", "Initial prompt"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -361,6 +366,11 @@
             bertilComponents.appendTableCell(row, {
                 label: toActivityText(member),
                 className: "member-activity"
+            });
+
+            // The date too, since a member can be quiet for days; in the user's own time zone
+            bertilComponents.appendTableCell(row, {
+                label: member.lastTurnEnded === "" ? "Never" : new Date(member.lastTurnEnded).toLocaleString()
             });
             bertilComponents.appendTableCell(row, {
                 label: member.modelName
@@ -470,7 +480,7 @@
         parts.refreshTimer = setTimeout(() => updateTeam(teamID, parts), refreshInterval);
     };
 
-    // Adds the message box: what the user writes goes to the team as an external event from "User", which wakes the members.
+    // Adds the message box: what the user writes goes to the team as an external event from "User", which gives the members a turn.
     const appendMessageBox = ( parent, teamID, parts ) => {
 
         // A text area, so a message can have several lines

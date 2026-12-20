@@ -1,0 +1,13 @@
+package bertil.desktop.team;
+
+// What a team member can be doing. Its own enum rather than the agent's, since only the team knows that a member is waiting
+public enum TeamMemberStatus {
+    // No turn is running, and there is nothing the member should start one for now
+    IDLE,
+    // The member has something new to answer, but the team's maxConcurrentTurns turns are already running; it starts when there is a free place and nobody else waiting has been quiet longer
+    WAITING,
+    // The member's agent is answering a prompt
+    WORKING,
+    // The team has ended, so the member never gets another turn
+    KILLED
+}

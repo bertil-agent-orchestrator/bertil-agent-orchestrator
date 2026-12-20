@@ -4,13 +4,13 @@ Parked ideas for Bertil Desktop, to pick up later.
 
 ## Features
 
-None of these are built yet. The first three are the suggested next steps.
+None of these are built yet. The ones under Next are the suggested next steps.
 
 ### Next
 
 - **Pause and resume a team:** a button on the team page. The current turn finishes, then nobody gets a new one until the team is resumed. Today a team only pauses by itself, after a failed run.
 - **A budget per team:** the team pauses when it has cost a set amount, such as $5, and asks the user through "Needs you" whether to continue. Builds on pause and resume. Today there are only limits per prompt and on the number of turns.
-- **@mentions:** only the members a message mentions get a turn, which saves usage and makes bigger teams practical. `TeamType.MENTIONS` is already there as a placeholder.
+- **@mentions:** only the members a message mentions get a turn, which saves usage and makes bigger teams practical.
 
 ### Following and steering teams
 

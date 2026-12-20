@@ -16,7 +16,10 @@ public class TeamTemplate {
     // TeamTemplateService makes a relative folder absolute, so the start page gets a full path
     public String workingDirectory;
 
-    // The members a team made from the template starts with, in the order they take turns; missing in the file means none (an empty list)
+    // How many members of a team made from the template may take a turn at the same time, such as 3; required, at least 1. An Integer, so a missing one is null rather than 0
+    public Integer maxConcurrentTurns;
+
+    // The members a team made from the template starts with, in the order they join; missing in the file means none (an empty list)
     public List<Member> members;
 
     // The prompts a team made from the template gets on a schedule; missing in the file means none (an empty list)

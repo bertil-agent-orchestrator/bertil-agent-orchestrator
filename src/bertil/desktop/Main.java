@@ -21,8 +21,6 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "19";
-
     // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file, or a missing tray icon image, throws, which stops the server before it starts.
     public static void main(String[] args) throws BertilException {
 
@@ -33,7 +31,7 @@ public class Main {
                 sessionID
         );
 
-        logService.info(Main.class, "Starting Bertil Desktop \"" + VERSION + "\".");
+        logService.info(Main.class, "Starting Bertil Desktop \"" + Version.VERSION + "\".");
         logService.info(Main.class, "Session ID is \"" + sessionID + "\".");
 
         ConfigurationService configurationService = new ConfigurationService(
@@ -141,7 +139,7 @@ public class Main {
         cronJobsThread.start();
 
         // Logged last, so it is the line the user sees once everything is up, with the address to open
-        logService.info(Main.class, "Bertil Desktop v" + VERSION + " is started. Open the dashboard at " + WebServerService.getDashboardURL(configuration) + ".");
+        logService.info(Main.class, "Bertil Desktop v" + Version.VERSION + " is started. Open the dashboard at " + WebServerService.getDashboardURL(configuration) + ".");
 
     }
 

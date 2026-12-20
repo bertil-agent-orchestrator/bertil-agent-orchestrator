@@ -7,8 +7,10 @@ import bertil.agentinstance.AgentStatus;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.utils.UUIDUtil;
 
+import java.time.LocalDateTime;
+
 // One Bertil taking part in a team: a name, one conversation with an agent, and how far it has read in the team.
-// Not a Java thread: the team's own Java thread calls prompt() on each member in turn.
+// The team gives every member a Java thread of its own, which calls prompt() when there is something new for it (see Team.runMember).
 public class TeamMember {
 
     // Every member ID starts with this, so it can't be mistaken for another kind of ID
@@ -30,13 +32,13 @@ public class TeamMember {
     private final String initialPrompt;
 
     // How many of the team's events the member has been sent; the events from here on are new to it.
-    // Only read and changed by the team's Java thread.
+    // Only read and changed by the member's own thread.
     private int readEvents;
 
-    // Whether the member has had a turn yet; its first turn is sent even when there are no new events, so its initial prompt is delivered
+    // Only read and changed by the member's own thread. Whether the member has had a turn yet; its first turn is sent even when there are no new events, so its initial prompt is delivered
     private boolean hasHadTurn;
 
-    // Whether the member is on call, so it gets turns in the round robin; one that is off call is skipped, and what happens meanwhile stays unread, so it gets it all once it is put on call again.
+    // Whether the member is on call, so it gets turns; one that is off call gets none, and what happens meanwhile stays unread, so it gets it all once it is put on call again.
     // True by default. Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile boolean onCall = true;
 
@@ -44,6 +46,24 @@ public class TeamMember {
     // Only a label for the user, never an instruction: work is given out in the discussion. Each turn's prompt reminds the member of it, so it can correct or clear an old one.
     // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile String currentTask = "";
+
+    // Whether the member has something new to answer but the team's maxConcurrentTurns turns are already running.
+    // Volatile, since the member's thread sets it while other threads (such as an endpoint) read it
+    private volatile boolean waiting = false;
+
+    // When the member's last turn ended, in UTC like every other date in the project, whether it answered, passed or failed; null until its first turn has ended.
+    // Volatile, since the member's thread sets it while other threads (such as an endpoint) read it
+    private volatile LocalDateTime lastTurnEnded = null;
+
+    // When the member's last turn ended, in UTC; null when it has not finished a turn yet.
+    public LocalDateTime getLastTurnEnded() {
+        return this.lastTurnEnded;
+    }
+
+    // Notes when the member's last turn ended; only the team does this, when the turn is over.
+    void setLastTurnEnded(LocalDateTime lastTurnEnded) {
+        this.lastTurnEnded = lastTurnEnded;
+    }
 
     // What the member is working on; "" when nothing has been reported.
     public String getCurrentTask() {
@@ -55,12 +75,12 @@ public class TeamMember {
         this.currentTask = currentTask;
     }
 
-    // Whether the member is on call, so it gets turns in the round robin.
+    // Whether the member is on call, so it gets turns.
     public boolean isOnCall() {
         return this.onCall;
     }
 
-    // Package-private: changed through Team.setMemberOnCall, which also wakes the team so a member put on call again gets its turn.
+    // Package-private: changed through Team.setMemberOnCall, which also adds an event that says so.
     void setOnCall(boolean onCall) {
         this.onCall = onCall;
     }
@@ -169,9 +189,22 @@ public class TeamMember {
         return result;
     }
 
-    // Whether the member's agent is idle, working on a prompt or killed for good. Returns at once, also while a prompt runs.
-    public AgentStatus getStatus() {
-        return this.agentInstance.getStatus();
+    // Whether the member is idle, waiting for a free place, working on a prompt or killed for good. Returns at once, also while a prompt runs.
+    // What the agent is doing comes first, since the team only knows whether a member that isn't running is waiting.
+    public TeamMemberStatus getStatus() {
+        AgentStatus agentStatus = this.agentInstance.getStatus();
+        if (agentStatus == AgentStatus.KILLED) {
+            return TeamMemberStatus.KILLED;
+        }
+        if (agentStatus == AgentStatus.WORKING) {
+            return TeamMemberStatus.WORKING;
+        }
+        return this.waiting ? TeamMemberStatus.WAITING : TeamMemberStatus.IDLE;
+    }
+
+    // Sets whether the member is waiting for a free place; only the team does this, every time the member checks for something new.
+    void setWaiting(boolean waiting) {
+        this.waiting = waiting;
     }
 
     // The low-level step the member is on right now, such as "Editing team.js"; "" unless it is working. What it is working on as a whole is its current task. Returns at once, also while a prompt runs.

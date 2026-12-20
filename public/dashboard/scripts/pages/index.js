@@ -96,14 +96,24 @@
         const workingDirectoryInput = bertilComponents.appendInputText(parent);
         workingDirectoryInput.placeholder = "Working directory on this machine, such as \"C:\\code\\my-repo\"";
 
+        // With a text above it rather than a placeholder, which wouldn't show once the default is filled in
+        bertilComponents.appendParagraph(parent, {
+            label: "Max concurrent turns: how many members may work at the same time."
+        });
+        const maxConcurrentTurnsInput = bertilComponents.appendInputNumber(parent);
+        maxConcurrentTurnsInput.min = "1";
+
         const errorParagraph = bertilComponents.appendParagraph(parent, {
             className: "error"
         });
 
-        // Filled in with the project folder as the default, which only the server knows; left alone if the user has already typed something
+        // Filled in with the server's defaults, such as the project folder, which only the server knows; left alone if the user has already typed something
         bertilAPI.getSettings().then(( settings ) => {
             if( workingDirectoryInput.value === "" ) {
                 workingDirectoryInput.value = settings.defaultWorkingDirectory;
+            }
+            if( maxConcurrentTurnsInput.value === "" ) {
+                maxConcurrentTurnsInput.value = String(settings.defaultMaxConcurrentTurns);
             }
         }).catch(( error ) => {
             errorParagraph.innerText = `Could not get the settings: ${error.message}`;
@@ -114,34 +124,40 @@
 
         // Creates the team, posts the user's first message (if any), then adds one member per template member (none for an empty team), and goes to its page.
         // The message goes in before the members, so every member's first turn answers it instead of starting without it.
-        // The label and working directory are required by the server, so empty ones are stopped here first.
-        const createTeam = async ( template, firstMessage = "", workingDirectoryOverride = undefined ) => {
+        // The label, working directory and max concurrent turns are required by the server, so empty ones are stopped here first.
+        const createTeam = async ( template, firstMessage = "", workingDirectoryOverride = undefined, maxConcurrentTurnsOverride = undefined ) => {
             if( creating ) {
                 return;
             }
             creating = true;
             try {
-                await createTeamOnce(template, firstMessage, workingDirectoryOverride);
+                await createTeamOnce(template, firstMessage, workingDirectoryOverride, maxConcurrentTurnsOverride);
             } finally {
                 creating = false;
             }
         };
 
         // Does the work of createTeam, once.
-        const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride ) => {
+        const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride, maxConcurrentTurnsOverride ) => {
             let label = labelInput.value.trim();
             // A team from a template is called after the template unless the user typed a label, so the label field can be left empty for templates
             if( label === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
                 label = template.name;
             }
-            // A template row passes its own working directory; the empty team uses the form's field
+            // A template row passes its own working directory and max concurrent turns; the empty team uses the form's fields
             const workingDirectory = workingDirectoryOverride === undefined ? workingDirectoryInput.value.trim() : workingDirectoryOverride;
+            const maxConcurrentTurns = maxConcurrentTurnsOverride === undefined ? maxConcurrentTurnsInput.value.trim() : maxConcurrentTurnsOverride;
             if( label === "" ) {
                 errorParagraph.innerText = "Give the team a label.";
                 return;
             }
             if( workingDirectory === "" ) {
                 errorParagraph.innerText = "Give the team a working directory.";
+                return;
+            }
+            // A number input gives "" for anything that isn't a number; the server checks the rest, such as 0
+            if( maxConcurrentTurns === "" ) {
+                errorParagraph.innerText = "Give the team a number of max concurrent turns.";
                 return;
             }
             const members = template === undefined ? [] : template.members;
@@ -163,7 +179,7 @@
             const teamPrompt = template === undefined || template.prompt === undefined || template.prompt === null ? "" : template.prompt;
             let team;
             try {
-                team = await bertilAPI.createTeam(label, workingDirectory, teamPrompt);
+                team = await bertilAPI.createTeam(label, workingDirectory, teamPrompt, maxConcurrentTurns);
             } catch( error ) {
                 errorParagraph.innerText = `Could not create the team: ${error.message}`;
                 return;
@@ -177,7 +193,7 @@
                     return;
                 }
             }
-            // One at a time, so the members join, and take turns, in the template's order; the template's prompt is the member's initial prompt
+            // One at a time, so the members join in the template's order; the template's prompt is the member's initial prompt
             // A template member without a prompt sends "", since the server never takes a missing prompt
             // Every template member gets the server's default model and effort, since templates don't set them; fetched only when there are members to add
             let settings = null;
@@ -217,8 +233,8 @@
             onclick: () => createTeam()
         });
 
-        // Enter in either input creates an empty team, as people expect from a short form
-        for( const input of [labelInput, workingDirectoryInput] ) {
+        // Enter in any of the inputs creates an empty team, as people expect from a short form
+        for( const input of [labelInput, workingDirectoryInput, maxConcurrentTurnsInput] ) {
             input.addEventListener("keydown", ( event ) => {
                 if( event.key === "Enter" ) {
                     createTeam();
@@ -229,7 +245,7 @@
         appendTeamTemplates(parent, createTeam, errorParagraph);
     };
 
-    // Adds a table of every team template, its members, its own working directory input and a Create button that creates a team from it with the form's label and that row's working directory.
+    // Adds a table of every team template, its members, its own inputs for the working directory and max concurrent turns, and a Create button that creates a team from it with the form's label and that row's inputs.
     // Fetched once, since templates only change when the server restarts.
     const appendTeamTemplates = async ( parent, createTeam, errorParagraph ) => {
 
@@ -249,7 +265,7 @@
 
         if( response.teamTemplates.length === 0 ) {
             bertilComponents.appendParagraph(container, {
-                label: "No team templates. Add them as JSON files in templates/teams/."
+                label: "No team templates. Add them as YAML files in templates/teams/."
             });
             return;
         }
@@ -267,13 +283,13 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Template", "Members", "Working directory", "Your first message", ""] ) {
+        for( const label of ["Template", "Members", "Working directory", "Max concurrent turns", "Your first message", ""] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
         }
 
-        // One row per template: its name, its member names, in the order they take turns, the user's first message and its Create button
+        // One row per template: its name, its member names, in the order they join, the user's first message and its Create button
         for( const template of response.teamTemplates ) {
             const row = bertilComponents.appendTableRow(table);
             // A template without a name in its JSON still gets a row, so it can be told apart by its members
@@ -288,6 +304,11 @@
             const templateWorkingDirectoryInput = bertilComponents.appendInputText(workingDirectoryCell);
             templateWorkingDirectoryInput.placeholder = "Working directory";
             templateWorkingDirectoryInput.value = template.workingDirectory === undefined || template.workingDirectory === null || template.workingDirectory.trim() === "" ? defaultWorkingDirectory : template.workingDirectory;
+            // How many of the team's members may work at the same time, prefilled from the template, which always has it
+            const maxConcurrentTurnsCell = bertilComponents.appendTableCell(row);
+            const templateMaxConcurrentTurnsInput = bertilComponents.appendInputNumber(maxConcurrentTurnsCell);
+            templateMaxConcurrentTurnsInput.min = "1";
+            templateMaxConcurrentTurnsInput.value = String(template.maxConcurrentTurns);
             const messageCell = bertilComponents.appendTableCell(row);
             // A text area, so the message can have several lines
             const messageInput = bertilComponents.appendTextArea(messageCell);
@@ -300,7 +321,7 @@
                     errorParagraph.innerText = "Write your first message to the team.";
                     return;
                 }
-                createTeam(template, firstMessage, templateWorkingDirectoryInput.value.trim());
+                createTeam(template, firstMessage, templateWorkingDirectoryInput.value.trim(), templateMaxConcurrentTurnsInput.value.trim());
             };
 
             const buttonCell = bertilComponents.appendTableCell(row);

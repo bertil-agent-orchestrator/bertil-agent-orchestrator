@@ -39,7 +39,7 @@ public class TeamPool {
         return List.copyOf(this.teams);
     }
 
-    // Loops over every team and its cron jobs, and gives each job whose pattern matches the time to its team as a CRON_JOB event, which wakes the members.
+    // Loops over every team and its cron jobs, and gives each job whose pattern matches the time to its team as a CRON_JOB event, which gives the members a turn.
     // Meant to be called once a minute; ended teams and disabled jobs are skipped.
     public void triggerCronJobs(LocalDateTime time) {
         for (Team team : this.teams) {

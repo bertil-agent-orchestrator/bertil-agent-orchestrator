@@ -17,7 +17,7 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "source", "text" }, such as { "source": "User", "text": "Steve, what's left?" }, and answers the team's summary.
-    // A quiet discussion wakes up for it. A team that has ended gives a 400, since the event would never reach anyone.
+    // The members find it on their next tick. A team that has ended gives a 400, since the event would never reach anyone.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 

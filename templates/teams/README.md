@@ -9,11 +9,13 @@ A template has:
 - `name` (required): shown on the start page, and the label of a team made from it when you don't give one.
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
 - `workingDirectory` (optional): the folder every member works in, such as `'C:\code\my-repo'`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template.
-- `members` (optional): the members, in the order they take turns, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
+- `maxConcurrentTurns` (required): how many members may take a turn at the same time, a whole number of at least 1, such as `"3"`. You can change it on the start page before creating the team. When that many turns are running, a member with something to answer is WAITING; a free place goes to the one whose last turn ended longest ago.
+- `members` (optional): the members, in the order they join, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
 - `cronJobs` (optional): prompts the team gets on a schedule, each with a short `name` (such as `"Report weather"`), a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`, all required. See `example_scheduled_weather.yaml`.
 
 ```yaml
 name: "Trip planning"
+maxConcurrentTurns: "3"
 prompt: "We are a team planning a trip for the user."
 
 members:
