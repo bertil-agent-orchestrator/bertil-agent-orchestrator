@@ -1,7 +1,7 @@
 package bertil.agentinstance;
 
 // One conversation with one AI agent, whichever agent it is: every prompt continues the same conversation.
-// Bertil Desktop only uses agents through this interface, so supporting another agent means writing another implementation, such as claude.ClaudeAgentInstance.
+// Bertil Agent Orchestrator only uses agents through this interface, so supporting another agent means writing another implementation, such as claude.ClaudeAgentInstance.
 // Every method but prompt() must return at once, also while a prompt runs in another thread.
 public interface AgentInstance {
 

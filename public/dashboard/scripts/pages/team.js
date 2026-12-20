@@ -127,7 +127,7 @@
     // Shows the team's label, status, members, turns and cost, and its events; returns how many events there are.
     const showTeam = ( team, parts ) => {
 
-        document.title = `${team.label} - Bertil Desktop (localhost)`;
+        document.title = `${team.label} - Bertil Agent Orchestrator (localhost)`;
         parts.title.innerText = team.label;
 
         // One line with what the team says it is working on, one with what it is doing right now and what it has cost, one with where it works, and one with how many members may work at the same time

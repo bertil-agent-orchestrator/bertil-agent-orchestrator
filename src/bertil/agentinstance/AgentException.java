@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 // Thrown when an agent could not be run at all, such as when its program is missing or the instance has been killed.
-// Its own exception, so this package depends on neither Bertil Desktop nor any agent's wrapper; its metadata (such as the output of a failed run) is for the caller to log.
+// Its own exception, so this package depends on neither Bertil Agent Orchestrator nor any agent's wrapper; its metadata (such as the output of a failed run) is for the caller to log.
 public class AgentException extends Exception {
 
     private final Map<String, String> metadata;

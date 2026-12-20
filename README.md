@@ -1,6 +1,6 @@
-# Bertil Desktop
+# Bertil Agent Orchestrator
 
-Bertil Desktop runs **teams of Claude Code agents** on your own machine and lets you follow and join their discussion in the browser.
+Bertil Agent Orchestrator runs **teams of Claude Code agents** on your own machine and lets you follow and join their discussion in the browser.
 
 Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
@@ -34,10 +34,10 @@ On other systems, compile and run by hand from the project folder (the classpath
 ```sh
 CP=$(ls libs/*/*.jar | tr '\n' ':')
 javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
-java -cp "out:$CP" bertil.desktop.Main
+java -cp "out:$CP" bertil.orchestrator.Main
 ```
 
-When the server is up, it logs "Bertil Desktop is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Desktop icon (a white octopus) in the system tray. Right-click the icon and choose **Exit Bertil Desktop** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Agent Orchestrator icon (a white octopus) in the system tray. Right-click the icon and choose **Exit Bertil Agent Orchestrator** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
 
 Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `templates/` from there.
 
@@ -146,4 +146,4 @@ See [templates/teams/README.md](templates/teams/README.md) for the format. Three
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Bertil Desktop is licensed under the [Apache License 2.0](LICENSE). The libraries in `libs/` are under the same license; see [NOTICE](NOTICE).
+Bertil Agent Orchestrator is licensed under the [Apache License 2.0](LICENSE). The libraries in `libs/` are under the same license; see [NOTICE](NOTICE).

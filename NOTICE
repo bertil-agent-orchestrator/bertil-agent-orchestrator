@@ -1,7 +1,7 @@
-Bertil Desktop
+Bertil Agent Orchestrator
 Copyright 2026 Christoffer Pettersson
 
-Bertil Desktop runs teams of Claude Code agents on your own machine and lets
+Bertil Agent Orchestrator runs teams of Claude Code agents on your own machine and lets
 you follow and join their discussion in the browser.
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).

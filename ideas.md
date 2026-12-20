@@ -1,6 +1,6 @@
 # Ideas
 
-Parked ideas for Bertil Desktop, to pick up later.
+Parked ideas for Bertil Agent Orchestrator, to pick up later.
 
 ## Features
 
@@ -72,7 +72,7 @@ The last row is where the savings are: "Thanks, sounds good!" no longer starts a
 
 ## Let Bertils call Java through our own MCP server
 
-**Goal:** a Bertil (a `claude` process started by the wrapper) can ask Bertil Desktop to do things that run in Java, such as playing text-to-speech, in the middle of its run, and get the result back.
+**Goal:** a Bertil (a `claude` process started by the wrapper) can ask Bertil Agent Orchestrator to do things that run in Java, such as playing text-to-speech, in the middle of its run, and get the result back.
 
 **Approach:** the Java web server also acts as an MCP server, at one extra URL such as `http://localhost:8085/mcp`. Claude Code is the MCP client, so it is already built in.
 

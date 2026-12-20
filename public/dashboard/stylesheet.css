@@ -132,14 +132,14 @@ td.initial-prompt br {
     display: none;
 }
 
-/* A yes or no with a button that changes it, such as whether a member is on call: the answer and its button on one line, with the answer as wide as "Yes" so the buttons line up */
+/* A yes or no with a button that changes it, such as whether a member is on call: the answer and its button on one line, with room for a circle and "Yes" so the buttons line up */
 td.yes-no {
     white-space: nowrap;
 }
 
 td.yes-no span {
     display: inline-block;
-    width: 40px;
+    width: 60px;
 }
 
 /* A member's or team's current task wraps at a readable width and keeps its line breaks, so the whole task can be read */

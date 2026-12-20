@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Bertil Desktop! Bug reports, ideas and pull requests are all welcome.
+Thanks for your interest in Bertil Agent Orchestrator! Bug reports, ideas and pull requests are all welcome.
 
 ## Reporting a bug or an idea
 
@@ -33,7 +33,7 @@ There are no automated tests yet. A few things to keep in mind when you try a ch
 - A one-line `//` comment above every function and every important block, saying why or how (`/* */` in CSS).
 - JavaScript: every file is a self-invoking arrow function, components follow `appendX(parent, options)`, and the spacing in parentheses follows the examples in CLAUDE.md.
 - Java: no framework; services are created by hand in `Main` and passed in through constructors.
-- `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper). A change there must also go to that repository, and the wrapper must never depend on `bertil.desktop`.
+- `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper). A change there must also go to that repository, and the wrapper must never depend on `bertil.orchestrator`.
 
 ## License
 

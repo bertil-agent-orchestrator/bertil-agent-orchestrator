@@ -344,7 +344,7 @@
 
     // Builds the page, then refreshes the list of teams every few seconds, so new teams, statuses and costs show without reloading
     bertilComponents.appendHeader1(document.body, {
-        label: "Bertil Desktop"
+        label: "Bertil Agent Orchestrator"
     });
 
     bertilComponents.appendHeader2(document.body, {

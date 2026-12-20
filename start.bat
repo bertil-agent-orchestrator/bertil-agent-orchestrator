@@ -20,7 +20,7 @@ set CP=%CP%;libs/undertow/*
 
 :: -encoding utf8 is required: the sources are UTF-8, and javac on Windows otherwise reads files as windows-1252
 :: -sourcepath compiles Main and every class it uses
-javac -encoding utf8 -d out -cp "%CP%" -sourcepath src src/bertil/desktop/Main.java
+javac -encoding utf8 -d out -cp "%CP%" -sourcepath src src/bertil/orchestrator/Main.java
 
 :: Do not start an old build when the compile failed
 if errorlevel 1 (
@@ -36,6 +36,6 @@ if errorlevel 1 (
 
 echo [STARTING WEB SERVER]
 
-java -cp "out;%CP%" bertil.desktop.Main
+java -cp "out;%CP%" bertil.orchestrator.Main
 
 echo [WEB SERVER CRASHED OR EXITED]
