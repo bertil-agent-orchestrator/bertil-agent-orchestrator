@@ -4,8 +4,9 @@
     box-sizing: border-box;
 }
 
+/* The background image fills the window and stays still while the page scrolls; the color shows until it has loaded. On html only, since a background on body would cover it */
 html {
-    background: #111111;
+    background: #111111 url("/dashboard/images/background.png") center / cover no-repeat fixed;
     -webkit-text-size-adjust: 100%;
 }
 
@@ -17,7 +18,6 @@ body {
     font-size: 16px;
     line-height: 1.5;
     color: #ffffff;
-    background: #111111;
 }
 
 /* Buttons, inputs and text areas share the same look: black with a dark gray border that turns white on interaction */
@@ -214,10 +214,11 @@ td.member-activity {
     color: #ff6b6b;
 }
 
-/* The setting, joins and on call updates are notes about the discussion, not something said, so they are gray and italic */
+/* The setting, joins, on call updates and cron job updates are notes about the discussion, not something said, so they are gray and italic */
 .event-initial_team_prompt,
 .event-member_joined,
-.event-member_on_call_updated {
+.event-member_on_call_updated,
+.event-cron_job_enabled_updated {
     color: #aaaaaa;
     font-style: italic;
 }
