@@ -1,6 +1,7 @@
 package bertil.orchestrator.systemtray;
 
 import bertil.orchestrator.Version;
+import bertil.orchestrator.atomic.AtomicString;
 import bertil.orchestrator.configuration.Configuration;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
@@ -18,6 +19,44 @@ import java.io.IOException;
 
 // The server's icon in the system tray: a double click opens the dashboard, the right-click menu stops the server, and toasts are shown through it.
 public class SystemTrayService {
+
+    // The title of a toast, such as "Team X needs you"; validate() checks its length, so a long one is refused rather than shown cut off.
+    public static class ToastTitle extends AtomicString {
+
+        // The most characters a toast's title may have: 64, Windows' upper limit for a balloon title (its 64-character array).
+        private static final int MAX_LENGTH = 64;
+
+        // Takes the title of the toast, as the request sent it.
+        public ToastTitle(String value) {
+            super(value);
+        }
+
+        // The most characters the title may have.
+        @Override
+        public int getMaxLength() {
+            return MAX_LENGTH;
+        }
+
+    }
+
+    // The text of a toast, such as a question for the user; validate() checks its length, so one long text can't fill the notification or the memory.
+    public static class ToastText extends AtomicString {
+
+        // The most characters a toast's text may have: 256, Windows' upper limit for a balloon text (its 256-character array).
+        private static final int MAX_LENGTH = 256;
+
+        // Takes the text of the toast, as the request sent it.
+        public ToastText(String value) {
+            super(value);
+        }
+
+        // The most characters the text may have.
+        @Override
+        public int getMaxLength() {
+            return MAX_LENGTH;
+        }
+
+    }
 
     // The PNG shown as the icon, relative to the working directory like config/; not in public/, since the web pages have their own icon.
     private static final String ICON_PATH = "assets/images/system_tray_icon.png";
@@ -81,13 +120,16 @@ public class SystemTrayService {
         this.logService.info(SystemTrayService.class, "Added the icon to the system tray.");
     }
 
-    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BertilBadRequestException (a 400) when there is no icon to show it through.
-    public void showToast(String title, String text, ToastType type) throws BertilBadRequestException {
+    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BertilBadRequestException (a 400) when the title or text is too long, or there is no icon to show it through.
+    public void showToast(ToastTitle title, ToastText text, ToastType type) throws BertilBadRequestException {
+        // Both are checked before anything is shown, so a title or text that is too long gives a 400 and no toast
+        title.validate();
+        text.validate();
         TrayIcon icon = this.trayIcon;
         if (icon == null) {
             throw new BertilBadRequestException("The toast can't be shown, since the server has no icon in the system tray.");
         }
-        icon.displayMessage(title, text, type.getValue());
+        icon.displayMessage(title.toString(), text.toString(), type.getValue());
     }
 
     // The right-click menu, with one option: Exit Bertil Agent Orchestrator, which stops the server through the shutdown hook in Main, so every team is ended too.

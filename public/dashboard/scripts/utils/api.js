@@ -1,6 +1,41 @@
 // Calls the server's endpoints. Available everywhere as bertilAPI.
 window.bertilAPI = (() => {
 
+    // The key the token is saved under in the browser's localStorage, so every page of the dashboard on this server shares it
+    const TOKEN_STORAGE_KEY = "bertil.authenticationToken";
+
+    // Reads the saved token; "" when none is saved, or when the browser refuses localStorage (such as in some private modes)
+    const readStoredToken = () => {
+        try {
+            return localStorage.getItem(TOKEN_STORAGE_KEY) ?? "";
+        } catch( error ) {
+            return "";
+        }
+    };
+
+    // The token the server asks for, sent as "Authorization: Bearer <token>"; "" when none is saved.
+    let token = readStoredToken();
+
+    // Returns the token the requests send, so a page can show what is saved
+    const getToken = () => {
+        return token;
+    };
+
+    // Sets the token sent with every request from now on and saves it in localStorage, so it survives a reload; "" removes it.
+    // A browser that refuses localStorage keeps it for this page only.
+    const setToken = ( newToken ) => {
+        token = newToken;
+        try {
+            if( newToken === "" ) {
+                localStorage.removeItem(TOKEN_STORAGE_KEY);
+            } else {
+                localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+            }
+        } catch( error ) {
+            // Nothing to do: the token still works until the page is reloaded
+        }
+    };
+
     // Sends a request to the endpoint (such as "get-all-teams") on this server and resolves to the parsed JSON body; private.
     // options.body is the endpoint's data, sent as JSON; every call is a POST with a JSON body ({} when there is no data), the only kind of request the server's endpoints accept.
     // Every value in options.body must be a string (such as "true" or "42"); the server refuses booleans, numbers and nested objects.
@@ -13,14 +48,25 @@ window.bertilAPI = (() => {
             rid: crypto.randomUUID()
         });
 
+        // The token goes in the standard Authorization header, once the user has typed it in
+        const headers = {
+            "Content-Type": "application/json"
+        };
+        if( token !== "" ) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
         // fetch itself throws when there is no response at all, such as the server being down
         const response = await fetch(`/?${query.toString()}`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: headers,
             body: JSON.stringify(options.body === undefined ? {} : options.body)
         });
+
+        // A 401 means the token is missing or wrong; the hint is one line the pages show in their error line, since the token is set in Settings on the start page
+        if( response.status === 401 ) {
+            throw new Error("The token is missing or wrong. Set it in Settings on the start page.");
+        }
 
         // The server answers errors (400, 404, 500) with a plain text message, so it is read as text and put in the error
         if( !response.ok ) {
@@ -139,6 +185,8 @@ window.bertilAPI = (() => {
 
     // Only these functions are exposed on window.bertilAPI; request stays private to the self-invoking function
     return {
+        setToken,
+        getToken,
         getAllTeams,
         getTeam,
         getSettings,

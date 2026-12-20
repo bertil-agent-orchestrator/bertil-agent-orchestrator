@@ -5,6 +5,7 @@ import bertil.claudewrapper.log.LogServiceInterface;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.utils.DateUtil;
 import bertil.orchestrator.utils.FileUtil;
+import bertil.orchestrator.utils.StringUtil;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import java.nio.file.Path;
@@ -73,8 +74,9 @@ public class LogService implements LogServiceInterface {
     }
 
     // Writes one line with the local time, so it matches the user's clock, and its level to stdout and the session's log file; synchronized so lines from different teams don't interleave in the file.
+    // The line is escaped, so a message with a line break in it (such as request data) can't start a fake log line.
     private synchronized void write(String level, String author, String message) {
-        String line = "[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.nowLocal()) + "] [" + level + "] [" + author + "] " + message;
+        String line = StringUtil.escapeControlCharacters("[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.nowLocal()) + "] [" + level + "] [" + author + "] " + message);
         System.out.println(line);
         try {
             FileUtil.appendFile(this.logFilePath, line + "\n");
@@ -87,9 +89,10 @@ public class LogService implements LogServiceInterface {
     // Starts a team's chat log with a header that says which team it is, since the folder is only named after the ID; called once, when the team is created, before its first event.
     // createdAt is in UTC, like every date in the server, but written in local time, like the times of the events.
     public void appendTeamChatHeader(String teamID, String label, String workingDirectory, LocalDateTime createdAt) {
-        this.appendToTeamChat(teamID, "Team: " + label + "\n"
+        // The label and folder come from the request, so their line breaks are escaped; the header's own line breaks are kept, which is why the escaping isn't in appendToTeamChat itself
+        this.appendToTeamChat(teamID, "Team: " + StringUtil.escapeControlCharacters(label) + "\n"
                 + "Team ID: " + teamID + "\n"
-                + "Working directory: " + workingDirectory + "\n"
+                + "Working directory: " + StringUtil.escapeControlCharacters(workingDirectory) + "\n"
                 + "Created: " + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(createdAt)) + "\n"
                 + "\n");
     }
@@ -97,7 +100,8 @@ public class LogService implements LogServiceInterface {
     // Appends one event of a team's chat to logs/teams/<teamID>/chat_events.txt (the folder is created if needed), so the whole discussion can be read afterwards, also when the team is gone.
     // time is when it happened, in UTC, but written in local time, so it matches the user's clock; type is the kind of event, such as "MEMBER_MESSAGE"; author is who it is from, such as "Max (Lead developer)", or "" for none.
     public void appendTeamChat(String teamID, LocalDateTime time, String type, String author, String text) {
-        this.appendToTeamChat(teamID, "[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(time)) + "] [" + type + "] " + (author.isEmpty() ? "" : "[" + author + "] ") + text + "\n");
+        // One chat event is one line, so line breaks in its text (such as a member's multi-line message) are escaped
+        this.appendToTeamChat(teamID, StringUtil.escapeControlCharacters("[" + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(time)) + "] [" + type + "] " + (author.isEmpty() ? "" : "[" + author + "] ") + text) + "\n");
     }
 
     // Appends the text as it is to the team's chat log. Synchronized, so texts don't interleave in the file. A failure is only logged, so a full disk can't stop the discussion.

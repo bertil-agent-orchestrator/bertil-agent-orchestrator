@@ -14,6 +14,7 @@ public class ExchangeOutput {
     private static final int STATUS_OK = 200;
     private static final int STATUS_FOUND = 302;
     private static final int STATUS_BAD_REQUEST = 400;
+    private static final int STATUS_UNAUTHORIZED = 401;
     private static final int STATUS_NOT_FOUND = 404;
     private static final int STATUS_INTERNAL_ERROR = 500;
 
@@ -63,6 +64,12 @@ public class ExchangeOutput {
         this.sendString(STATUS_BAD_REQUEST, ContentType.TXT, message);
     }
 
+    // Sends a 401 with the message as plain text and a WWW-Authenticate challenge, for a request without the right token; the message must never contain the token.
+    public void send401Unauthorized(String message) {
+        this.exchange.getResponseHeaders().put(Headers.WWW_AUTHENTICATE, "Bearer");
+        this.sendString(STATUS_UNAUTHORIZED, ContentType.TXT, message);
+    }
+
     // Sends a 404 with the message as plain text, for paths with no endpoint and no static file.
     public void send404NotFound(String message) {
         this.sendString(STATUS_NOT_FOUND, ContentType.TXT, message);
@@ -93,10 +100,20 @@ public class ExchangeOutput {
         }
     }
 
-    // Sets status, content type and, for cross-origin requests, the CORS headers.
+    // Sets status, content type, the security headers on every response, and, for cross-origin requests, the CORS headers.
     private void appendHeaders(int status, ContentType contentType) {
         this.exchange.setStatusCode(status);
         this.exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, contentType.getHeaderValue());
+
+        // No other site may frame the server's pages, which stops clickjacking
+        this.exchange.getResponseHeaders().put(new HttpString("X-Frame-Options"), "DENY");
+        this.exchange.getResponseHeaders().put(new HttpString("Content-Security-Policy"), "frame-ancestors 'none'");
+        // The browser must use the Content-Type as sent, and not guess another type from the content
+        this.exchange.getResponseHeaders().put(new HttpString("X-Content-Type-Options"), "nosniff");
+        // Nothing is cached, so a response such as the team's state is never shown from an old copy
+        this.exchange.getResponseHeaders().put(new HttpString("Cache-Control"), "no-store");
+        // The CORS headers depend on the request's origin, so a shared cache must keep the responses for each origin apart
+        this.exchange.getResponseHeaders().put(new HttpString("Vary"), "Origin");
 
         if (this.requestOrigin == null) {
             return;
@@ -105,10 +122,10 @@ public class ExchangeOutput {
         // Only the one configured origin is allowed, and it has to match exactly; there is no "*"
         if (this.configuration.getWebserverCORSAllowedOrigin().equals(this.requestOrigin)) {
             this.exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Origin"), this.requestOrigin);
-            this.exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Headers"), "Content-Type");
+            // Authorization is not a simple header, so a cross-origin browser call sends it in a preflight that must allow it
+            this.exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Headers"), "Content-Type, Authorization");
             this.exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Methods"), "GET, HEAD, POST, OPTIONS");
             this.exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Credentials"), "true");
-            this.exchange.getResponseHeaders().put(new HttpString("Vary"), "Origin");
         } else {
             this.exchange.getResponseHeaders().put(new HttpString("X-Failed-Cors-RequestOrigin"), this.requestOrigin);
         }

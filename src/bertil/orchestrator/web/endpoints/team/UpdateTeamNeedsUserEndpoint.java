@@ -38,7 +38,7 @@ public class UpdateTeamNeedsUserEndpoint extends AbstractTeamEndpoint {
         if (team.setNeedsUser(needsUser)) {
             // Without a system tray the question still shows on the web pages, so the call doesn't fail because of the toast
             try {
-                this.systemTrayService.showToast(team.getLabel() + " needs you", needsUser, ToastType.WARNING);
+                this.systemTrayService.showToast(new SystemTrayService.ToastTitle(team.getLabel() + " needs you"), new SystemTrayService.ToastText(needsUser), ToastType.WARNING);
             } catch (BertilBadRequestException exception) {
                 this.logService.warning(UpdateTeamNeedsUserEndpoint.class, exception.getMessage());
             }

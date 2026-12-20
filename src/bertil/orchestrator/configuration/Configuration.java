@@ -12,6 +12,9 @@ public class Configuration {
     // The folder static files are served from, relative to the working directory
     private final String webserverPublicFolder;
 
+    // The token every endpoint call must send as "Authorization: Bearer <token>"; never sent back to a client
+    private final String webserverAuthenticationToken;
+
     // The model every agent runs with, such as "opus"
     private final String agentModelName;
 
@@ -44,6 +47,7 @@ public class Configuration {
             int webserverPort,
             String webserverCORSAllowedOrigin,
             String webserverPublicFolder,
+            String webserverAuthenticationToken,
             String agentModelName,
             String agentModelEffort,
             int agentMaxTurns,
@@ -57,6 +61,7 @@ public class Configuration {
         this.webserverPort = webserverPort;
         this.webserverCORSAllowedOrigin = webserverCORSAllowedOrigin;
         this.webserverPublicFolder = webserverPublicFolder;
+        this.webserverAuthenticationToken = webserverAuthenticationToken;
         this.agentModelName = agentModelName;
         this.agentModelEffort = agentModelEffort;
         this.agentMaxTurns = agentMaxTurns;
@@ -81,6 +86,11 @@ public class Configuration {
     // The folder static files are served from, relative to the working directory.
     public String getWebserverPublicFolder() {
         return this.webserverPublicFolder;
+    }
+
+    // The token every endpoint call must send as "Authorization: Bearer <token>".
+    public String getWebserverAuthenticationToken() {
+        return this.webserverAuthenticationToken;
     }
 
     // The model every agent runs with, such as "opus".

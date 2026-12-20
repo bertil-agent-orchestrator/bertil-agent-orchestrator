@@ -40,6 +40,7 @@ public class ConfigurationService {
                 readPort("webserver.port"),
                 readOrigin("webserver.cors.allowed.origin"),
                 readString("webserver.public.folder"),
+                readString("webserver.authentication.token", true),
                 readString("agent.model.name"),
                 readString("agent.model.effort"),
                 readPositiveInteger("agent.max.turns"),
@@ -58,8 +59,25 @@ public class ConfigurationService {
         return configuration;
     }
 
-    // The value in config/<name>.yaml, trimmed, so a space typed by mistake is not part of it.
+    // The value of a setting that is not sensitive: the default, so only a secret read passes true to readString(name, secret).
     private String readString(String name) throws BertilException {
+        return readString(name, false);
+    }
+
+    // The trimmed value in config/<name>.yaml; a secret, such as the token, is logged as [REDACTED] and may be empty, since empty means it is not used, while any other value is logged so the log shows what the server runs with.
+    private String readString(String name, boolean secret) throws BertilException {
+        String value = readValue(name, secret);
+        // A secret is never logged, only that it was read; any other value is logged in full
+        if (secret) {
+            this.logService.info(ConfigurationService.class, "Read \"[REDACTED]\" from \"" + Path.of(CONFIG_FOLDER, name + ".yaml") + "\".");
+        } else {
+            this.logService.info(ConfigurationService.class, "Read \"" + value + "\" from \"" + Path.of(CONFIG_FOLDER, name + ".yaml") + "\".");
+        }
+        return value;
+    }
+
+    // The trimmed value in config/<name>.yaml, read without logging it; throws when the file is missing, unreadable or invalid, and when the value is missing or, unless allowBlank, empty.
+    private String readValue(String name, boolean allowBlank) throws BertilException {
 
         Path file = Path.of(CONFIG_FOLDER, name + ".yaml");
 
@@ -82,15 +100,12 @@ public class ConfigurationService {
             throw new BertilException("The configuration file \"" + file + "\" is not valid; it must hold one line such as value: \"...\". " + exception.getMessage());
         }
 
-        // Null for a file with nothing but comments, and for "value:" with nothing after it; an empty value is never a valid setting
-        if (content == null || content.value == null || content.value.isBlank()) {
+        // Null for a file with nothing but comments, and for "value:" with nothing after it; an empty value is refused unless the setting allows it
+        if (content == null || content.value == null || (!allowBlank && content.value.isBlank())) {
             throw new BertilException("The configuration file \"" + file + "\" has no value.");
         }
 
-        String value = content.value.trim();
-        // The value itself is logged, so the log shows what the server runs with; a setting that holds a secret must not be read with this method
-        this.logService.info(ConfigurationService.class, "Read \"" + value + "\" from \"" + file + "\".");
-        return value;
+        return content.value.trim();
     }
 
     // The value in config/<name>.yaml as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.

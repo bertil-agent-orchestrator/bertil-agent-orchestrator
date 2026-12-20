@@ -13,7 +13,14 @@
         ],
         "deny": [
             "Bash(git push)",
-            "Bash(git push *)"
+            "Bash(git push *)",
+            "Read(~/.claude/**)",
+            "Read(~/.ssh/**)",
+            "Read(**/.env*)",
+            "Edit(/claude-settings.json)",
+            "Write(/claude-settings.json)",
+            "Edit(/.claude/**)",
+            "Write(/.claude/**)"
         ]
     }
 }

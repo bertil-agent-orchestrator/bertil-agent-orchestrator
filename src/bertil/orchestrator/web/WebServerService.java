@@ -3,6 +3,7 @@ package bertil.orchestrator.web;
 import bertil.orchestrator.configuration.Configuration;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
+import bertil.orchestrator.exceptions.BertilUnauthorizedException;
 import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.utils.FileUtil;
 import bertil.orchestrator.utils.StringUtil;
@@ -14,6 +15,7 @@ import io.undertow.server.HttpServerExchange;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.Locale;
 
 public class WebServerService implements HttpHandler {
@@ -126,6 +128,10 @@ public class WebServerService implements HttpHandler {
         } catch (BertilBadRequestException exception) {
             // The caller's mistake, so it gets the real message and nothing is logged
             exchangeOutput.sendBadRequest(exception.getMessage());
+        } catch (BertilUnauthorizedException exception) {
+            // A caller without the token gets the message and a 401; only the source address is logged, never the header
+            this.logService.warning(WebServerService.class, "Refused a request without the right token from \"" + httpServerExchange.getSourceAddress().getAddress().getHostAddress() + "\" for \"" + httpServerExchange.getRelativePath() + "\".");
+            exchangeOutput.send401Unauthorized(exception.getMessage());
         } catch (ExchangeOutput.IOExceptionWhileSendingToClient exception) {
             // The client went away before the response was written (closed tab, aborted request, etc.).
             // That is not a server error, so do not report it, and do not try to send anything back on a dead connection.
@@ -181,6 +187,9 @@ public class WebServerService implements HttpHandler {
             throw new BertilBadRequestException("Requests from \"" + origin + "\" are not allowed.");
         }
 
+        // Checked before the body is read, so a caller without the token can't make the server take in a large body
+        this.checkToken(httpServerExchange);
+
         String postString = new String(httpServerExchange.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 
         // The data comes as query parameters and/or a JSON body; form posts (multipart or URL-encoded) are refused, so a body is always JSON
@@ -218,6 +227,34 @@ public class WebServerService implements HttpHandler {
         }
 
         return true;
+    }
+
+    // Requires "Authorization: Bearer <token>" with the configured token, compared in constant time; a missing or wrong token gives a BertilUnauthorizedException (a 401) that never shows the token.
+    // An empty configured token turns the check off, which is the default, so the server needs no token unless the user sets one.
+    private void checkToken(HttpServerExchange httpServerExchange) throws BertilUnauthorizedException {
+        String expectedToken = this.configuration.getWebserverAuthenticationToken();
+        if (expectedToken.isEmpty()) {
+            return;
+        }
+        String authorization = httpServerExchange.getRequestHeaders().getFirst("Authorization");
+
+        // The scheme is case-insensitive, as RFC 7235 says; anything that is not "Bearer " followed by the token is refused
+        String scheme = "Bearer ";
+        boolean hasScheme = authorization != null && authorization.regionMatches(true, 0, scheme, 0, scheme.length());
+        String givenToken = hasScheme ? authorization.substring(scheme.length()) : "";
+
+        // MessageDigest.isEqual compares every byte, so the time taken doesn't show how much of the token was right
+        boolean tokenMatches = MessageDigest.isEqual(
+                givenToken.getBytes(StandardCharsets.UTF_8),
+                expectedToken.getBytes(StandardCharsets.UTF_8)
+        );
+
+        if (!hasScheme) {
+            throw new BertilUnauthorizedException("The request needs the header \"Authorization: Bearer <token>\".");
+        }
+        if (!tokenMatches) {
+            throw new BertilUnauthorizedException("The token in the \"Authorization\" header is wrong.");
+        }
     }
 
     // Whether the Host header names this server on this machine, "localhost:<port>" or "127.0.0.1:<port>" (ignoring case), the only names it can be reached by, since it listens on 127.0.0.1 only.

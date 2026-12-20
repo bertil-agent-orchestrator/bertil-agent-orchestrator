@@ -24,10 +24,11 @@ public class CreateToastEndpoint extends AbstractEndpoint {
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
-        String title = requestData.getPostData("title", "The title is missing.");
-        String text = requestData.getPostData("text", "The text is missing.");
+        SystemTrayService.ToastTitle title = new SystemTrayService.ToastTitle(requestData.getPostData("title", "The title is missing."));
+        SystemTrayService.ToastText text = new SystemTrayService.ToastText(requestData.getPostData("text", "The text is missing."));
         ToastType type = ToastType.fromName(StringUtil.coalesce(requestData.getOptionalPostData("type"), ToastType.NONE.name()));
 
+        // The title and text check their own lengths, inside showToast
         this.systemTrayService.showToast(title, text, type);
 
         output.send200String("ok");

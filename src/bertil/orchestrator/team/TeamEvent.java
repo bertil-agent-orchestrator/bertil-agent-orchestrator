@@ -1,5 +1,6 @@
 package bertil.orchestrator.team;
 
+import bertil.orchestrator.atomic.AtomicString;
 import bertil.orchestrator.utils.DateUtil;
 import bertil.orchestrator.utils.UUIDUtil;
 
@@ -43,14 +44,15 @@ public class TeamEvent {
     // Who or what an external event came from, such as "Game feed" or the user's name, or "Cron job" for a cron job; null for the other types
     private final String source;
 
-    private final String text;
+    // What was said, as an EventText so its type holds the rules of the text
+    private final EventText text;
 
     // Whether the members should act on it: an unseen event that should be acted on gives a member a turn.
     // One that shouldn't (such as a join or a failed run) is still in the history and sent with the next prompt, but gives nobody a turn
     private final boolean shouldBeActedOn;
 
     // Creates an event that happened now; source is only for external events and cron jobs, null otherwise.
-    public TeamEvent(Type type, TeamMember author, String source, String text, boolean shouldBeActedOn) {
+    public TeamEvent(Type type, TeamMember author, String source, EventText text, boolean shouldBeActedOn) {
         this.id = UUIDUtil.generate();
         this.type = type;
         this.time = DateUtil.nowUTC();
@@ -88,8 +90,28 @@ public class TeamEvent {
         return this.author;
     }
 
-    public String getText() {
+    // What was said, as an EventText; call toString() where a plain String is needed, such as the prompts, the web API and the logs.
+    public EventText getText() {
         return this.text;
+    }
+
+    // The text of an event, such as a message from the user, which every member reads on its next turn; validate() checks its length.
+    public static class EventText extends AtomicString {
+
+        // The most characters an event's text may have, so one message can't fill the memory or every member's prompt.
+        private static final int MAX_LENGTH = 10000;
+
+        // Takes the text of the event, as the request sent it.
+        public EventText(String value) {
+            super(value);
+        }
+
+        // The most characters the text may have.
+        @Override
+        public int getMaxLength() {
+            return MAX_LENGTH;
+        }
+
     }
 
 }

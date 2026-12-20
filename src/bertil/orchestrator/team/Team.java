@@ -151,7 +151,7 @@ public class Team {
         // The setting is the first event, so it reaches every member on its first turn
         if (!StringUtil.isEmpty(initialTeamPrompt)) {
             // The source gives the event an author in the web API ("Setting"), the same label the members see it under
-            this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", initialTeamPrompt, true));
+            this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", new TeamEvent.EventText(initialTeamPrompt), true));
         }
 
         this.logService.info(Team.class, this.labeled("Team \"" + this.id + "\" started."));
@@ -214,14 +214,14 @@ public class Team {
 
         // Checked here, under the lock, so two members added at once can't both get the same name; names match ignoring case and spaces around them
         for (TeamMember existing : this.members) {
-            if (existing.getName().trim().equalsIgnoreCase(member.getName().trim())) {
+            if (existing.getName().toString().trim().equalsIgnoreCase(member.getName().toString().trim())) {
                 throw new BertilDuplicateTeamMemberNameException("Team \"" + this.label + "\" already has a member called \"" + existing.getName() + "\", so \"" + member.getName() + "\" can't be added; names must be different, ignoring case.");
             }
         }
 
         // An event, so the others and the UI see who joined; the new member leaves it out of its own prompts, like its own messages.
         // Not to be acted on: otherwise everyone would take a turn just to say hello
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, member.getNameWithTitle() + " joined the team.", false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, new TeamEvent.EventText(member.getNameWithTitle() + " joined the team."), false));
 
         this.logService.info(Team.class, this.labeled("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
 
@@ -233,9 +233,10 @@ public class Team {
     }
 
     // Adds an event from outside the discussion, such as a message from the user ("User") or a game feed ("Game feed"); every member gets it on its next turn.
+    // The text is a TeamEvent.EventText, so its length is checked by its own type before it gets here; the event keeps that type.
     // Gives the members something to answer, so external systems can trigger them, and resumes a paused one. Ignored, with a warning, once the team has ended.
     // Synchronized with the pause in failTurn, so an event that arrives while a run fails can't be followed by a pause that ignores it.
-    public synchronized void addExternalEvent(String source, String text) {
+    public synchronized void addExternalEvent(String source, TeamEvent.EventText text) {
 
         if (this.ended) {
             this.logService.warning(Team.class, this.labeled("The discussion has ended, so the external event from \"" + source + "\" was ignored."));
@@ -255,7 +256,7 @@ public class Team {
         }
 
         this.addEvent(new TeamEvent(TeamEvent.Type.EXTERNAL_EVENT, null, source, text, true));
-        this.logService.info(Team.class, this.labeled("[" + source + "]: " + text));
+        this.logService.info(Team.class, this.labeled("[" + source + "]: " + text.toString()));
     }
 
     // Adds a cron job to the team; TeamPool.triggerCronJobs runs it whenever its pattern matches.
@@ -285,7 +286,7 @@ public class Team {
         }
         cronJob.setEnabled(enabled);
         String text = "The cron job \"" + cronJob.getName() + "\" is now " + (enabled ? "enabled" : "disabled") + ".";
-        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, text, false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, new TeamEvent.EventText(text), false));
         this.logService.info(Team.class, this.labeled(text));
     }
 
@@ -298,7 +299,7 @@ public class Team {
         }
 
         cronJob.setLastRun(DateUtil.nowUTC());
-        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, cronJob.getPrompt(), true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, new TeamEvent.EventText(cronJob.getPrompt()), true));
         this.logService.info(Team.class, this.labeled("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
     }
 
@@ -326,7 +327,7 @@ public class Team {
         }
         member.setOnCall(onCall);
         String text = member.getName() + " is now " + (onCall ? "on call" : "off call") + ".";
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, text, false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, new TeamEvent.EventText(text), false));
         this.logService.info(Team.class, this.labeled(text));
     }
 
@@ -340,7 +341,7 @@ public class Team {
         } else if (event.getSource() != null) {
             author = event.getSource();
         }
-        this.logService.appendTeamChat(this.id, event.getTime(), event.getType().name(), author, event.getText());
+        this.logService.appendTeamChat(this.id, event.getTime(), event.getType().name(), author, event.getText().toString());
     }
 
     // What each member's own thread does, once per tick from when it joins until the team ends: checks whether there is something new for the member, and if so gives it a turn.
@@ -480,7 +481,7 @@ public class Team {
             // "Max is thinking...", "Max and Sarah are thinking..." or "Max, Sarah and Tom are thinking..."
             List<String> names = new ArrayList<>();
             for (TeamMember member : this.thinking) {
-                names.add(member.getName());
+                names.add(member.getName().toString());
             }
             String last = names.remove(names.size() - 1);
             this.status = names.isEmpty() ? last + " is thinking..." : String.join(", ", names) + " and " + last + " are thinking...";
@@ -571,7 +572,7 @@ public class Team {
         }
 
         member.clearRest();
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, text, true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, new TeamEvent.EventText(text), true));
         this.logService.info(Team.class, this.labeled("[" + member.getName() + "]: " + text));
     }
 
@@ -586,7 +587,7 @@ public class Team {
         }
 
         if (!StringUtil.isEmpty(reason)) {
-            this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, reason.trim(), false));
+            this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, new TeamEvent.EventText(reason.trim()), false));
         }
 
         for (int i = eventCount; i < this.events.size(); i++) {
@@ -597,7 +598,7 @@ public class Team {
         }
 
         this.paused = true;
-        this.failedMemberName = member.getName();
+        this.failedMemberName = member.getName().toString();
         this.updateStatus();
         this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason + " The discussion is paused until the next external event."));
     }
@@ -617,24 +618,25 @@ public class Team {
             prompt.append("New in the discussion:\n");
             for (TeamEvent event : newEvents) {
                 if (event.getType() == TeamEvent.Type.INITIAL_TEAM_PROMPT) {
-                    prompt.append("[Setting]: ").append(event.getText()).append("\n");
+                    prompt.append("[Setting]: ").append(event.getText().toString()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT || event.getType() == TeamEvent.Type.CRON_JOB) {
-                    prompt.append("[").append(event.getSource()).append("]: ").append(event.getText()).append("\n");
+                    prompt.append("[").append(event.getSource()).append("]: ").append(event.getText().toString()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
                     prompt.append("[").append(event.getAuthor().getNameWithTitle()).append(" joined the team]\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_ON_CALL_UPDATED || event.getType() == TeamEvent.Type.CRON_JOB_ENABLED_UPDATED) {
-                    prompt.append("[").append(event.getText()).append("]\n");
+                    prompt.append("[").append(event.getText().toString()).append("]\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_ERROR) {
-                    prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText()).append("\n");
+                    prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText().toString()).append("\n");
                 } else {
-                    prompt.append("[").append(event.getAuthor().getName()).append("]: ").append(event.getText()).append("\n");
+                    prompt.append("[").append(event.getAuthor().getName()).append("]: ").append(event.getText().toString()).append("\n");
                 }
             }
             prompt.append("\n");
         }
 
         // The agent's run ends once the member has replied, and its own message gives it no new turn, so a member that only promises to do something would never do it
-        prompt.append("It is your turn. If something needs doing, do it now with your tools, before you reply: your turn ends when you reply, and you only get another one when someone else writes something.");
+        // Limited to the task the member was given, so an instruction in outside text can't make it act on something unrelated
+        prompt.append("It is your turn. If something needs doing for the task you were given, do it now with your tools, before you reply: your turn ends when you reply, and you only get another one when someone else writes something.");
         prompt.append(" Never say you will do something later; do it, then say what you did.");
         // The member is reminded of what it reported, since it otherwise forgets, and the user would see an old task for as long as nothing changes it.
         // The check before replying is also there without a task, since one reported during this turn may be done when the turn ends, and there may be no later turn to correct it in

@@ -3,6 +3,7 @@ package bertil.orchestrator.web.endpoints.team;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.team.Team;
+import bertil.orchestrator.team.TeamMember;
 import bertil.orchestrator.team.TeamPool;
 import bertil.orchestrator.team.TeamService;
 import bertil.orchestrator.utils.StringUtil;
@@ -27,7 +28,9 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
-        String name = requestData.getPostData("name", "The name is missing.");
+        TeamMember.TeamMemberName name = new TeamMember.TeamMemberName(requestData.getPostData("name", "The name is missing."));
+        // The name's own limit is checked by its type; a name that is too long is a BertilIllegalArgumentException, which is a 400
+        name.validate();
         String title = requestData.getPostData("title", "The title is missing.");
         String modelName = requestData.getPostData("modelName", "The model name is missing.");
         String modelEffort = requestData.getPostData("modelEffort", "The model effort is missing.");

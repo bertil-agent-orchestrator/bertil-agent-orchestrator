@@ -34,7 +34,7 @@ Some things to know about YAML:
 - A misspelled field, such as `promt`, stops the server too, with the line it is on.
 - A line that starts with `#` is a comment.
 
-Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. `example_software_team.yaml` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
+Every member's system prompt tells it its team's ID and the server's address (`http://127.0.0.1:<port>/`), but not how to call the team API: a template can't know the ID or the port, so its prompts refer to them. The system prompt also gives the path of the server's token file, and every curl call sends the token from it with an `Authorization: Bearer` header, read by the command so the token is never written into a prompt. `example_software_team.yaml` shows how: its lead developer's prompt documents the curl calls to see the team, hire members, put them on call or take them off call, and show the user a toast.
 
 Every member is also told its own ID and the call to show what it is working on, which the team page shows in the "Current task" column. Each turn reminds the member of what it last reported, so it can correct or clear it. Reporting is optional by default; a template can require it in its `prompt`, as `example_software_team.yaml` does.
 

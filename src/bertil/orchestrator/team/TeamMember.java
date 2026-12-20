@@ -4,6 +4,7 @@ import bertil.agentinstance.AgentException;
 import bertil.agentinstance.AgentInstance;
 import bertil.agentinstance.AgentResult;
 import bertil.agentinstance.AgentStatus;
+import bertil.orchestrator.atomic.AtomicString;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.utils.UUIDUtil;
 
@@ -13,14 +14,33 @@ import java.time.LocalDateTime;
 // The team gives every member a Java thread of its own, which calls prompt() when there is something new for it (see Team.runMember).
 public class TeamMember {
 
+    // The name of a member, such as "Max"; validate() checks its length. Its own type so the rules of a name are kept in one place.
+    public static class TeamMemberName extends AtomicString {
+
+        // The most characters a member's name may have, so a name can't fill a log line or every prompt that mentions it.
+        private static final int MAX_LENGTH = 100;
+
+        // Takes the name of the member, as the request sent it.
+        public TeamMemberName(String value) {
+            super(value);
+        }
+
+        // The most characters the name may have.
+        @Override
+        public int getMaxLength() {
+            return MAX_LENGTH;
+        }
+
+    }
+
     // Every member ID starts with this, so it can't be mistaken for another kind of ID
     private static final String ID_PREFIX = "member-";
 
     // "member-" and a random UUID, such as "member-3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
     private final String id;
 
-    // What the member is called, such as "Max"; shown in front of every log line and in front of its messages to the others
-    private final String name;
+    // What the member is called, such as "Max" (a TeamMemberName, so its length is checked by its own type); shown in front of every log line and in front of its messages to the others
+    private final TeamMemberName name;
 
     // What the member does in the team, such as "Back-end developer"; "" for none, never null. Shown in the members table, not sent to the agent
     private final String title;
@@ -76,8 +96,10 @@ public class TeamMember {
 
     // Counts the rest down by one second; called by the member's own thread every tick, which is one second.
     void countDownRest() {
-        if (this.restingSecondsLeft > 0) {
-            this.restingSecondsLeft--;
+        // Read and then written in two steps, which is safe since only the member's own thread ever changes it; other threads only read it
+        int secondsLeft = this.restingSecondsLeft;
+        if (secondsLeft > 0) {
+            this.restingSecondsLeft = secondsLeft - 1;
         }
     }
 
@@ -136,9 +158,9 @@ public class TeamMember {
     }
 
     // Takes the agent the member is and its initial prompt; nothing runs until the team gives the member a turn.
-    // id is its unique ID, from generateID(). name is what the member is called, such as "Max"; the agent instance should have it as its label, so both log with the same "[Max]".
+    // id is its unique ID, from generateID(). name is a TeamMemberName, such as "Max"; toString() gives the plain text, which the agent instance should have as its label, so both log with the same "[Max]".
     // title is what it does in the team; "" for none, never null. initialPrompt is its private brief for its first turn; "" for none, never null.
-    public TeamMember(String id, String name, String title, AgentInstance agentInstance, String initialPrompt) {
+    public TeamMember(String id, TeamMemberName name, String title, AgentInstance agentInstance, String initialPrompt) {
         // A prompt is never null: "" means none, so every prompt can be read as a string without a null check
         if (initialPrompt == null) {
             throw new IllegalArgumentException("The initial prompt must not be null; use \"\" for none.");
@@ -161,8 +183,8 @@ public class TeamMember {
         return this.id;
     }
 
-    // What the member is called, such as "Max".
-    public String getName() {
+    // What the member is called, such as "Max", as a TeamMemberName; call toString() where a plain String is needed.
+    public TeamMemberName getName() {
         return this.name;
     }
 

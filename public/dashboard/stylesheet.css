@@ -57,6 +57,7 @@ body {
 button,
 input[type="text"],
 input[type="number"],
+input[type="password"],
 textarea {
     padding: 12px 16px;
     /* The page's font, since browsers give these a font of their own */
@@ -74,9 +75,10 @@ button {
     cursor: pointer;
 }
 
-/* Text and number inputs and text areas fill the width of their container */
+/* Text, number and password inputs and text areas fill the width of their container */
 input[type="text"],
 input[type="number"],
+input[type="password"],
 textarea {
     width: 100%;
     margin-bottom: 1em;
@@ -86,14 +88,17 @@ textarea {
 button:hover,
 input[type="text"]:hover,
 input[type="number"]:hover,
+input[type="password"]:hover,
 textarea:hover,
 button:active,
 input[type="text"]:active,
 input[type="number"]:active,
+input[type="password"]:active,
 textarea:active,
 button:focus,
 input[type="text"]:focus,
 input[type="number"]:focus,
+input[type="password"]:focus,
 textarea:focus {
     border-color: #ffffff;
 }

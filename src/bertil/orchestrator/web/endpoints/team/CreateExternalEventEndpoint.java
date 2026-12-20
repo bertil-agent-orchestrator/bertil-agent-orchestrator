@@ -3,6 +3,7 @@ package bertil.orchestrator.web.endpoints.team;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.team.Team;
+import bertil.orchestrator.team.TeamEvent;
 import bertil.orchestrator.team.TeamPool;
 import bertil.orchestrator.web.ConnectionData;
 import bertil.orchestrator.web.ExchangeOutput;
@@ -24,7 +25,10 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
         // All three are required; a missing or blank value gives a 400 with the message
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
         String source = requestData.getPostData("source", "The source is missing.");
-        String text = requestData.getPostData("text", "The text is missing.");
+        TeamEvent.EventText text = new TeamEvent.EventText(requestData.getPostData("text", "The text is missing."));
+
+        // The text's own limit is checked by its type; a text that is too long is a BertilIllegalArgumentException, which is a 400
+        text.validate();
 
         Team team = this.findTeam(teamID);
 

@@ -342,6 +342,36 @@
         }
     };
 
+    // Adds the Settings section: the authentication token, which bertilAPI saves in this browser and sends with every request; saving an empty field removes it
+    const appendSettings = ( parent ) => {
+
+        bertilComponents.appendHeader2(parent, {
+            label: "Settings"
+        });
+
+        bertilComponents.appendParagraph(parent, {
+            label: "The authentication token the server asks for. It is saved in this browser, so you only type it once. Save an empty field to remove it."
+        });
+
+        // A password field, so the token is not shown on the screen; it starts with the saved token, if there is one
+        const tokenInput = bertilComponents.appendInputText(parent);
+        tokenInput.type = "password";
+        tokenInput.placeholder = "Authentication token";
+        tokenInput.value = bertilAPI.getToken();
+
+        // Says whether the token was saved, after Save is pressed
+        const statusParagraph = bertilComponents.appendParagraph(parent);
+
+        // Saves the token for the requests that follow and in this browser, then says so
+        bertilComponents.appendButton(parent, {
+            label: "Save",
+            onclick: () => {
+                bertilAPI.setToken(tokenInput.value.trim());
+                statusParagraph.innerText = tokenInput.value.trim() === "" ? "The token was removed." : "The token was saved.";
+            }
+        });
+    };
+
     // Builds the page, then refreshes the list of teams every few seconds, so new teams, statuses and costs show without reloading
     bertilComponents.appendHeader1(document.body, {
         label: "Bertil Agent Orchestrator"
@@ -357,6 +387,9 @@
     const teamsContainer = bertilComponents.appendDiv(document.body);
 
     appendCreateTeam(document.body);
+
+    // The settings come last, after the form and the templates
+    appendSettings(document.body);
 
     updateTeams(teamsContainer, errorParagraph);
     setInterval(() => updateTeams(teamsContainer, errorParagraph), REFRESH_INTERVAL_MS);

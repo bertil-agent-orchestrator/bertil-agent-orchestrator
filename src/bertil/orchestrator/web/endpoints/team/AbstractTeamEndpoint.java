@@ -99,7 +99,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
     protected static Map<String, Object> toJSON(TeamMember member) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", member.getID());
-        json.put("name", member.getName());
+        json.put("name", member.getName().toString());
         json.put("title", member.getTitle());
         json.put("onCall", member.isOnCall());
         // Read once, so the status and the seconds belong together
@@ -127,11 +127,11 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("type", event.getType().name());
         json.put("time", DateUtil.toISO8601UTC(event.getTime()));
         if (event.getAuthor() != null) {
-            json.put("author", event.getAuthor().getName());
+            json.put("author", event.getAuthor().getName().toString());
         } else {
             json.put("author", event.getSource());
         }
-        json.put("text", event.getText());
+        json.put("text", event.getText().toString());
         json.put("shouldBeActedOn", event.shouldBeActedOn());
         return json;
     }

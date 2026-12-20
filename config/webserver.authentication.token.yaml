@@ -1,0 +1,3 @@
+# The token every endpoint call must send, as the header "Authorization: Bearer <token>"; without it the server answers 401.
+# Empty, the default, means no token is needed. To require one, set a long random value and keep this file out of git.
+value: ""
