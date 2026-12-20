@@ -21,7 +21,7 @@ import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    public static final String VERSION = "11";
+    public static final String VERSION = "12";
 
     // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file throws, which stops the server before it starts.
     public static void main(String[] args) throws BertilException {
@@ -138,6 +138,9 @@ public class Main {
         }, "Cron jobs");
         cronJobsThread.setDaemon(true);
         cronJobsThread.start();
+
+        // Logged last, so it is the line the user sees once everything is up, with the address to open
+        logService.info(Main.class, "Bertil Desktop v" + VERSION + " is started. Open the dashboard at " + WebServerService.getDashboardURL(configuration) + ".");
 
     }
 

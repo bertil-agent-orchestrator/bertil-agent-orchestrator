@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 public class ExchangeOutput {
 
     private static final int STATUS_OK = 200;
+    private static final int STATUS_FOUND = 302;
     private static final int STATUS_BAD_REQUEST = 400;
     private static final int STATUS_NOT_FOUND = 404;
     private static final int STATUS_INTERNAL_ERROR = 500;
@@ -49,6 +50,12 @@ public class ExchangeOutput {
     // Sends a 200 with a file's content, using the content type that matches the file.
     public void send200File(ContentType contentType, byte[] content) {
         this.send(STATUS_OK, contentType, content);
+    }
+
+    // Sends a 302 to another path on this server, such as "/dashboard/"; temporary, so the browser doesn't remember it if the page moves.
+    public void send302Redirect(String path) {
+        this.exchange.getResponseHeaders().put(Headers.LOCATION, path);
+        this.sendString(STATUS_FOUND, ContentType.TXT, "Moved to " + path);
     }
 
     // Sends a 400 with the message as plain text, for errors caused by the request.

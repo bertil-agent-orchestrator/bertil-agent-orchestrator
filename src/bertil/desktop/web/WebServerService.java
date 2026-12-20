@@ -18,6 +18,9 @@ import java.util.Locale;
 
 public class WebServerService implements HttpHandler {
 
+    // Where the dashboard's pages are, in public/dashboard/; the rest of public/ is for everything else, such as the favicon
+    public static final String DASHBOARD_PATH = "/dashboard/";
+
     private final Configuration configuration;
     private final LogService logService;
     private final EndpointsService endpointsService;
@@ -34,6 +37,11 @@ public class WebServerService implements HttpHandler {
         this.logService = logService;
         this.endpointsService = endpointsService;
         this.staticFileService = staticFileService;
+    }
+
+    // The dashboard's full address on this machine, such as "http://localhost:8085/dashboard/", for everything that opens it or tells the user where it is.
+    public static String getDashboardURL(Configuration configuration) {
+        return "http://localhost:" + configuration.getWebserverPort() + DASHBOARD_PATH;
     }
 
     // Starts Undertow on this machine only (127.0.0.1) with this class as the request handler.
@@ -91,7 +99,7 @@ public class WebServerService implements HttpHandler {
             // Against DNS rebinding: a web page whose own domain has been pointed at 127.0.0.1 counts as same-origin to the browser, but its requests still carry its own domain in Host
             String host = httpServerExchange.getRequestHeaders().getFirst("Host");
             if (!this.isAllowedHost(host)) {
-                throw new BertilBadRequestException("Unknown host \"" + host + "\"; open the server as http://localhost:" + this.configuration.getWebserverPort() + "/.");
+                throw new BertilBadRequestException("Unknown host \"" + host + "\"; open the dashboard at " + getDashboardURL(this.configuration) + ".");
             }
 
             // If it is OPTIONS, it is a CORS check
@@ -105,6 +113,10 @@ public class WebServerService implements HttpHandler {
             }
 
             if (this.handleStaticFile(connectionData, exchangeOutput)) {
+                return;
+            }
+
+            if (this.handleDashboardRedirect(connectionData, exchangeOutput)) {
                 return;
             }
 
@@ -221,6 +233,24 @@ public class WebServerService implements HttpHandler {
     // Whether a browser request from the origin may call an endpoint: the configured CORS origin, or this server's own pages, whose origin is "http://" and the Host (already checked by isAllowedHost).
     private boolean isAllowedOrigin(String origin, String host) {
         return origin.equals(this.configuration.getWebserverCORSAllowedOrigin()) || origin.equalsIgnoreCase("http://" + host.trim());
+    }
+
+    // Sends a GET or HEAD request for "/" or "/dashboard" (no slash at the end) on to the dashboard, so the short addresses work too; returns false for every other request.
+    private boolean handleDashboardRedirect(ConnectionData connectionData, ExchangeOutput exchangeOutput) {
+
+        RequestMethod requestMethod = connectionData.getRequestMethod();
+        if (requestMethod != RequestMethod.GET && requestMethod != RequestMethod.HEAD) {
+            return false;
+        }
+
+        String path = connectionData.getPath();
+        if (!path.equals("/") && !(path + "/").equals(DASHBOARD_PATH)) {
+            return false;
+        }
+
+        exchangeOutput.send302Redirect(DASHBOARD_PATH);
+
+        return true;
     }
 
     // Sends the file from the public folder for a GET or HEAD request; returns false when there is no such file.

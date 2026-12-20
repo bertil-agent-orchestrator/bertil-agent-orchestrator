@@ -47,7 +47,7 @@
             const labelCell = bertilComponents.appendTableCell(row);
             bertilComponents.appendLink(labelCell, {
                 label: team.label,
-                href: `/team.html?id=${encodeURIComponent(team.id)}`
+                href: `/dashboard/team.html?id=${encodeURIComponent(team.id)}`
             });
             bertilComponents.appendTableCell(row, {
                 label: team.id
@@ -204,7 +204,7 @@
                     return;
                 }
             }
-            window.location.href = `/team.html?id=${encodeURIComponent(team.id)}`;
+            window.location.href = `/dashboard/team.html?id=${encodeURIComponent(team.id)}`;
         };
 
         bertilComponents.appendButton(parent, {

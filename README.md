@@ -36,7 +36,7 @@ javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
 java -cp "out:$CP" bertil.desktop.Main
 ```
 
-Then open http://localhost:8085/, or double-click the Bertil Desktop icon (a white B on a teal disc) in the system tray. Right-click the icon and choose **Kill** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+When the server is up, it logs "Bertil Desktop is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Desktop icon (a white B on a teal disc) in the system tray. Right-click the icon and choose **Exit Bertil Desktop** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
 
 Always start the server from the project folder, since it reads `config/`, `public/` and `templates/` from there.
 
@@ -50,7 +50,7 @@ Every setting is one file in `config/`, holding only its value. A missing, empty
 | --- | --- | --- |
 | `webserver.port.cnf` | `8085` | The port the server listens on |
 | `webserver.cors.allowed.origin.cnf` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
-| `webserver.public.folder.cnf` | `public` | The folder the web pages are served from |
+| `webserver.public.folder.cnf` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
 | `agent.model.name.cnf` | `opus` | The model every member runs with, such as `opus` or `sonnet` |
 | `agent.model.effort.cnf` | `high` | The effort level every member runs with, such as `medium` or `high` |
 | `agent.max.turns.cnf` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
@@ -61,7 +61,7 @@ The members' permissions are in `claude-settings.json`. Teams live only in the s
 
 ## How it works
 
-The server is a small Java web server (Undertow) with no framework. It serves the web pages in `public/` (plain HTML, CSS and JavaScript, no build step) and a JSON API: every endpoint is a POST to `/?method=<name>&rid=<a random UUID>`, with a JSON object of string values as the body.
+The server is a small Java web server (Undertow) with no framework. It serves the files in `public/`, with the dashboard's web pages in `public/dashboard/` (plain HTML, CSS and JavaScript, no build step), and a JSON API: every endpoint is a POST to `/?method=<name>&rid=<a random UUID>`, with a JSON object of string values as the body.
 
 | Endpoint | Body | Answer |
 | --- | --- | --- |

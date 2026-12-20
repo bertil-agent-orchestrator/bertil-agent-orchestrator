@@ -6,6 +6,7 @@ import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.log.LogService;
 import bertil.desktop.utils.DesktopUtil;
+import bertil.desktop.web.WebServerService;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -15,7 +16,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 
-// The server's icon in the system tray: a double click opens the web page, the right-click menu stops the server, and toasts are shown through it.
+// The server's icon in the system tray: a double click opens the dashboard, the right-click menu stops the server, and toasts are shown through it.
 public class SystemTrayService {
 
     // The PNG shown as the icon, relative to the working directory like config/; it is also the page icon of the web server, so it lives in public/.
@@ -53,11 +54,11 @@ public class SystemTrayService {
         // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {
 
-            // Opens the web page on the second click of a left double click.
+            // Opens the dashboard on the second click of a left double click.
             @Override
             public void mouseClicked(MouseEvent event) {
                 if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 2) {
-                    openWebPage();
+                    openDashboard();
                 }
             }
 
@@ -96,10 +97,10 @@ public class SystemTrayService {
         return menu;
     }
 
-    // Opens the server's start page in the default browser; a failure is logged, since there is nobody to answer.
-    private void openWebPage() {
+    // Opens the dashboard in the default browser; a failure is logged, since there is nobody to answer.
+    private void openDashboard() {
         try {
-            DesktopUtil.openInDefaultBrowser("http://localhost:" + this.configuration.getWebserverPort() + "/");
+            DesktopUtil.openInDefaultBrowser(WebServerService.getDashboardURL(this.configuration));
         } catch (BertilException exception) {
             this.logService.exception(exception);
         }

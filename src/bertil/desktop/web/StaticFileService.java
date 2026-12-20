@@ -18,11 +18,11 @@ public class StaticFileService {
         logService.info(StaticFileService.class, "Serving static files from \"" + this.publicFolder + "\".");
     }
 
-    // The file in the public folder for a request path, or null when there is none; "/" means "/index.html".
+    // The file in the public folder for a request path, or null when there is none; a path that ends with "/" means the index.html in that folder, such as "/dashboard/".
     // A path that would end up outside the public folder (such as "/../secret.txt") never matches.
     public Path find(String requestPath) {
 
-        String path = "/".equals(requestPath) ? "/index.html" : requestPath;
+        String path = requestPath.endsWith("/") ? requestPath + "index.html" : requestPath;
 
         Path file;
         try {

@@ -808,7 +808,7 @@
 
     bertilComponents.appendLink(document.body, {
         label: "← All teams",
-        href: "/"
+        href: "/dashboard/"
     });
 
     // Without an ID there is no team to show
