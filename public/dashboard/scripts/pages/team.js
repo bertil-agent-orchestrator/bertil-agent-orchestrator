@@ -288,21 +288,26 @@
         speak(toSpokenText(latest));
     };
 
-    // What a member's Claude is doing, for the Activity column: "Working: Editing team.js", "Waiting for its turn", "Idle" or "Killed" (its team has ended).
+    // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting", "🟢 Idle" or "⚪ Killed" (its team has ended).
+    // The circles show at a glance who is busy; white for killed, since a black one can't be seen on the dark page.
     // Says nothing about being on call, which has its own column, since a member taken off call during its turn still finishes it.
     const toActivityText = ( member ) => {
         if( member.status === "KILLED" ) {
-            return "Killed";
+            return "⚪ Killed";
         }
         if( member.status === "WORKING" ) {
             // The activity is empty when the prompt ended just as the server answered
-            return member.currentTechnicalActivity === "" ? "Working" : `Working: ${member.currentTechnicalActivity}`;
+            return member.currentTechnicalActivity === "" ? "🔴 Working" : `🔴 Working: ${member.currentTechnicalActivity}`;
         }
         // It has something to answer, but the team's max concurrent turns are already running
         if( member.status === "WAITING" ) {
-            return "Waiting for its turn";
+            return "🟡 Waiting for its turn";
         }
-        return "Idle";
+        // It has passed on its last turns, so it waits a little before it reads the new messages
+        if( member.status === "RESTING" ) {
+            return "🔵 Resting";
+        }
+        return "🟢 Idle";
     };
 
     // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, its current task, what it is doing, when its last turn ended, the model and effort it runs with, and its initial prompt.

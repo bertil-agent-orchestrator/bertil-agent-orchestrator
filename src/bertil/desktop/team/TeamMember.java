@@ -5,6 +5,7 @@ import bertil.agentinstance.AgentInstance;
 import bertil.agentinstance.AgentResult;
 import bertil.agentinstance.AgentStatus;
 import bertil.desktop.exceptions.BertilException;
+import bertil.desktop.utils.DateUtil;
 import bertil.desktop.utils.UUIDUtil;
 
 import java.time.LocalDateTime;
@@ -47,9 +48,42 @@ public class TeamMember {
     // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile String currentTask = "";
 
-    // Whether the member has something new to answer but the team's maxConcurrentTurns turns are already running.
+    // How many times the rest can double: the longest is 2 to the power of this in seconds, so 6 is 64 seconds, about a minute
+    private static final int MAX_REST_DOUBLINGS = 6;
+
+    // Why the member isn't working when its agent is idle: IDLE (nothing to answer), WAITING or RESTING.
     // Volatile, since the member's thread sets it while other threads (such as an endpoint) read it
-    private volatile boolean waiting = false;
+    private volatile TeamMemberStatus statusBetweenTurns = TeamMemberStatus.IDLE;
+
+    // How many turns in a row the member has passed on. Only read and changed by the member's own thread
+    private int passesInARow = 0;
+
+    // Until when the member rests, in UTC; null when its last answer wasn't a pass. Only read and changed by the member's own thread
+    private LocalDateTime restingUntil = null;
+
+    // Notes that the member passed, so it rests: 2 seconds after the first pass, then 4, 8, 16, 32 and at most 64 for every pass in a row.
+    void restAfterPass() {
+        this.passesInARow++;
+        // 1 << n is 2 to the power of n
+        int seconds = 1 << Math.min(this.passesInARow, MAX_REST_DOUBLINGS);
+        this.restingUntil = DateUtil.nowUTC().plusSeconds(seconds);
+    }
+
+    // Notes that the member said something, so it doesn't rest and its next pass counts as the first again.
+    void clearRest() {
+        this.passesInARow = 0;
+        this.restingUntil = null;
+    }
+
+    // Whether the member still rests after passing.
+    boolean isResting() {
+        return this.restingUntil != null && DateUtil.nowUTC().isBefore(this.restingUntil);
+    }
+
+    // How many turns in a row the member has passed on.
+    int getPassesInARow() {
+        return this.passesInARow;
+    }
 
     // When the member's last turn ended, in UTC like every other date in the project, whether it answered, passed or failed; null until its first turn has ended.
     // Volatile, since the member's thread sets it while other threads (such as an endpoint) read it
@@ -189,8 +223,8 @@ public class TeamMember {
         return result;
     }
 
-    // Whether the member is idle, waiting for a free place, working on a prompt or killed for good. Returns at once, also while a prompt runs.
-    // What the agent is doing comes first, since the team only knows whether a member that isn't running is waiting.
+    // Whether the member is idle, waiting for a free place, resting after passing, working on a prompt or killed for good. Returns at once, also while a prompt runs.
+    // What the agent is doing comes first, since the team only knows why a member that isn't running doesn't start.
     public TeamMemberStatus getStatus() {
         AgentStatus agentStatus = this.agentInstance.getStatus();
         if (agentStatus == AgentStatus.KILLED) {
@@ -199,12 +233,12 @@ public class TeamMember {
         if (agentStatus == AgentStatus.WORKING) {
             return TeamMemberStatus.WORKING;
         }
-        return this.waiting ? TeamMemberStatus.WAITING : TeamMemberStatus.IDLE;
+        return this.statusBetweenTurns;
     }
 
-    // Sets whether the member is waiting for a free place; only the team does this, every time the member checks for something new.
-    void setWaiting(boolean waiting) {
-        this.waiting = waiting;
+    // Sets why the member isn't working: IDLE, WAITING or RESTING; only the team does this, every time the member checks for something new.
+    void setStatusBetweenTurns(TeamMemberStatus statusBetweenTurns) {
+        this.statusBetweenTurns = statusBetweenTurns;
     }
 
     // The low-level step the member is on right now, such as "Editing team.js"; "" unless it is working. What it is working on as a whole is its current task. Returns at once, also while a prompt runs.

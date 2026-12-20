@@ -6,6 +6,8 @@ public enum TeamMemberStatus {
     IDLE,
     // The member has something new to answer, but the team's maxConcurrentTurns turns are already running; it starts when there is a free place and nobody else waiting has been quiet longer
     WAITING,
+    // The member has something new to answer, but it has passed on its last turns, so it rests for a while first and gets more messages in one turn; a message from the user ends the rest
+    RESTING,
     // The member's agent is answering a prompt
     WORKING,
     // The team has ended, so the member never gets another turn

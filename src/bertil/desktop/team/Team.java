@@ -392,36 +392,53 @@ public class Team {
             if (this.thinking.isEmpty()) {
                 this.end();
             }
-            member.setWaiting(false);
+            member.setStatusBetweenTurns(TeamMemberStatus.IDLE);
             return "the team has taken its " + this.maxTurns + " turns";
         }
 
         String reason = this.getReasonNotToAct(member);
         if (!reason.isEmpty()) {
             // Such as a member taken off call while it waited
-            member.setWaiting(false);
+            member.setStatusBetweenTurns(TeamMemberStatus.IDLE);
             return reason;
+        }
+
+        // It passed on its last turns, so it rests and gets what is written meanwhile in one turn. Not when the user wrote something, so the user never waits for a resting member.
+        // Not WAITING, so it doesn't keep a free place from the others
+        if (member.isResting() && !this.hasNewFromUser(member)) {
+            member.setStatusBetweenTurns(TeamMemberStatus.RESTING);
+            return "it rests after passing " + member.getPassesInARow() + " time" + (member.getPassesInARow() == 1 ? "" : "s") + " in a row";
         }
 
         // No free place, so the member waits and tries again every tick
         if (this.thinking.size() >= this.maxConcurrentTurns) {
-            member.setWaiting(true);
+            member.setStatusBetweenTurns(TeamMemberStatus.WAITING);
             return this.thinking.size() + " of " + this.maxConcurrentTurns + " turns are already running";
         }
 
         // There is a free place, but it goes to the one who has been quiet the longest, so nobody can be passed over again and again
         TeamMember first = this.getWaitingLongerThan(member);
         if (first != null) {
-            member.setWaiting(true);
+            member.setStatusBetweenTurns(TeamMemberStatus.WAITING);
             return first.getName() + " is waiting too and goes first, since its last turn ended longer ago";
         }
 
-        member.setWaiting(false);
+        member.setStatusBetweenTurns(TeamMemberStatus.IDLE);
         this.thinking.add(member);
         this.turns++;
         this.updateStatus();
         this.logService.info(Team.class, this.labeled("Turn " + this.turns + " of " + this.maxTurns + ": \"" + member.getName() + "\"."));
         return "";
+    }
+
+    // Whether the user has written something the member has not been sent yet.
+    private boolean hasNewFromUser(TeamMember member) {
+        for (TeamEvent event : this.newEventsFor(member, this.events.size())) {
+            if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT && USER_SOURCE.equals(event.getSource())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Another member who is waiting for a free place and whose last turn ended before this member's, or who has not had a turn yet when this one has; null when there is none.
@@ -546,10 +563,12 @@ public class Team {
 
         // An empty answer or the agreed word means the member stays silent this turn; "PASS." counts too, since an agent may end the word with a period
         if (text.isEmpty() || text.equals(PASS) || text.equals(PASS + ".")) {
+            member.restAfterPass();
             this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" passed."));
             return;
         }
 
+        member.clearRest();
         this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, text, true));
         this.logService.info(Team.class, this.labeled("[" + member.getName() + "]: " + text));
     }

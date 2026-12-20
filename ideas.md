@@ -10,7 +10,7 @@ None of these are built yet. The ones under Next are the suggested next steps.
 
 - **Pause and resume a team:** a button on the team page. The current turn finishes, then nobody gets a new one until the team is resumed. Today a team only pauses by itself, after a failed run.
 - **A budget per team:** the team pauses when it has cost a set amount, such as $5, and asks the user through "Needs you" whether to continue. Builds on pause and resume. Today there are only limits per prompt and on the number of turns.
-- **@mentions:** only the members a message mentions get a turn, which saves usage and makes bigger teams practical.
+- **@mentions:** only the members a message mentions get a turn, which saves usage and makes bigger teams practical. The design is under "@mentions" below.
 
 ### Following and steering teams
 
@@ -34,6 +34,41 @@ None of these are built yet. The ones under Next are the suggested next steps.
 - **The user's name in the chat:** show `user.name` instead of "User". The server clears "Needs you" when the source is `"User"`, so only change what is shown, not the source.
 - **Dark scrollbars:** the browser's default ones are white and stand out on the dark pages.
 - **A release script:** builds a zip with everything needed to run, so people don't have to compile it.
+
+## @mentions
+
+**Goal:** a message only gives a turn to the members it is meant for. `maxConcurrentTurns` limits how many work at once, but every message still gives every other member a turn, and most of them just answer `PASS`. In a test with the trip planner (3 members), one question took 9 turns: 3 answers, 1 repeat and 5 `PASS`. It gets much worse with 8 members.
+
+**Who gets a turn:**
+
+| Message | Who gets a turn |
+|---|---|
+| `@Sarah` (one or more names) | Only the members mentioned |
+| `@all` | Everyone |
+| No mention, from the user, a cron job or another outside source | Everyone, as today |
+| No mention, from a member | Nobody |
+
+The last row is where the savings are: "Thanks, sounds good!" no longer starts a turn for everyone else. The risk is that the team goes quiet when a member forgets the @, but one message from the user starts it again.
+
+**How it fits in:** only the check for "is there something new to answer?" changes (`Team.getReasonNotToAct`).
+
+- On every tick, a member looks through its unread messages, as today, but only those that give it a turn according to the table count.
+- Nobody misses anything: a member that isn't mentioned keeps the messages unread, and gets them all with its next turn.
+- No queue and no list of mentions is needed. A mentioned member that has to wait keeps the message unread, so it finds the mention again on the next tick.
+- The fair order works as it is. It only compares members that are `WAITING`, and one that isn't mentioned is `IDLE`, so it never blocks anyone.
+- A mention ends a member's rest (`RESTING`), as a message from the user does today, so a task isn't picked up late.
+- A mentioned member that is off call gets its turn when it is put on call again.
+- The log says why, such as `"Tom" doesn't act, since the new messages only mention others.`
+
+**Details:**
+
+- Names match ignoring case, and only as a whole, so `@Maxine` doesn't mention Max. Names may contain spaces, so look for each member's own name after an `@` rather than splitting the text into words.
+- An `@` followed by something that isn't a member, such as `@Override` or an email address, is not a mention.
+- The name `all` must be refused for a member.
+- The members' system prompt must explain it: write `@Name` when you want someone to act, and without it nobody gets a turn.
+- The templates must use it too, such as "report back to @Steve". Otherwise the leader never gets a turn when someone is done.
+
+**To decide:** whether the team page should help with names, such as a list of members when the user types `@`.
 
 ## Let Bertils call Java through our own MCP server
 
