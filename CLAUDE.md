@@ -8,6 +8,10 @@ Bertil Desktop (Java package `bertil.desktop`) is a small Java web server (Under
 
 Its job is to run **teams**: each team has members (Bertil agents), and each member is its own Claude Code conversation, run through the `claude` CLI on this machine with the user's own login (`~/.claude`). The members take turns round robin, and the user follows and joins in through the web pages. Docker is not used.
 
+## Git
+
+- Never commit and never push. Only the user does that, so leave the changes uncommitted and say what is ready. "Create version N" means raising `Main.VERSION`, not making a commit.
+
 ## Coding conventions
 
 These apply to all source code (Java, JavaScript, HTML, CSS):

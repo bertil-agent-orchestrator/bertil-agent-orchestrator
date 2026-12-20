@@ -51,7 +51,7 @@ public class ConfigurationService {
                 Path.of("").toAbsolutePath().toString()
         );
 
-        // Only that it loaded is logged, not the values, so a secret setting added later can't end up in the log
+        // Logged last, so the log shows that every setting was valid; readString has logged each value
         this.logService.info(ConfigurationService.class, "Configuration loaded from \"" + CONFIG_FOLDER + "/\"; the web server port is " + configuration.getWebserverPort() + ".");
 
         return configuration;
@@ -86,7 +86,10 @@ public class ConfigurationService {
             throw new BertilException("The configuration file \"" + file + "\" has no value.");
         }
 
-        return content.value.trim();
+        String value = content.value.trim();
+        // The value itself is logged, so the log shows what the server runs with; a setting that holds a secret must not be read with this method
+        this.logService.info(ConfigurationService.class, "Read \"" + value + "\" from \"" + file + "\".");
+        return value;
     }
 
     // The value in config/<name>.yaml as a TCP port, 1 to 65535; anything else throws, so the server never starts on a port nobody asked for.
