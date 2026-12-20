@@ -2,11 +2,13 @@ package bertil.desktop.team;
 
 import bertil.agentinstance.AgentResult;
 import bertil.claudewrapper.utils.NumberUtil;
+import bertil.desktop.exceptions.BertilBadRequestException;
 import bertil.desktop.exceptions.BertilException;
 import bertil.desktop.team.exceptions.BertilDuplicateTeamMemberNameException;
 import bertil.desktop.team.exceptions.BertilMaxTeamMembersReachedException;
 import bertil.desktop.team.exceptions.BertilTeamMemberOnCallUnchangedException;
 import bertil.desktop.log.LogService;
+import bertil.desktop.utils.DateUtil;
 import bertil.desktop.utils.StringUtil;
 import bertil.desktop.utils.UUIDUtil;
 
@@ -228,7 +230,33 @@ public class Team extends Thread {
         this.cronJobs.add(cronJob);
     }
 
-    // Adds a cron job's prompt as an event from "Cron job"; every member gets it on its next turn, and it wakes a quiet discussion.
+    // The cron job with the ID, such as "cron-job-3f0c6a8e-..."; null when the team has no such job.
+    public TeamCronJob getCronJob(String cronJobID) {
+        for (TeamCronJob cronJob : this.cronJobs) {
+            if (cronJob.getID().equals(cronJobID)) {
+                return cronJob;
+            }
+        }
+        return null;
+    }
+
+    // Enables or disables one of the team's cron jobs; a disabled one is skipped until it is enabled again, and the times it missed are not made up for.
+    // Adds an event, so the members know and the UI shows it; not to be acted on, so it gives nobody a turn. Throws when the job already has that value, so the caller knows nothing changed.
+    public synchronized void setCronJobEnabled(TeamCronJob cronJob, boolean enabled) throws BertilBadRequestException {
+        // Fail fast: a job of another team is a mistake in the caller
+        if (!this.cronJobs.contains(cronJob)) {
+            throw new IllegalArgumentException("Cron job \"" + cronJob.getID() + "\" does not belong to team \"" + this.label + "\".");
+        }
+        if (cronJob.isEnabled() == enabled) {
+            throw new BertilBadRequestException("The cron job \"" + cronJob.getName() + "\" is already " + (enabled ? "enabled" : "disabled") + ".");
+        }
+        cronJob.setEnabled(enabled);
+        String text = "The cron job \"" + cronJob.getName() + "\" is now " + (enabled ? "enabled" : "disabled") + ".";
+        this.addEventAndWake(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, text, false));
+        this.logService.info(Team.class, this.labeled(text));
+    }
+
+    // Runs a cron job: adds its prompt as an event from "Cron job" and notes when it ran; every member gets it on its next turn, and it wakes a quiet discussion.
     // Unlike an external event it doesn't resume a paused team, so a job that runs every minute can't retry a failing run (such as on a rate limit) over and over.
     public synchronized void addCronJobEvent(TeamCronJob cronJob) {
 
@@ -236,8 +264,9 @@ public class Team extends Thread {
             return;
         }
 
+        cronJob.setLastRun(DateUtil.nowUTC());
         this.addEventAndWake(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, cronJob.getPrompt(), true));
-        this.logService.info(Team.class, this.labeled("[" + CRON_JOB_SOURCE + " " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
+        this.logService.info(Team.class, this.labeled("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
     }
 
     // The member with the ID, such as "member-3f0c6a8e-..."; null when the team has no such member.
@@ -464,7 +493,7 @@ public class Team extends Thread {
                     prompt.append("[").append(event.getSource()).append("]: ").append(event.getText()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
                     prompt.append("[").append(event.getAuthor().getNameWithTitle()).append(" joined the team]\n");
-                } else if (event.getType() == TeamEvent.Type.MEMBER_ON_CALL_UPDATED) {
+                } else if (event.getType() == TeamEvent.Type.MEMBER_ON_CALL_UPDATED || event.getType() == TeamEvent.Type.CRON_JOB_ENABLED_UPDATED) {
                     prompt.append("[").append(event.getText()).append("]\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_ERROR) {
                     prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText()).append("\n");

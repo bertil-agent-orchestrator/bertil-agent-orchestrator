@@ -197,10 +197,10 @@
             const cronJobs = template === undefined || template.cronJobs === undefined || template.cronJobs === null ? [] : template.cronJobs;
             for( const cronJob of cronJobs ) {
                 try {
-                    await bertilAPI.createTeamCronJob(team.id, cronJob.pattern, cronJob.prompt);
+                    await bertilAPI.createTeamCronJob(team.id, cronJob.name, cronJob.pattern, cronJob.prompt);
                 } catch( error ) {
                     // The team exists by now, so the error says so instead of leaving the user to find a half-built team
-                    errorParagraph.innerText = `The team "${label}" was created, but adding the cron job "${cronJob.pattern}" failed: ${error.message}`;
+                    errorParagraph.innerText = `The team "${label}" was created, but adding the cron job "${cronJob.name}" failed: ${error.message}`;
                     return;
                 }
             }
@@ -322,7 +322,7 @@
     });
 
     bertilComponents.appendHeader2(document.body, {
-        label: "Teams"
+        label: "Current Teams"
     });
 
     const errorParagraph = bertilComponents.appendParagraph(document.body, {

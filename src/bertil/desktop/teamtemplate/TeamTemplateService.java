@@ -79,13 +79,13 @@ public class TeamTemplateService {
             template.cronJobs = new ArrayList<>();
         }
         for (TeamTemplate.CronJob cronJob : template.cronJobs) {
-            if (StringUtil.isEmpty(cronJob.pattern) || StringUtil.isEmpty(cronJob.prompt)) {
-                throw new BertilException("A cron job in the team template \"" + file.getPath() + "\" needs both a pattern and a prompt.");
+            if (StringUtil.isEmpty(cronJob.name) || StringUtil.isEmpty(cronJob.pattern) || StringUtil.isEmpty(cronJob.prompt)) {
+                throw new BertilException("A cron job in the team template \"" + file.getPath() + "\" needs a name, a pattern and a prompt.");
             }
             try {
                 CronUtil.validate(new CronPattern(cronJob.pattern));
             } catch (BertilException exception) {
-                throw new BertilException("A cron job in the team template \"" + file.getPath() + "\" is invalid: " + exception.getMessage());
+                throw new BertilException("The cron job \"" + cronJob.name + "\" in the team template \"" + file.getPath() + "\" is invalid: " + exception.getMessage());
             }
         }
 

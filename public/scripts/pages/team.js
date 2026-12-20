@@ -1,4 +1,4 @@
-// One team's page, team.html?id=<teamID>: its status, the chat (its events), a message box, and a form to add a member.
+// One team's page, team.html?id=<teamID>: its status, the chat (its events), a message box, and forms to add a cron job and a member.
 // The team is fetched again every few seconds; only the parts showing its data are rebuilt, so the inputs keep what the user is typing.
 (() => {
 
@@ -24,7 +24,7 @@
     const USER_SOURCE = "User";
 
     // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
-    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED"];
+    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED", "CRON_JOB_ENABLED_UPDATED"];
 
     // The cost in dollars with 4 decimals, such as "$0.1234", since the server's numbers can carry float noise such as 0.30000000000000004
     const formatCost = ( costUSD ) => {
@@ -56,7 +56,7 @@
             className: "event-time"
         });
 
-        // A member joining or going on or off call is a note, not something said, so it has no author in front
+        // A note, such as a member joining or a cron job being disabled, is, not something said, so it has no author in front
         if( NOTE_EVENT_TYPES.includes(event.type) ) {
             bertilComponents.appendSpan(line, {
                 label: event.text
@@ -292,15 +292,19 @@
         // One row per member, in the order they joined
         for( const member of team.members ) {
             const row = bertilComponents.appendTableRow(table);
-            // The name with its title in brackets, such as "john (senior backend developer)"
             bertilComponents.appendTableCell(row, {
-                label: `${member.name} (${member.title})`,
+                label: member.name,
                 className: "name"
+            });
+
+            // What the member does in the team, such as "Senior backend developer"
+            bertilComponents.appendTableCell(row, {
+                label: member.title
             });
 
             // Yes or No, and a button that switches the member to the other one, then shows the team at once, without waiting for the next refresh
             const onCallCell = bertilComponents.appendTableCell(row, {
-                className: "member-on-call"
+                className: "yes-no"
             });
             bertilComponents.appendSpan(onCallCell, {
                 label: member.onCall ? "Yes" : "No"
@@ -343,9 +347,9 @@
         }
     };
 
-    // Fills the cron jobs table: each job's pattern and the prompt the team gets when it runs.
-    // Rebuilt when a cron job has been added; it has no inputs that would lose what the user typed.
-    const showCronJobs = ( team, parts ) => {
+    // Fills the cron jobs table: each job's name, its pattern, the prompt the team gets when it runs, whether it is enabled with a button that changes it, and when it last ran.
+    // Rebuilt when a cron job has been added or changed, or has run; it has no inputs that would lose what the user typed.
+    const showCronJobs = ( team, teamID, parts ) => {
 
         if( !hasChanged(parts, "cronJobs", team.cronJobs) ) {
             return;
@@ -364,7 +368,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Pattern", "Prompt"] ) {
+        for( const label of ["Name", "Pattern", "Prompt", "Enabled", "Last run"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -374,11 +378,40 @@
         for( const cronJob of team.cronJobs ) {
             const row = bertilComponents.appendTableRow(table);
             bertilComponents.appendTableCell(row, {
+                label: cronJob.name,
+                className: "name"
+            });
+            bertilComponents.appendTableCell(row, {
                 label: cronJob.pattern
             });
             bertilComponents.appendTableCell(row, {
                 label: cronJob.prompt,
                 className: "initial-prompt"
+            });
+
+            // Yes or No, and a button that switches the job to the other one, then shows the team at once, without waiting for the next refresh
+            const enabledCell = bertilComponents.appendTableCell(row, {
+                className: "yes-no"
+            });
+            bertilComponents.appendSpan(enabledCell, {
+                label: cronJob.enabled ? "Yes" : "No"
+            });
+            bertilComponents.appendButton(enabledCell, {
+                label: cronJob.enabled ? "Disable" : "Enable",
+                onclick: async () => {
+                    try {
+                        await bertilAPI.updateTeamCronJobEnabled(teamID, cronJob.id, !cronJob.enabled);
+                        parts.cronJobsError.innerText = "";
+                        await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);
+                    } catch( error ) {
+                        parts.cronJobsError.innerText = `Could not update ${cronJob.name}: ${error.message}`;
+                    }
+                }
+            });
+
+            // The date too, since a job may run only once a day or month; in the user's own time zone
+            bertilComponents.appendTableCell(row, {
+                label: cronJob.lastRun === "" ? "Never" : new Date(cronJob.lastRun).toLocaleString()
             });
         }
     };
@@ -395,7 +428,7 @@
             }
             showTeam(team, parts);
             showMembers(team, teamID, parts);
-            showCronJobs(team, parts);
+            showCronJobs(team, teamID, parts);
             speakNewEvents(team.events, parts);
             parts.error.innerText = "";
         } catch( error ) {
@@ -625,6 +658,66 @@
         }
     };
 
+    // Adds the "Add cron job" form: a short name, a cron pattern and the prompt the team gets every time the pattern matches.
+    const appendAddCronJob = ( parent, teamID, parts ) => {
+
+        bertilComponents.appendHeader2(parent, {
+            label: "Add cron job"
+        });
+
+        bertilComponents.appendParagraph(parent, {
+            label: "The team gets the prompt every time the pattern matches. The pattern has five fields: minute, hour, day of month, month and day of week, in the server's local time."
+        });
+
+        const nameInput = bertilComponents.appendInputText(parent);
+        nameInput.placeholder = "Name, such as \"Report weather\"";
+
+        const patternInput = bertilComponents.appendInputText(parent);
+        patternInput.placeholder = "Pattern, such as \"0 * * * *\" for every hour";
+
+        const promptInput = bertilComponents.appendTextArea(parent);
+        promptInput.placeholder = "Prompt, such as \"Give me a short status update.\"";
+
+        const errorParagraph = bertilComponents.appendParagraph(parent, {
+            className: "error"
+        });
+
+        // Adds the cron job, empties the form and shows the job in the table at once
+        const addCronJob = async () => {
+            const name = nameInput.value.trim();
+            if( name === "" ) {
+                errorParagraph.innerText = "Give the cron job a name.";
+                return;
+            }
+            const pattern = patternInput.value.trim();
+            if( pattern === "" ) {
+                errorParagraph.innerText = "Give the cron job a pattern.";
+                return;
+            }
+            const prompt = promptInput.value.trim();
+            if( prompt === "" ) {
+                errorParagraph.innerText = "Give the cron job a prompt.";
+                return;
+            }
+            try {
+                // The server checks the pattern itself, and its message says what is wrong with it
+                await bertilAPI.createTeamCronJob(teamID, name, pattern, prompt);
+                nameInput.value = "";
+                patternInput.value = "";
+                promptInput.value = "";
+                errorParagraph.innerText = "";
+                await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);
+            } catch( error ) {
+                errorParagraph.innerText = `Could not add the cron job: ${error.message}`;
+            }
+        };
+
+        bertilComponents.appendButton(parent, {
+            label: "Add cron job",
+            onclick: addCronJob
+        });
+    };
+
     // Adds the "Add member" form: a name and an optional initial prompt, which is the new member's brief for its first turn.
     const appendAddMember = ( parent, teamID, parts ) => {
 
@@ -761,7 +854,12 @@
     bertilComponents.appendHeader2(document.body, {
         label: "Cron jobs"
     });
+    parts.cronJobsError = bertilComponents.appendParagraph(document.body, {
+        className: "error"
+    });
     parts.cronJobs = bertilComponents.appendDiv(document.body);
+
+    appendAddCronJob(document.body, teamID, parts);
 
     appendAddMember(document.body, teamID, parts);
 

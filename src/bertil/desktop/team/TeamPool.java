@@ -40,13 +40,16 @@ public class TeamPool {
     }
 
     // Loops over every team and its cron jobs, and gives each job whose pattern matches the time to its team as a CRON_JOB event, which wakes the members.
-    // Meant to be called once a minute; ended teams are skipped.
+    // Meant to be called once a minute; ended teams and disabled jobs are skipped.
     public void triggerCronJobs(LocalDateTime time) {
         for (Team team : this.teams) {
             if (team.isEnded()) {
                 continue;
             }
             for (TeamCronJob cronJob : team.getCronJobs()) {
+                if (!cronJob.isEnabled()) {
+                    continue;
+                }
                 // Every pattern was checked when its job was created, so a failure here is a bug, not bad input
                 try {
                     if (CronUtil.matches(cronJob.getCronPattern(), time)) {

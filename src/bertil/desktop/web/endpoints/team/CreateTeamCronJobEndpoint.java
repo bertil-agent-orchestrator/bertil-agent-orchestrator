@@ -18,11 +18,12 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
         super(pool);
     }
 
-    // Takes the JSON body { "teamID", "pattern", "prompt" } and answers the team's summary. An invalid pattern or an ended team gives a 400.
+    // Takes the JSON body { "teamID", "name", "pattern", "prompt" }, where name is a short name such as "Report weather", and answers the team's summary. An invalid pattern or an ended team gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
         String teamID = requestData.getPostData("teamID", "The team ID is missing.");
+        String name = requestData.getPostData("name", "The name is missing.");
         String pattern = requestData.getPostData("pattern", "The cron pattern is missing.");
         String prompt = requestData.getPostData("prompt", "The prompt is missing.");
 
@@ -34,7 +35,7 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
         }
 
         // TeamCronJob checks the pattern and throws a BertilBadRequestException (a 400) when it is invalid
-        team.addCronJob(new TeamCronJob(new CronPattern(pattern), prompt));
+        team.addCronJob(new TeamCronJob(name, new CronPattern(pattern), prompt));
 
         output.send200JSON(toSummaryJSON(team));
 

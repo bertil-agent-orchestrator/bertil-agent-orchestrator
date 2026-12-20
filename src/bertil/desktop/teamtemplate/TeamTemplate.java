@@ -36,8 +36,11 @@ public class TeamTemplate {
 
     }
 
-    // One scheduled prompt of the template: { "pattern": "0 * * * *", "prompt": "Give the user a weather update." }
+    // One scheduled prompt of the template: { "name": "Report weather", "pattern": "0 * * * *", "prompt": "Give the user a weather update." }
     public static class CronJob {
+
+        // What the job is called, such as "Report weather"
+        public String name;
 
         // When the job runs, as a five-field cron pattern, such as "0 * * * *" for every hour
         public String pattern;

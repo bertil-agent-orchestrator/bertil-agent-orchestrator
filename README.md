@@ -6,7 +6,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 
 - **Teams** have a label, a working directory that every member works in, and an optional shared setting.
 - **Team templates** (`templates/teams/*.json`) are predefined teams, such as a trip planning team with a leader and two experts. The start page creates a team from one with your first message.
-- **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes.
+- **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
 - **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, the short notification in the bottom right corner of Windows, such as when the work is done. It can be a simple message, or come with an information, warning or error icon.
 
@@ -75,7 +75,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
 | `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
 | `create-external-event` | `teamID`, `source`, `text` | The team summary |
-| `create-team-cron-job` | `teamID`, `pattern` (five-field cron), `prompt` | The team summary |
+| `create-team-cron-job` | `teamID`, `name`, `pattern` (five-field cron), `prompt` | The team summary |
+| `update-team-cron-job-enabled` | `teamID`, `cronJobID`, `enabled` (`"true"` or `"false"`) | The cron job |
 | `end-team` | `teamID` | The team summary |
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
 | `create-toast` | `title`, `text`, `type` (optional, for the icon: `"NONE"` by default, `"INFO"`, `"WARNING"` or `"ERROR"`) | The plain text `ok` |
@@ -85,8 +86,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
 
 - **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max is thinking..."` or `"Idle"`), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `ended`, `maxTurns`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
-- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, which gives nobody a turn.
-- **A cron job** has `pattern` and `prompt`.
+- **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call or cron job update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, and enabling or disabling a cron job is a `"CRON_JOB_ENABLED_UPDATED"` event; neither gives anybody a turn.
+- **A cron job** has `id`, `name` (such as `"Report weather"`), `pattern`, `prompt`, `enabled` (`true` by default; a disabled one is skipped until it is enabled again) and `lastRun` (ISO 8601, UTC, or `""` when it has not run yet).
 - **A member** has:
 
 | Field | What it is |

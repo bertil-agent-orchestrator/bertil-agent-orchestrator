@@ -24,7 +24,9 @@ public class TeamEvent {
         // One of the team's cron jobs ran; its text is the job's prompt and its source is "Cron job"
         CRON_JOB,
         // A member was put on call or taken off call; its text says which
-        MEMBER_ON_CALL_UPDATED
+        MEMBER_ON_CALL_UPDATED,
+        // A cron job was enabled or disabled; its text says which
+        CRON_JOB_ENABLED_UPDATED
     }
 
     // A random UUID, so every event can be told apart, such as by the front-end keeping track of which events it has already spoken
@@ -81,7 +83,7 @@ public class TeamEvent {
         return this.time;
     }
 
-    // Who said it; null for events nobody in the team said (the initial team prompt, external events, cron jobs and on call updates).
+    // Who said it; null for events nobody in the team said (the initial team prompt, external events, cron jobs, and on call and cron job updates).
     public TeamMember getAuthor() {
         return this.author;
     }

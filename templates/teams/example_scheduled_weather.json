@@ -11,6 +11,7 @@
     ],
     "cronJobs": [
         {
+            "name": "Report weather",
             "pattern": "*/10 * * * *",
             "prompt": "Give the user a weather update."
         }

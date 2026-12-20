@@ -102,13 +102,25 @@ window.bertilAPI = (() => {
         });
     };
 
-    // Adds a cron job to a team: the team gets the prompt whenever the cron pattern (such as "0 * * * *") matches the server's local time.
-    const createTeamCronJob = async ( teamID, pattern, prompt ) => {
+    // Adds a cron job called name (such as "Report weather") to a team: the team gets the prompt whenever the cron pattern (such as "0 * * * *") matches the server's local time.
+    const createTeamCronJob = async ( teamID, name, pattern, prompt ) => {
         return await request("create-team-cron-job", {
             body: {
                 teamID: teamID,
+                name: name,
                 pattern: pattern,
                 prompt: prompt
+            }
+        });
+    };
+
+    // Enables or disables a team's cron job (enabled is true or false); fails when it already has that value. Resolves to the cron job.
+    const updateTeamCronJobEnabled = async ( teamID, cronJobID, enabled ) => {
+        return await request("update-team-cron-job-enabled", {
+            body: {
+                teamID: teamID,
+                cronJobID: cronJobID,
+                enabled: enabled ? "true" : "false"
             }
         });
     };
@@ -123,7 +135,8 @@ window.bertilAPI = (() => {
         createTeamMember,
         updateTeamMemberOnCall,
         createExternalEvent,
-        createTeamCronJob
+        createTeamCronJob,
+        updateTeamCronJobEnabled
     };
 
 })();

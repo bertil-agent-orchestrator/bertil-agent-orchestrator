@@ -5,6 +5,7 @@ import bertil.desktop.team.*;
 import bertil.desktop.utils.DateUtil;
 import bertil.desktop.web.AbstractEndpoint;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -77,11 +78,17 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // A cron job: its pattern, such as "0 * * * *", and the prompt the team gets when it runs.
-    private static Map<String, Object> toJSON(TeamCronJob cronJob) {
+    // A cron job: its ID, its name, its pattern, such as "0 * * * *", the prompt the team gets when it runs, whether it is enabled, and when it last ran ("" when it has not run yet, so it is never null).
+    protected static Map<String, Object> toJSON(TeamCronJob cronJob) {
         Map<String, Object> json = new LinkedHashMap<>();
+        json.put("id", cronJob.getID());
+        json.put("name", cronJob.getName());
         json.put("pattern", cronJob.getCronPattern().getPattern());
         json.put("prompt", cronJob.getPrompt());
+        json.put("enabled", cronJob.isEnabled());
+        // Read once, since the cron thread may set it in between
+        LocalDateTime lastRun = cronJob.getLastRun();
+        json.put("lastRun", lastRun == null ? "" : DateUtil.toISO8601UTC(lastRun));
         return json;
     }
 
@@ -104,7 +111,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for an on call update.
+    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for an on call or cron job update.
     private static Map<String, Object> toJSON(TeamEvent event) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", event.getID());

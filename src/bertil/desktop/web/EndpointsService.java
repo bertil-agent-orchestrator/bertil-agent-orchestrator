@@ -15,6 +15,7 @@ import bertil.desktop.web.endpoints.team.CreateTeamEndpoint;
 import bertil.desktop.web.endpoints.team.EndTeamEndpoint;
 import bertil.desktop.web.endpoints.team.GetAllTeamsEndpoint;
 import bertil.desktop.web.endpoints.team.GetTeamEndpoint;
+import bertil.desktop.web.endpoints.team.UpdateTeamCronJobEnabledEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberCurrentTaskEndpoint;
 import bertil.desktop.web.endpoints.team.UpdateTeamMemberOnCallEndpoint;
@@ -45,6 +46,7 @@ public class EndpointsService {
         this.endpoints.put("update-team-member-current-task", new UpdateTeamMemberCurrentTaskEndpoint(pool));
         this.endpoints.put("create-external-event", new CreateExternalEventEndpoint(pool));
         this.endpoints.put("create-team-cron-job", new CreateTeamCronJobEndpoint(pool));
+        this.endpoints.put("update-team-cron-job-enabled", new UpdateTeamCronJobEnabledEndpoint(pool));
         this.endpoints.put("end-team", new EndTeamEndpoint(pool));
         // The team templates read from templates/teams/ at startup
         this.endpoints.put("get-all-team-templates", new GetAllTeamTemplatesEndpoint(teamTemplateService));
