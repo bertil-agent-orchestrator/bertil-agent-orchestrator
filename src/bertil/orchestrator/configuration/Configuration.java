@@ -21,7 +21,7 @@ public class Configuration {
     // The most one prompt of an agent may cost in whole US dollars, as Claude Code estimates it
     private final int agentMaxBudgetUSD;
 
-    // The most turns a team runs for before it ends itself, a pass included
+    // The most turns a team takes without the user before it pauses, a pass included; the user's next message starts the count over
     private final int teamMaxTurns;
 
     // The default for how many of a team's members may work at the same time; every team sets its own when it is created
@@ -93,7 +93,7 @@ public class Configuration {
         return this.agentMaxBudgetUSD;
     }
 
-    // The most turns a team runs for before it ends itself.
+    // The most turns a team takes without the user before it pauses.
     public int getTeamMaxTurns() {
         return this.teamMaxTurns;
     }

@@ -10,8 +10,9 @@ import bertil.orchestrator.utils.UUIDUtil;
 
 import java.time.LocalDateTime;
 
-// One Bertil taking part in a team: a name, one conversation with an agent, and how far it has read in the team.
-// The team gives every member a Java thread of its own, which calls prompt() when there is something new for it (see Team.runMember).
+// One Bertil taking part in a team: a name, one conversation with an agent, its own thread, and how far it has read in the team.
+// The member owns its thread: the team starts it with startThread() when the member joins, running Team.runMember, which gives the member its turns; kill() ends both the agent and the thread.
+// It holds a Thread rather than being one, since Thread's final getName() returns a String and would clash with the member's own, and a Thread would expose start(), run() and the rest to every caller.
 public class TeamMember {
 
     // The name of a member, such as "Max"; validate() checks its length. Its own type so the rules of a name are kept in one place.
@@ -52,6 +53,9 @@ public class TeamMember {
 
     // The one agent conversation of this member, whichever agent it is; every prompt continues the same conversation
     private final AgentInstance agentInstance;
+
+    // The member's own thread, which runs its turns; null until the team starts it. Volatile, since kill() can run on another thread than the one that started it
+    private volatile Thread thread;
 
     // A private brief sent only on the member's first turn, such as "Open the show."; "" for none, never null
     private final String initialPrompt;
@@ -294,9 +298,23 @@ public class TeamMember {
         return this.agentInstance.getTotalTurns();
     }
 
-    // Stops the member for good: kills a running prompt and refuses later ones. Returns at once.
-    public void stop() {
+    // Starts the member's own thread, which runs what the team gives it (Team.runMember) under the given name, such as "Trip planning / Sarah". Only the team calls it, once, when the member joins.
+    void startThread(Runnable runnable, String threadName) {
+        if (this.thread != null) {
+            throw new IllegalStateException("The thread of \"" + this.name + "\" has already been started.");
+        }
+        this.thread = new Thread(runnable, threadName);
+        this.thread.start();
+    }
+
+    // Kills the member for good: kills its agent, which ends a running prompt and refuses later ones, and interrupts its thread, so the thread stops at once instead of on its next tick.
+    // Returns at once without waiting for the thread, since the caller may hold the team's lock, which the thread needs to finish its turn.
+    public void kill() {
         this.agentInstance.kill();
+        Thread thread = this.thread;
+        if (thread != null) {
+            thread.interrupt();
+        }
     }
 
 }

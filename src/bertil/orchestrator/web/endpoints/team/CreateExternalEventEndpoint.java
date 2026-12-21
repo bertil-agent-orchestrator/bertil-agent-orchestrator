@@ -1,6 +1,5 @@
 package bertil.orchestrator.web.endpoints.team;
 
-import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.team.Team;
 import bertil.orchestrator.team.TeamEvent;
@@ -18,7 +17,7 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "source", "text" }, such as { "source": "User", "text": "Steve, what's left?" }, and answers the team's summary.
-    // The members find it on their next tick. A team that has ended gives a 400, since the event would never reach anyone.
+    // The members find it on their next tick.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -32,10 +31,6 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // Checked here, since the team itself only logs and ignores an event after it has ended
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so the event was not created.");
-        }
 
         team.addExternalEvent(source, text);
 

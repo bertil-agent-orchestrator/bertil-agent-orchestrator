@@ -25,7 +25,7 @@ public class UpdateTeamNeedsUserEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "needsUser" }, such as "Should I use Postgres or SQLite?", or "" to clear it, and answers the team's summary. A new question is also shown as a toast.
-    // A 400 when needsUser is missing, when the team doesn't exist, or when it has ended.
+    // A 400 when needsUser is missing or when the team doesn't exist.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 

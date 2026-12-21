@@ -2,7 +2,6 @@ package bertil.orchestrator.web.endpoints.team;
 
 import bertil.orchestrator.team.TeamPool;
 import bertil.orchestrator.team.Team;
-import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.web.ConnectionData;
 import bertil.orchestrator.web.ExchangeOutput;
@@ -17,7 +16,7 @@ public class UpdateTeamCurrentTaskEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "currentTask" }, such as "Reviewing version 9, 2 of 3 parts done", or "" to clear it, and answers the team's summary.
-    // A 400 when currentTask is missing, when the team doesn't exist, or when it has ended.
+    // A 400 when currentTask is missing or when the team doesn't exist.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -27,10 +26,6 @@ public class UpdateTeamCurrentTaskEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // An ended team takes no more turns, so it isn't working on anything
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so it was not updated.");
-        }
 
         team.setCurrentTask(currentTask);
 

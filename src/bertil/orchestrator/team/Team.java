@@ -69,18 +69,21 @@ public class Team {
     // How many turns have been started, a pass included; only read and changed under the lock
     private int turns;
 
-    // Set by end(); the members' threads stop and an ended team takes no more members
-    private volatile boolean ended;
+    // How many turns have been started since the user last wrote, a pass included; the user's message sets it back to 0, and at maxTurns the team pauses. Only read and changed under the lock
+    private int turnsWithoutUser;
 
-    // Set when a member's run fails (such as on a rate limit): nobody gets a new turn until the next external event (such as the user's message) clears it; turns already running may finish.
-    // Without it, the failed member would be given its turn again at once and fail over and over
+    // Set by deleteAllMembers(), just before the team is deleted, so no member can be added in between and run on a team nobody can reach anymore
+    private volatile boolean allMembersDeleted;
+
+    // Set when a member's run fails (such as on a rate limit) or after maxTurns turns without the user: nobody gets a new turn until the next external event (such as the user's message) clears it;
+    // turns already running may finish. Without it, a failed member would be given its turn again at once and fail over and over, and members could keep talking to each other forever
     private volatile boolean paused;
 
-    // Whose failed run paused the team, for the status; only used while it is paused
-    private String failedMemberName = "";
+    // Why the team is paused, for the status and the log, such as "Max's run failed" or "200 turns without the user"; only used while it is paused
+    private String pauseReason = "";
 
-    // What the team is doing right now, for the UI: "Max and Sarah are thinking..." while members' prompts run, "Paused: Max's run failed" after a failure,
-    // "Idle" otherwise, and "Ended" once it has ended. Written by updateStatus; volatile, since other threads (such as an endpoint) read it without the lock
+    // What the team is doing right now, for the UI: "Max and Sarah are thinking..." while members' prompts run, "Paused: Max's run failed" or "Paused: 200 turns without the user" while paused,
+    // and "Idle" otherwise. Written by updateStatus; volatile, since other threads (such as an endpoint) read it without the lock
     private volatile String status;
 
     // What the team says it is working on and how far it has come, such as "Reviewing version 9, 2 of 3 parts done"; "" for none, never null. Reported by a member, usually the leader.
@@ -101,7 +104,7 @@ public class Team {
     // label is what it is called, such as "Pre-game show". workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
     // each member still has its own initial system prompt for who it is. maxMembers is the most members it may have;
-    // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the discussion runs for before it ends. maxConcurrentWorkers is how many members may work at the same time, at least 1.
+    // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the members may take without the user before the team pauses. maxConcurrentWorkers is how many members may work at the same time, at least 1.
     public Team(LogService logService, String label, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
         // Fail fast: without a label, the log can't tell this team from the others
         if (StringUtil.isEmpty(label)) {
@@ -119,7 +122,7 @@ public class Team {
         if (maxMembers < 1) {
             throw new IllegalArgumentException("A team must allow at least one member, not " + maxMembers + ".");
         }
-        // Fail fast: a discussion without a single turn is a mistake in the caller
+        // Fail fast: a team that pauses before its first turn is a mistake in the caller
         if (maxTurns < 1) {
             throw new IllegalArgumentException("A team must allow at least one turn, not " + maxTurns + ".");
         }
@@ -141,7 +144,8 @@ public class Team {
         this.cronJobs = new CopyOnWriteArrayList<>();
         this.thinking = new ArrayList<>();
         this.turns = 0;
-        this.ended = false;
+        this.turnsWithoutUser = 0;
+        this.allMembersDeleted = false;
         this.paused = false;
         this.status = "Idle";
 
@@ -199,12 +203,12 @@ public class Team {
 
     // Adds a member and starts its thread, so it gets its first turn at once if it has something to answer (its initial prompt, or what was said before it joined).
     // Throws a BertilMaxTeamMembersReachedException when the team already has its maximum number of members, and a BertilDuplicateTeamMemberNameException when a member has the same name.
-    // Synchronized with end(), so no member can be added while the team is ending.
+    // Synchronized with deleteAllMembers(), so no member can be added while the team is being deleted.
     public synchronized void addMember(TeamMember member) throws BertilMaxTeamMembersReachedException, BertilDuplicateTeamMemberNameException {
 
-        // Fail fast: an ended team is over, so a new member would be a mistake in the caller
-        if (this.ended) {
-            throw new IllegalStateException("Team \"" + this.id + "\" has ended, so no member can be added.");
+        // Fail fast: the team is being deleted, so a new member would run on a team nobody can reach
+        if (this.allMembersDeleted) {
+            throw new IllegalStateException("Team \"" + this.id + "\" is being deleted, so no member can be added.");
         }
 
         // Stopped members still count: the cap is on how many the team has had, so the list can't grow past it
@@ -227,25 +231,21 @@ public class Team {
 
         this.members.add(member);
 
-        // Started last, so the member can't take a turn before its joined event is in place. A thread in the team rather than TeamMember being one, since Thread has its own getName() and stop(), which can't be overridden.
+        // Started last, so the member can't take a turn before its joined event is in place. The member owns the thread, so killing the member stops it too.
         // Named after the team and the member, so it is easy to find in thread dumps and the debugger
-        new Thread(() -> this.runMember(member), this.label + " / " + member.getName()).start();
+        member.startThread(() -> this.runMember(member), this.label + " / " + member.getName());
     }
 
     // Adds an event from outside the discussion, such as a message from the user ("User") or a game feed ("Game feed"); every member gets it on its next turn.
     // The text is a TeamEvent.EventText, so its length is checked by its own type before it gets here; the event keeps that type.
-    // Gives the members something to answer, so external systems can trigger them, and resumes a paused one. Ignored, with a warning, once the team has ended.
+    // Gives the members something to answer, so external systems can trigger them, and resumes a paused one.
     // Synchronized with the pause in failTurn, so an event that arrives while a run fails can't be followed by a pause that ignores it.
     public synchronized void addExternalEvent(String source, TeamEvent.EventText text) {
 
-        if (this.ended) {
-            this.logService.warning(Team.class, this.labeled("The discussion has ended, so the external event from \"" + source + "\" was ignored."));
-            return;
-        }
-
-        // The user answered, so the team no longer waits for them; other sources, such as a game feed, answer nothing
+        // The user answered, so the team no longer waits for them and the members get maxTurns new turns; other sources, such as a game feed, do neither
         if (USER_SOURCE.equals(source)) {
             this.needsUser = "";
+            this.turnsWithoutUser = 0;
         }
 
         // Someone from outside spoke, so the members get to try again
@@ -293,11 +293,6 @@ public class Team {
     // Runs a cron job: adds its prompt as an event from "Cron job" and notes when it ran; every member gets it on its next turn.
     // Unlike an external event it doesn't resume a paused team, so a job that runs every minute can't retry a failing run (such as on a rate limit) over and over.
     public synchronized void addCronJobEvent(TeamCronJob cronJob) {
-
-        if (this.ended) {
-            return;
-        }
-
         cronJob.setLastRun(DateUtil.nowUTC());
         this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, new TeamEvent.EventText(cronJob.getPrompt()), true));
         this.logService.info(Team.class, this.labeled("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
@@ -344,11 +339,12 @@ public class Team {
         this.logService.appendTeamChat(this.id, event.getTime(), event.getType().name(), author, event.getText().toString());
     }
 
-    // What each member's own thread does, once per tick from when it joins until the team ends: checks whether there is something new for the member, and if so gives it a turn.
+    // What each member's own thread does, once per tick from when it joins until the member is killed: checks whether there is something new for the member, and if so gives it a turn.
     // Nothing wakes the threads: a new event is simply there the next time each of them checks.
     private void runMember(TeamMember member) {
 
-        while (!this.ended) {
+        // A killed member's agent refuses every prompt for good, so its thread stops too
+        while (member.getStatus() != TeamMemberStatus.KILLED) {
 
             String reason = this.startTurn(member);
 
@@ -368,17 +364,18 @@ public class Team {
             }
 
             // Also after a turn, which gives a waiting member the chance to take the free place first
+            // An interrupt means the member was killed (TeamMember.kill), so the thread stops at once instead of waiting for the loop condition
             try {
                 Thread.sleep(MEMBER_TICK_INTERVAL_MS);
             } catch (InterruptedException exception) {
-                // Nothing interrupts these threads on purpose; the loop condition decides what happens next
+                break;
             }
 
             member.countDownRest();
 
         }
 
-        this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" stops, since the team has ended."));
+        this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" stops, since it was killed."));
 
     }
 
@@ -386,17 +383,9 @@ public class Team {
     // The check and taking the place happen under the same lock, so two members can't both take the last place.
     private synchronized String startTurn(TeamMember member) {
 
-        if (this.ended) {
-            return "the team has ended";
-        }
-
-        // When the last turn has been given out, the turns still running may finish, and then the team ends
-        if (this.turns >= this.maxTurns) {
-            if (this.thinking.isEmpty()) {
-                this.end();
-            }
-            member.setStatusBetweenTurns(TeamMemberStatus.IDLE);
-            return "the team has taken its " + this.maxTurns + " turns";
+        // After maxTurns turns without the user the team pauses, so members can't keep talking to each other forever; the turns still running may finish, and the user's next message resumes it
+        if (this.turnsWithoutUser >= this.maxTurns && !this.paused) {
+            this.pause(this.maxTurns + " turns without the user");
         }
 
         String reason = this.getReasonNotToAct(member);
@@ -429,8 +418,9 @@ public class Team {
         member.setStatusBetweenTurns(TeamMemberStatus.IDLE);
         this.thinking.add(member);
         this.turns++;
+        this.turnsWithoutUser++;
         this.updateStatus();
-        this.logService.info(Team.class, this.labeled("Turn " + this.turns + " of " + this.maxTurns + ": \"" + member.getName() + "\"."));
+        this.logService.info(Team.class, this.labeled("Turn " + this.turns + " (" + this.turnsWithoutUser + " of " + this.maxTurns + " without the user): \"" + member.getName() + "\"."));
         return "";
     }
 
@@ -471,10 +461,8 @@ public class Team {
 
     // Works out the status from what is going on; called under the lock every time that changes.
     private void updateStatus() {
-        if (this.ended) {
-            this.status = "Ended";
-        } else if (this.paused) {
-            this.status = "Paused: " + this.failedMemberName + "'s run failed";
+        if (this.paused) {
+            this.status = "Paused: " + this.pauseReason;
         } else if (this.thinking.isEmpty()) {
             this.status = "Idle";
         } else {
@@ -494,7 +482,7 @@ public class Team {
     // Only events that should be acted on count; the others (such as a join or a failed run) are passed on with the next prompt, but give nobody a turn.
     private String getReasonNotToAct(TeamMember member) {
         if (this.paused) {
-            return "the team is paused after " + this.failedMemberName + "'s failed run";
+            return "the team is paused: " + this.pauseReason;
         }
         if (!member.isOnCall()) {
             return "it is off call";
@@ -544,8 +532,8 @@ public class Team {
         try {
             result = member.prompt(prompt);
         } catch (BertilException exception) {
-            // A prompt killed by end() throws too, but that is expected, not a failure
-            if (this.ended) {
+            // A prompt killed by TeamMember.kill() throws too, but that is expected, not a failure
+            if (member.getStatus() == TeamMemberStatus.KILLED) {
                 return;
             }
             this.logService.error(Team.class, this.labeled("\"" + member.getName() + "\" could not take the turn: " + exception.getMessage() + " " + exception.getMetadata()));
@@ -582,7 +570,8 @@ public class Team {
     // Synchronized with addExternalEvent, so an external event can't slip in between the check and the pause.
     private synchronized void failTurn(TeamMember member, String reason, int eventCount) {
 
-        if (this.ended) {
+        // A killed member's turn ends with an error too, but nobody is left to read it
+        if (member.getStatus() == TeamMemberStatus.KILLED) {
             return;
         }
 
@@ -597,10 +586,16 @@ public class Team {
             }
         }
 
+        this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason));
+        this.pause(member.getName() + "'s run failed");
+    }
+
+    // Pauses the team with the reason, such as "Max's run failed": nobody starts a new turn until the next external event resumes it. Called under the lock.
+    private void pause(String reason) {
         this.paused = true;
-        this.failedMemberName = member.getName().toString();
+        this.pauseReason = reason;
         this.updateStatus();
-        this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason + " The discussion is paused until the next external event."));
+        this.logService.warning(Team.class, this.labeled("The discussion is paused until the next external event: " + reason + "."));
     }
 
     // The prompt for the member's turn, with the new ones among the team's first eventCount events: its initial prompt on the first turn, then the new events as plain text lines, then whose turn it is and what the user sees as its current task.
@@ -649,27 +644,31 @@ public class Team {
         return prompt.toString();
     }
 
-    // Ends the team and every member in it, at once: every running prompt is killed, and the members' threads stop on their next tick.
-    // The members and events stay, so the team still shows who took part and what was said. Calling it again does nothing.
-    public synchronized void end() {
+    // Deletes every member (see deleteMember), so nothing of the team runs anymore. Called by TeamPool.deleteTeam just before the team is removed from the pool;
+    // no member can be added afterwards. Calling it again does nothing.
+    public synchronized void deleteAllMembers() {
 
-        if (this.ended) {
+        if (this.allMembersDeleted) {
             return;
         }
+        this.allMembersDeleted = true;
 
-        this.ended = true;
-        this.updateStatus();
-        // Nobody is left to read an answer
-        this.needsUser = "";
+        // Logged first, while the members and their totals are still there
+        this.logService.info(Team.class, this.labeled("Deleting every member of team \"" + this.id + "\": " + this.members.size() + " members, " + this.events.size() + " events, " + this.getTotalTurns() + " agent turns and $" + NumberUtil.toPlainString(this.getTotalCost(), 8) + "."));
 
+        // The list is a CopyOnWriteArrayList, so removing members while looping over it is safe
         for (TeamMember member : this.members) {
-            member.stop();
+            this.deleteMember(member);
         }
-
-        this.logService.info(Team.class, this.labeled("Team \"" + this.id + "\" ended with " + this.members.size() + " members, " + this.events.size() + " events, " + this.getTotalTurns() + " agent turns and $" + NumberUtil.toPlainString(this.getTotalCost(), 8) + "."));
     }
 
-    // What the team is doing right now: "Max and Sarah are thinking...", "Paused: Max's run failed", "Idle" or "Ended".
+    // Deletes one member: kills it (its agent, with any running prompt, and its thread, which stops at once) and removes it from the team. Its messages stay in the events.
+    private synchronized void deleteMember(TeamMember member) {
+        member.kill();
+        this.members.remove(member);
+    }
+
+    // What the team is doing right now: "Max and Sarah are thinking...", "Paused: Max's run failed", "Paused: 200 turns without the user" or "Idle".
     public String getStatus() {
         return this.status;
     }
@@ -691,22 +690,14 @@ public class Team {
 
     // Sets what the team needs the user for; "" clears it, never null. Returns whether it is a new question, so the caller can tell the user once and not again when a member repeats it.
     // Adds no event and doesn't pause the team: the member asks in the discussion too, and the others can go on with what doesn't depend on the answer.
-    // Synchronized with end() and addExternalEvent(), so it can't be set on an ended team. The newest question replaces an older one.
-    public synchronized boolean setNeedsUser(String needsUser) throws BertilBadRequestException {
-        if (this.ended) {
-            throw new BertilBadRequestException("Team \"" + this.label + "\" has ended, so it was not updated.");
-        }
+    // Synchronized with addExternalEvent(), which clears it when the user writes. The newest question replaces an older one.
+    public synchronized boolean setNeedsUser(String needsUser) {
         boolean isNew = !needsUser.isEmpty() && !needsUser.equals(this.needsUser);
         this.needsUser = needsUser;
         if (isNew) {
             this.logService.info(Team.class, this.labeled("Needs the user: " + needsUser));
         }
         return isNew;
-    }
-
-    // Whether end() has been called.
-    public boolean isEnded() {
-        return this.ended;
     }
 
     // The cost of the whole discussion so far, in USD: every member's prompts added up.

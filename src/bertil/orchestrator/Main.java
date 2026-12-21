@@ -160,8 +160,8 @@ public class Main {
             // Logged first, so the log shows the server stopped on purpose
             logService.info(Main.class, "Shutdown hook initiated.");
 
-            // Ends every team the normal way first, which kills each member's running claude
-            pool.endAll();
+            // Deletes every team the normal way first, which kills each member's running claude and its thread
+            pool.deleteAllTeams();
 
             // Fail-safe for anything the pool missed: a child process does not die with the JVM on Windows, so a claude in the middle of a prompt would keep running (and using Claude) with nobody reading its answer.
             // descendants() includes the children's own children, such as the commands a claude was running.

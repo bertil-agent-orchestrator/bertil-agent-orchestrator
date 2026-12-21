@@ -76,7 +76,7 @@ window.bertilAPI = (() => {
         return await response.json();
     };
 
-    // Every team, without members or events: { teams: [ { id, label, status, ended, memberCount, totalTurns, totalCostUSD, ... } ] }.
+    // Every team, without members or events: { teams: [ { id, label, status, memberCount, totalTurns, totalCostUSD, ... } ] }.
     const getAllTeams = async () => {
         return await request("get-all-teams");
     };
@@ -183,6 +183,15 @@ window.bertilAPI = (() => {
         });
     };
 
+    // Ends the team, killing every member's running claude, and removes it from the server; its log files stay. Answers the team's last summary.
+    const deleteTeam = async ( teamID ) => {
+        return await request("delete-team", {
+            body: {
+                teamID: teamID
+            }
+        });
+    };
+
     // Only these functions are exposed on window.bertilAPI; request stays private to the self-invoking function
     return {
         setToken,
@@ -197,6 +206,7 @@ window.bertilAPI = (() => {
         createExternalEvent,
         createTeamCronJob,
         updateTeamCronJobEnabled,
+        deleteTeam,
         updateTeamNeedsUser
     };
 

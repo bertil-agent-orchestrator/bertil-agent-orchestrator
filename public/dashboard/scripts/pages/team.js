@@ -305,7 +305,7 @@
         speak(toSpokenText(latest));
     };
 
-    // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting (12 s)", "🟢 Idle" or "⚪ Killed" (its team has ended).
+    // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting (12 s)", "🟢 Idle" or "⚪ Killed" (its team is being deleted).
     // The circles show at a glance who is busy; white for killed, since a black one can't be seen on the dark page.
     // Says nothing about being on call, which has its own column, since a member taken off call during its turn still finishes it.
     const toActivityText = ( member ) => {
@@ -854,6 +854,47 @@
         });
     };
 
+    // Adds the "Delete team" section: a button that, after the user confirms, ends the team and removes it from the server, then goes back to the start page, since the team's page has nothing left to show.
+    // The team's log files stay on the server.
+    const appendDeleteTeam = ( parent, teamID, parts ) => {
+
+        bertilComponents.appendHeader2(parent, {
+            label: "Delete team"
+        });
+
+        bertilComponents.appendParagraph(parent, {
+            label: "Stops every member at once and removes the team from the server. The chat log stays in the server's log folder. This can't be undone."
+        });
+
+        const errorParagraph = bertilComponents.appendParagraph(parent, {
+            className: "error"
+        });
+
+        // Asks first, since a deleted team can't be brought back; the refresh and the speech are stopped before leaving, so nothing asks for the deleted team or keeps talking
+        const deleteTeam = async () => {
+            const label = parts.title.innerText;
+            if( !window.confirm(`Delete the team "${label}"? Every member is stopped at once, and this can't be undone.`) ) {
+                return;
+            }
+            try {
+                await bertilAPI.deleteTeam(teamID);
+            } catch( error ) {
+                errorParagraph.innerText = `Could not delete the team: ${error.message}`;
+                return;
+            }
+            clearTimeout(parts.refreshTimer);
+            if( "speechSynthesis" in window ) {
+                window.speechSynthesis.cancel();
+            }
+            window.location.href = "/dashboard/";
+        };
+
+        bertilComponents.appendButton(parent, {
+            label: "Delete team",
+            onclick: deleteTeam
+        });
+    };
+
     // Builds the page for the team in the URL, then shows the team, which keeps refreshing it
     const teamID = bertilQPS.getQueryParameter("id");
 
@@ -917,6 +958,9 @@
     appendAddCronJob(document.body, teamID, parts);
 
     appendAddMember(document.body, teamID, parts);
+
+    // Last on the page, away from the everyday controls, since it can't be undone
+    appendDeleteTeam(document.body, teamID, parts);
 
     // Keeps the page's speech from getting stuck for as long as the page is open
     watchSpeech();

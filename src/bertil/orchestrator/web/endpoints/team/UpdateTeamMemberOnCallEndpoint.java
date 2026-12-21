@@ -18,7 +18,7 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "memberID", "onCall": "true" or "false" } and answers the member.
-    // A 400 when the member already has that value, when the team or member doesn't exist, or when the team has ended.
+    // A 400 when the member already has that value or when the team or member doesn't exist.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -28,10 +28,6 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // An ended team takes no more turns, so putting a member in it on call or off call would mean nothing
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
-        }
 
         TeamMember member = team.getMember(memberID);
         if (member == null) {

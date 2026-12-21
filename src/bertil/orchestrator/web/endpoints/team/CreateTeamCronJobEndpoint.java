@@ -18,7 +18,7 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
         super(pool);
     }
 
-    // Takes the JSON body { "teamID", "name", "pattern", "prompt" }, where name is a short name such as "Report weather", and answers the team's summary. An invalid pattern or an ended team gives a 400.
+    // Takes the JSON body { "teamID", "name", "pattern", "prompt" }, where name is a short name such as "Report weather", and answers the team's summary. An invalid pattern gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -29,10 +29,6 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // An ended team never runs its cron jobs, so adding one is the client's mistake
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so it can't get a cron job.");
-        }
 
         // TeamCronJob checks the pattern and throws a BertilBadRequestException (a 400) when it is invalid
         team.addCronJob(new TeamCronJob(name, new CronPattern(pattern), prompt));

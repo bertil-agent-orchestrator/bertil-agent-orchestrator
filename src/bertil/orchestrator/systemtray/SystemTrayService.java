@@ -86,7 +86,7 @@ public class SystemTrayService {
         this.desktopNotificationService.showToast(title, text, silent, persistent);
     }
 
-    // The icon's menu (right click on Windows, any click on macOS): Open dashboard, a divider, then Exit, which stops the server through the shutdown hook in Main, so every team is ended too.
+    // The icon's menu (right click on Windows, any click on macOS): Open dashboard, a divider, then Exit, which stops the server through the shutdown hook in Main, so every team is deleted too.
     private PopupMenu createMenu() {
 
         // Also in the menu, since on macOS the first click opens the menu, so a double click never reaches the icon

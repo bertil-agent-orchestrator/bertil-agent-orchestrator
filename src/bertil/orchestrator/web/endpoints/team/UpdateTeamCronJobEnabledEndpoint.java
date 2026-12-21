@@ -18,7 +18,7 @@ public class UpdateTeamCronJobEnabledEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "cronJobID", "enabled": "true" or "false" } and answers the cron job.
-    // A 400 when the job already has that value, when the team or job doesn't exist, or when the team has ended.
+    // A 400 when the job already has that value or when the team or job doesn't exist.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -28,10 +28,6 @@ public class UpdateTeamCronJobEnabledEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // An ended team never runs its cron jobs, so enabling or disabling one would mean nothing
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so the cron job was not updated.");
-        }
 
         TeamCronJob cronJob = team.getCronJob(cronJobID);
         if (cronJob == null) {

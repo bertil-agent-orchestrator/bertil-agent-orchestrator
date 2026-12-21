@@ -18,7 +18,7 @@ public class UpdateTeamMemberCurrentTaskEndpoint extends AbstractTeamEndpoint {
     }
 
     // Takes the JSON body { "teamID", "memberID", "currentTask" }, such as "Reviewing WebServerService for security issues", or "" to clear it, and answers the member.
-    // A 400 when currentTask is missing, when the team or member doesn't exist, or when the team has ended.
+    // A 400 when currentTask is missing or when the team or member doesn't exist.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
@@ -29,10 +29,6 @@ public class UpdateTeamMemberCurrentTaskEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-        // An ended team takes no more turns, so nobody in it is working on anything
-        if (team.isEnded()) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has ended, so the member was not updated.");
-        }
 
         TeamMember member = team.getMember(memberID);
         if (member == null) {

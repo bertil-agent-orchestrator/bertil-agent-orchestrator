@@ -10,6 +10,6 @@ public enum TeamMemberStatus {
     RESTING,
     // The member's agent is answering a prompt
     WORKING,
-    // The team has ended, so the member never gets another turn
+    // The member was killed (its team is being deleted), so it never gets another turn
     KILLED
 }
