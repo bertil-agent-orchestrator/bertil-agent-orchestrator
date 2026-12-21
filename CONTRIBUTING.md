@@ -17,7 +17,7 @@ Open an issue with what you did, what you expected and what happened instead. Th
 
 ## Building and testing
 
-There is no build tool: the dependencies are jars in `libs/`. On Windows, `start.bat` compiles and starts the server. Elsewhere, see the README. `-encoding UTF-8` is required when compiling.
+There is no build tool: the dependencies are jars in `libs/`. On Windows, `start.bat` compiles and starts the server; on macOS and Linux, `start.sh` does. `-encoding UTF-8` is required when compiling.
 
 There are no automated tests yet. A few things to keep in mind when you try a change:
 

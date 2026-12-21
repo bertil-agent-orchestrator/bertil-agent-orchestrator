@@ -45,7 +45,7 @@ These apply to all source code (Java, JavaScript, HTML, CSS):
 
 There is no Maven or Gradle. The project is an IntelliJ module (its `.iml` file is git-ignored) with sources in `src/` and dependency jars checked into `libs/` (Undertow, Gson, SnakeYAML, commons-io, commons-lang3). There are no automated tests. `releases/META-INF/MANIFEST.MF` (`Main-Class: bertil.orchestrator.Main`) is used when packaging a jar. The version is `Version.VERSION`.
 
-`start.bat` compiles into `out/` and starts the server. The `claude` processes the server starts use the default Claude Code data folder (`~/.claude`) and the user's own login. `start.bat` has a commented-out line that would set `CLAUDE_CONFIG_DIR` to `claude_sessions/` (git-ignored) instead, which needs a separate login there.
+`start.bat` (Windows) and `start.sh` (macOS and Linux, executable, `:` as the classpath separator) compile into `out/` and start the server; keep the two in step. The `claude` processes the server starts use the default Claude Code data folder (`~/.claude`) and the user's own login. Both have a commented-out line that would set `CLAUDE_CONFIG_DIR` to `claude_sessions/` (git-ignored) instead, which needs a separate login there.
 
 Or compile and run by hand (Git Bash; the classpath separator is `;` on Windows):
 

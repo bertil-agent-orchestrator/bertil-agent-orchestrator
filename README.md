@@ -27,9 +27,9 @@ The dependencies (Undertow, Gson, SnakeYAML, Apache Commons IO and Lang) are che
 
 ## Start
 
-On Windows, run `start.bat`. It compiles the server into `out/` and starts it.
+On Windows, run `start.bat`; on macOS (or Linux), run `./start.sh`. Both compile the server into `out/` and start it.
 
-On other systems, compile and run by hand from the project folder (the classpath separator is `:` there, `;` on Windows):
+Or compile and run by hand from the project folder (the classpath separator is `:` there, `;` on Windows):
 
 ```sh
 CP=$(ls libs/*/*.jar | tr '\n' ':')
