@@ -45,7 +45,7 @@ public class TeamService {
         // Absolute, so claude finds the file whatever folder it runs in
         this.claudeSettingsFilePath = Path.of("claude-settings.json").toAbsolutePath().toString();
         // Forward slashes, since the path goes into a Bash command, where a backslash would be an escape
-        this.tokenFilePath = Path.of("config", "webserver.authentication.token.yaml").toAbsolutePath().toString().replace('\\', '/');
+        this.tokenFilePath = Path.of("config", "base.yaml").toAbsolutePath().toString().replace('\\', '/');
     }
 
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.
@@ -121,7 +121,7 @@ public class TeamService {
         String serverURL = "http://127.0.0.1:" + this.configuration.getWebserverPort() + "/";
         initialSystemPrompt += "\nThe Bertil Agent Orchestrator server that runs your team is at " + serverURL + ".";
         // Every call to the server must send the token, which the Bash command reads from its file, so the token itself never goes into a prompt or a log
-        String authorizationHeader = " -H \"Authorization: Bearer $(sed -n 's/^value: \"\\(.*\\)\"$/\\1/p' \"" + this.tokenFilePath + "\")\"";
+        String authorizationHeader = " -H \"Authorization: Bearer $(sed -n 's/^ *authenticationToken: \"\\(.*\\)\"$/\\1/p' \"" + this.tokenFilePath + "\")\"";
         initialSystemPrompt += "\nThe server's token is in the file \"" + this.tokenFilePath + "\". Send it in every call to the server with the Authorization header in the curl calls below, which reads it from that file.";
         // Here rather than in the templates, since every member may report, also one the user or another member adds, and only the server knows its ID
         initialSystemPrompt += "\nIf you want, you can show the user what you are working on, in a few words, when you start on something that takes a while:";

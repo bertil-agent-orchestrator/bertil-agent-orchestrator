@@ -98,7 +98,7 @@ Summary: 3 high, 5 medium, 13 low, 15 info (36 findings after merging duplicates
 - Fix: limit sizes (for example 10,000 characters for text, 200 for names, labels and titles, 100,000 for prompts and questions), lower the body limit to about 1 MB, check `Content-Type` before reading the body, and consider paging events in `get-team`.
 
 ### L7. No overall spending cap
-- File: `config/agent.max.budget.usd.yaml` (per prompt, 100); `config/team.max.turns.yaml` (240,000); `config/agent.max.turns.yaml` (10,000) [priya 14, sarah L11]
+- File: `config/base.yaml`: `agent.maxBudgetUSD` (per prompt, 100), `team.maxTurns` (240,000) and `agent.maxTurns` (10,000) [priya 14, sarah L11]
 - Problem: the limits are per prompt and per team. Nothing limits the number of teams or members or their total spend, so a loop of members can use up the user's plan.
 - Fix: add a server-wide team and member cap, and a total budget (`team.max.budget.usd`) that ends the team when reached, with a lower default.
 

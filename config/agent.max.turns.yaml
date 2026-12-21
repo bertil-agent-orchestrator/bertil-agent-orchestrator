@@ -1,3 +1,0 @@
-# The most Claude turns a member may take in one turn of the discussion; every tool call is one.
-# A whole number of at least 1.
-value: "10000"

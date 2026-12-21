@@ -17,12 +17,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-// Team templates: predefined teams kept in the project as YAML files in templates/teams/, such as templates/teams/example_trip_planner.yaml,
+// Team templates: predefined teams kept in the project as YAML files in team_templates/, such as team_templates/example_trip_planner.yaml,
 // so a team can be created from a template instead of adding every member by hand. They are read once, at startup.
 public class TeamTemplateService {
 
     // Where the team templates are, relative to the project folder the server runs from
-    private static final String TEMPLATES_DIRECTORY = "templates/teams";
+    private static final String TEMPLATES_DIRECTORY = "team_templates";
 
     private final LogServiceInterface logService;
 

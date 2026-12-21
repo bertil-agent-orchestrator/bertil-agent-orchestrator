@@ -16,10 +16,10 @@
 /claude_sessions/
 
 # Any other templates than the examples
-/templates/teams/*.yaml
-!/templates/teams/example_scheduled_weather.yaml
-!/templates/teams/example_software_team.yaml
-!/templates/teams/example_trip_planner.yaml
+/team_templates/*.yaml
+!/team_templates/example_scheduled_weather.yaml
+!/team_templates/example_software_team.yaml
+!/team_templates/example_trip_planner.yaml
 
 # Everything else in public than our the shipped things
 /public/

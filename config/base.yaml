@@ -1,0 +1,34 @@
+# The settings of the server. A missing, empty or invalid setting stops the server at startup.
+
+webserver:
+  # The port the server listens on, on this machine only. A number from 1 to 65535.
+  port: 8085
+  # The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
+  publicFolder: "public/"
+  # The token every endpoint call must send, as the header "Authorization: Bearer <token>"; without it the server answers 401.
+  # Empty, the default, means no token is needed. To require one, set a long random value on this one line, and keep this file out of git.
+  authenticationToken: ""
+  # The one other origin allowed to call the endpoints from a browser. Change it along with the port.
+  # One exact origin: no * and no slash at the end.
+  corsAllowedOrigin: "http://localhost:8085"
+
+agent:
+  # The most Claude turns a member may take in one turn of the discussion; every tool call is one. A whole number of at least 1.
+  maxTurns: 10000
+  # The most one turn of a member may cost, in whole US dollars, as Claude Code estimates it. A whole number of at least 1.
+  maxBudgetUSD: 100
+
+team:
+  # The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over. A whole number of at least 1.
+  maxTurns: 240000
+  # The default for how many of a team's members may work at the same time; every team sets its own when it is created. A whole number of at least 1.
+  # When that many are working, a member with something to answer is WAITING; a free place goes to the one whose last turn ended longest ago.
+  maxConcurrentWorkers: 3
+
+tts:
+  # What reads new messages aloud on the team page. "browser", the browser's own text-to-speech, is the only one so far.
+  engine: "browser"
+
+user:
+  # Your name, which every member is told. Change it to your own.
+  name: "Ducky McDuckface"

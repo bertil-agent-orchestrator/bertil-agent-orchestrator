@@ -264,7 +264,7 @@
 
         if( response.teamTemplates.length === 0 ) {
             bertilComponents.appendParagraph(container, {
-                label: "No team templates. Add them as YAML files in templates/teams/."
+                label: "No team templates. Add them as YAML files in team_templates/."
             });
             return;
         }

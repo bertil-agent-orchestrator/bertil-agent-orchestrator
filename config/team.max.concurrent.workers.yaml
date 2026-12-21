@@ -1,3 +1,0 @@
-# The default for how many of a team's members may work at the same time; every team sets its own when it is created.
-# A whole number of at least 1. When that many are working, a member with something to answer is WAITING; a free place goes to the one whose last turn ended longest ago.
-value: "3"

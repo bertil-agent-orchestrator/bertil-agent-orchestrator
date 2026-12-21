@@ -1,3 +1,0 @@
-# The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over.
-# A whole number of at least 1.
-value: "240000"

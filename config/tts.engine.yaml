@@ -1,3 +1,0 @@
-# What reads new messages aloud on the team page.
-# "browser", the browser's own text-to-speech, is the only one so far.
-value: "browser"

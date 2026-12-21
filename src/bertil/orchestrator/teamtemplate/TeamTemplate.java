@@ -2,7 +2,7 @@ package bertil.orchestrator.teamtemplate;
 
 import java.util.List;
 
-// A team template as it is stored in templates/teams/<name>.yaml, such as templates/teams/example_trip_planner.yaml.
+// A team template as it is stored in team_templates/<name>.yaml, such as team_templates/example_trip_planner.yaml.
 // A data model only: public fields that YAMLUtil fills in from the YAML, and no methods.
 public class TeamTemplate {
 

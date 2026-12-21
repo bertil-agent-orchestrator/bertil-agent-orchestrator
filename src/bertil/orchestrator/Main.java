@@ -108,7 +108,7 @@ public class Main {
                 logService
         );
 
-        // The predefined teams in templates/teams/; a missing folder stops the server
+        // The predefined teams in team_templates/; a missing folder stops the server
         TeamTemplateService teamTemplateService = new TeamTemplateService(
                 logService,
                 fileService

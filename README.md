@@ -5,7 +5,7 @@ Bertil Agent Orchestrator runs **teams of Claude Code agents** on your own machi
 Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
 - **Teams** have a name, a working directory that every member works in, and an optional shared setting.
-- **Team templates** (`templates/teams/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message.
+- **Team templates** (`team_templates/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message.
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
@@ -14,7 +14,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 ## ⚠️ Before you run it
 
 - **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
-- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.max.turns.yaml`, `agent.max.turns.yaml` and `agent.max.budget.usd.yaml`, for example to 100, 20 and 2.
+- **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.maxTurns`, `agent.maxTurns` and `agent.maxBudgetUSD` in `config/base.yaml`, for example to 100, 20 and 2.
 - **The server is for this machine only.** It listens on `127.0.0.1`, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that runs on your machine can call it.
 
 ## Requirements
@@ -39,26 +39,26 @@ java -cp "out:$CP" bertil.orchestrator.Main
 
 When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or use the Bertil Agent Orchestrator icon (a white octopus) in the system tray: on Windows, double-click it; on macOS, click it and choose **Open dashboard**. Its menu (right-click on Windows, click on macOS) also has **Exit**, which stops the server and ends every team. On a system without a system tray, the server runs without the icon, but toasts still work.
 
-Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `templates/` from there.
+Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `team_templates/` from there.
 
 To try it out, create a team from the **Trip planning** template, with a first message such as "Plan two weeks in Kenya in March".
 
 ## Configuration
 
-Every setting is one YAML file in `config/`: a comment that explains it, then its value in quotes, such as `value: "8085"`. A missing, empty or invalid file stops the server at startup.
+Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `agent`, `team`, `tts`, `user`), with a comment above each. A missing or invalid setting stops the server at startup, with a message that names it.
 
-| File | Default | What it is |
+| Setting | Default | What it is |
 | --- | --- | --- |
-| `webserver.port.yaml` | `8085` | The port the server listens on |
-| `webserver.cors.allowed.origin.yaml` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
-| `webserver.public.folder.yaml` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
-| `webserver.authentication.token.yaml` | empty | The token every endpoint call must send as `Authorization: Bearer <token>`; empty (the default) turns the check off, so set a long random value to require it, and keep the file out of git |
-| `agent.max.turns.yaml` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
-| `agent.max.budget.usd.yaml` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
-| `team.max.turns.yaml` | `240000` | The most turns a team takes without you before it pauses; your next message resumes it |
-| `team.max.concurrent.workers.yaml` | `3` | The default for how many members of a new team may work at the same time. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago |
-| `tts.engine.yaml` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
-| `user.name.yaml` | `Quacky McDuckface` | Your name, which every member is told; change it to your own |
+| `webserver.port` | `8085` | The port the server listens on |
+| `webserver.publicFolder` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
+| `webserver.authenticationToken` | empty | The token every endpoint call must send as `Authorization: Bearer <token>`; empty (the default) turns the check off, so set a long random value on that one line to require it, and never commit `config/base.yaml` with a token in it |
+| `webserver.corsAllowedOrigin` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
+| `agent.maxTurns` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
+| `agent.maxBudgetUSD` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
+| `team.maxTurns` | `240000` | The most turns a team takes without you before it pauses; your next message resumes it |
+| `team.maxConcurrentWorkers` | `3` | The default for how many members of a new team may work at the same time. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago |
+| `tts.engine` | `browser` | What reads new messages aloud on the team page; `browser`, the browser's own text-to-speech, is the only one so far |
+| `user.name` | `Christoffer` | Your name, which every member is told; change it to your own |
 
 The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer. Each team's chat is also saved on its own, in `logs/teams/<teamID>/chat_events.txt` (with the team's name at the top), which is kept after a restart.
 
@@ -69,7 +69,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.max.concurrent.workers.yaml`), `ttsEngine` (from `tts.engine.yaml`) and `userName` (from `user.name.yaml`, which the pages send your messages under) |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.maxConcurrentWorkers`), `ttsEngine` (from `tts.engine`) and `userName` (from `user.name`, which the pages send your messages under) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
@@ -84,8 +84,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-team-by-name` | `name`, such as an auto-created team's template name (ignoring case); no team with that name is a 400 | `teamID` |
 | `update-team-name` | `teamID`, `name` (3 to 128 characters, and not another team's name) | The team summary |
 | `delete-team` | `teamID`; kills every member's `claude` and thread and removes the team from the server (its log files stay) | The team's last summary |
-| `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
-| `get-team-template-by-name` | `name` (ignoring case); no template with that name is a 400 | The template, as in [templates/teams/README.md](templates/teams/README.md) |
+| `get-all-team-templates` | | `teamTemplates`, a list of templates as in [team_templates/README.md](team_templates/README.md) |
+| `get-team-template-by-name` | `name` (ignoring case); no template with that name is a 400 | The template, as in [team_templates/README.md](team_templates/README.md) |
 | `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
 
 `create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
@@ -120,26 +120,26 @@ Only one member of a team works at a time, so `"IDLE"` doesn't mean that a membe
 For example, to get every team:
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^value: "\(.*\)"$/\1/p' config/webserver.authentication.token.yaml)" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
 ```
 
 To add a member called John with the title "senior backend developer" to a team, running sonnet with medium effort (both are required; the server has no default):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^value: "\(.*\)"$/\1/p' config/webserver.authentication.token.yaml)" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
 To show what a member is working on, which every member is told how to do for itself (send `""` to clear it; it is only shown on the team page, not in the discussion):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^value: "\(.*\)"$/\1/p' config/webserver.authentication.token.yaml)" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Reviewing WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Reviewing WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
 ```
 
 The server runs every agent through the interface `bertil.agentinstance.AgentInstance`, so other agents can be added; Claude Code is the only one for now. `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.
 
 ## Team templates
 
-See [templates/teams/README.md](templates/teams/README.md) for the format. Three examples ship with the project:
+See [team_templates/README.md](team_templates/README.md) for the format. Three examples ship with the project:
 
 - `example_trip_planner.yaml`: a leader and two travel experts.
 - `example_scheduled_weather.yaml`: a weather reporter with a cron job.

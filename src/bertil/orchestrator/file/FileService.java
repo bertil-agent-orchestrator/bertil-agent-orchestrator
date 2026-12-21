@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// Reads and writes files for the other services, such as the team templates in templates/teams/.
+// Reads and writes files for the other services, such as the team templates in team_templates/.
 // A service rather than static helpers, so it is created once in Main and handed to the services that need it.
 public class FileService {
 

@@ -10,7 +10,7 @@ import bertil.orchestrator.web.RequestData;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// "get-all-team-templates": every team template, with its members and cron jobs, read from templates/teams/ at startup.
+// "get-all-team-templates": every team template, with its members and cron jobs, read from team_templates/ at startup.
 public class GetAllTeamTemplatesEndpoint extends AbstractEndpoint {
 
     private final TeamTemplateService teamTemplateService;

@@ -941,7 +941,7 @@
         userName: ""
     };
 
-    // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (config/user.name.yaml)
+    // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (user.name in config/base.yaml)
     bertilAPI.getSettings().then(( settings ) => {
         parts.userName = settings.userName;
     }).catch(( error ) => {

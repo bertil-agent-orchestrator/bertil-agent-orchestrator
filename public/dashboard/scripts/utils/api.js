@@ -95,7 +95,7 @@ window.bertilAPI = (() => {
         return await request("get-settings");
     };
 
-    // Every team template in templates/teams/: { teamTemplates: [ { name, prompt, members: [ { name, prompt } ] } ] }.
+    // Every team template in team_templates/: { teamTemplates: [ { name, prompt, members: [ { name, prompt } ] } ] }.
     const getAllTeamTemplates = async () => {
         return await request("get-all-team-templates");
     };
