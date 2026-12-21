@@ -85,6 +85,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `update-team-name` | `teamID`, `name` (3 to 128 characters, and not another team's name) | The team summary |
 | `delete-team` | `teamID`; kills every member's `claude` and thread and removes the team from the server (its log files stay) | The team's last summary |
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
+| `get-team-template-by-name` | `name` (ignoring case); no template with that name is a 400 | The template, as in [templates/teams/README.md](templates/teams/README.md) |
 | `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
 
 `create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.

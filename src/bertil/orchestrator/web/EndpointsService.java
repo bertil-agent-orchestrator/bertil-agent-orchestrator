@@ -24,6 +24,7 @@ import bertil.orchestrator.web.endpoints.team.UpdateTeamMemberCurrentTaskEndpoin
 import bertil.orchestrator.web.endpoints.team.UpdateTeamMemberOnCallEndpoint;
 import bertil.orchestrator.web.endpoints.team.UpdateTeamNeedsUserEndpoint;
 import bertil.orchestrator.web.endpoints.teamtemplate.GetAllTeamTemplatesEndpoint;
+import bertil.orchestrator.web.endpoints.teamtemplate.GetTeamTemplateByNameEndpoint;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -57,6 +58,7 @@ public class EndpointsService {
         this.endpoints.put("delete-team", new DeleteTeamEndpoint(pool));
         // The team templates read from templates/teams/ at startup
         this.endpoints.put("get-all-team-templates", new GetAllTeamTemplatesEndpoint(teamTemplateService));
+        this.endpoints.put("get-team-template-by-name", new GetTeamTemplateByNameEndpoint(teamTemplateService));
     }
 
     // The endpoint for the method name, such as "uptime", or null when there is none.

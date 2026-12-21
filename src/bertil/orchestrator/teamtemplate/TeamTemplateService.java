@@ -6,6 +6,7 @@ import bertil.orchestrator.cron.CronUtil;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.file.FileService;
 import bertil.orchestrator.team.Team;
+import bertil.orchestrator.teamtemplate.exceptions.BertilDuplicateTeamTemplateNameException;
 import bertil.orchestrator.utils.StringUtil;
 import bertil.orchestrator.utils.YAMLUtil;
 
@@ -28,12 +29,26 @@ public class TeamTemplateService {
     // Every template read from the templates folder and its subfolders, in path order
     private final List<TeamTemplate> templates;
 
+    // The file each template was read from, in the same order as templates, so an error can name both files of a duplicate name
+    private final List<File> files;
+
     // Takes the log and the file service, and reads every template; a missing templates folder or a broken template stops the server, like a broken config file.
     public TeamTemplateService(LogServiceInterface logService, FileService fileService) throws BertilException {
         this.logService = logService;
         this.templates = new ArrayList<>();
+        this.files = new ArrayList<>();
         for (File file : fileService.listFiles(TEMPLATES_DIRECTORY, "yaml")) {
-            this.templates.add(this.readTemplate(fileService, file));
+
+            TeamTemplate template = this.readTemplate(fileService, file);
+
+            // Template names are unique, ignoring case, like team names, so two templates with the same name stop the server and the user knows at startup which files to fix
+            File existing = this.getFileByTemplateName(template.name);
+            if (existing != null) {
+                throw new BertilDuplicateTeamTemplateNameException("The team templates \"" + existing.getPath() + "\" and \"" + file.getPath() + "\" are both called \"" + template.name.trim() + "\"; template names must be different, ignoring case.");
+            }
+
+            this.templates.add(template);
+            this.files.add(file);
             this.logService.info(TeamTemplateService.class, "Read the team template \"" + file.getPath() + "\".");
         }
     }
@@ -127,6 +142,26 @@ public class TeamTemplateService {
         } catch (InvalidPathException exception) {
             throw new BertilException("The working directory \"" + workingDirectory + "\" in the team template \"" + file.getPath() + "\" is not a valid path.");
         }
+    }
+
+    // The file of the template already read with the name, ignoring case and spaces around it, or null when there is none.
+    private File getFileByTemplateName(String name) {
+        for (int i = 0; i < this.templates.size(); i++) {
+            if (this.templates.get(i).name.trim().equalsIgnoreCase(name.trim())) {
+                return this.files.get(i);
+            }
+        }
+        return null;
+    }
+
+    // The team template with the name, ignoring case and spaces around it, or null when there is none; names are unique, so there is at most one.
+    public TeamTemplate getTemplateByName(String name) {
+        for (TeamTemplate template : this.templates) {
+            if (template.name.trim().equalsIgnoreCase(name.trim())) {
+                return template;
+            }
+        }
+        return null;
     }
 
     // Every team template, read-only, since they only change when the server restarts.
