@@ -15,24 +15,85 @@ import bertil.orchestrator.web.EndpointsService;
 import bertil.orchestrator.web.StaticFileService;
 import bertil.orchestrator.web.WebServerService;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
+
+import javax.swing.JDialog;
+import javax.swing.JOptionPane;
+import java.awt.GraphicsEnvironment;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 public class Main {
 
-    // Creates every service by hand (no framework) and starts the web server; the arguments are not used. A missing or invalid configuration file, or a missing tray icon image, throws, which stops the server before it starts.
-    public static void main(String[] args) throws BertilException {
+    // Created by start() as soon as it can, and read by main() when startup fails; null until then, when stderr is the only output
+    private static LogService logService = null;
 
-        // A new random ID for this run of the server; LogService writes everything it logs to logs/<sessionID>.txt
-        String sessionID = System.currentTimeMillis() + "_" + UUIDUtil.generate();
+    // A new random ID for this run of the server; LogService writes everything it logs to logs/<sessionID>.txt
+    private static final String SESSION_ID = System.currentTimeMillis() + "_" + UUIDUtil.generate();
 
-        LogService logService = new LogService(
-                sessionID
+    // Starts the server; the arguments are not used. Anything that goes wrong at startup (a missing or invalid configuration file, a broken team template, a missing tray icon image, the port already in use) is logged, shown in a popup and ends the JVM, so a half-started server never keeps running.
+    public static void main(String[] args) {
+
+        // On macOS, run as a background app, so AWT (the system tray icon) adds no "Java" Dock icon or menu bar; must be set before anything loads AWT, and other systems ignore it
+        System.setProperty("apple.awt.UIElement", "true");
+
+        // Throwable, not only BertilException, so an unexpected error is shown too instead of being lost when there is no console
+        try {
+            start();
+        } catch (Throwable throwable) {
+            onStartupFailed(throwable);
+        }
+
+    }
+
+    // Logs a startup error to stderr and the log file, shows it in a popup unless there is no screen, and exits with 1; the shutdown hook, if it was registered, ends every team and kills any child process left.
+    private static void onStartupFailed(Throwable throwable) {
+
+        // stderr first, for the terminal, and the only output when LogService itself failed
+        throwable.printStackTrace();
+
+        // The BertilException overload includes its metadata in the log file
+        if (logService != null) {
+            if (throwable instanceof BertilException bertilException) {
+                logService.exception(bertilException);
+            } else {
+                logService.exception(throwable);
+            }
+        }
+
+        // No popup without a screen (SSH, a Linux server), where Swing would throw a HeadlessException; caught, so a failing popup never hides the original error
+        if (!GraphicsEnvironment.isHeadless()) {
+            try {
+                String text = ExceptionUtils.getMessage(throwable);
+                if (logService != null) {
+                    text += "\n\nSee the log file for details:\n" + Path.of("logs", SESSION_ID + ".txt").toAbsolutePath();
+                }
+                // A dialog that is always on top, since a background app's popup on macOS could otherwise open behind other windows
+                JDialog dialog = new JOptionPane(text, JOptionPane.ERROR_MESSAGE).createDialog(null, "Bertil Agent Orchestrator could not start");
+                dialog.setAlwaysOnTop(true);
+                dialog.setVisible(true);
+                dialog.dispose();
+            } catch (Throwable popupThrowable) {
+                popupThrowable.printStackTrace();
+            }
+        }
+
+        // Ends the JVM even when Undertow's non-daemon threads are already running
+        System.exit(1);
+
+    }
+
+    // Creates every service by hand (no framework) and starts the web server. Throws if anything fails, which main() catches.
+    private static void start() throws BertilException {
+
+        logService = new LogService(
+                SESSION_ID
         );
 
         logService.info(Main.class, "Starting Bertil Agent Orchestrator \"" + Version.VERSION + "\".");
-        logService.info(Main.class, "Session ID is \"" + sessionID + "\".");
+        logService.info(Main.class, "Session ID is \"" + SESSION_ID + "\".");
 
         ConfigurationService configurationService = new ConfigurationService(
                 logService

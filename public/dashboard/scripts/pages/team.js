@@ -9,9 +9,9 @@
     const WORKING_REFRESH_INTERVAL_MS = 1000;
 
     // How fast events are spoken: 1 is the voice's normal speed, and browsers allow 0.1 to 10, though most voices sound wrong above about 2
-    const SPEECH_RATE = 1.5;
+    const SPEECH_RATE = 1.25;
 
-    // The longest piece of text spoken as one utterance, in characters: Chrome stops an utterance after about 15 seconds, and 200 characters take about 8 seconds at SPEECH_RATE
+    // The longest piece of text spoken as one utterance, in characters: Chrome stops an utterance after about 15 seconds, and 200 characters take about 10 seconds at SPEECH_RATE
     const SPEECH_MAX_CHUNK_LENGTH = 200;
 
     // How often the speech is checked for being stuck, in milliseconds

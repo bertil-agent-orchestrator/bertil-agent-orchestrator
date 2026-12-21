@@ -37,7 +37,7 @@ javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
 java -cp "out:$CP" bertil.orchestrator.Main
 ```
 
-When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or double-click the Bertil Agent Orchestrator icon (a white octopus) in the system tray. Right-click the icon and choose **Exit Bertil Agent Orchestrator** to stop the server, which also ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or use the Bertil Agent Orchestrator icon (a white octopus) in the system tray: on Windows, double-click it; on macOS, click it and choose **Open dashboard**. Its menu (right-click on Windows, click on macOS) also has **Exit**, which stops the server and ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
 
 Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `templates/` from there.
 

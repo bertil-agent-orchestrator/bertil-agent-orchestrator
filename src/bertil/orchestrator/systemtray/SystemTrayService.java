@@ -141,14 +141,22 @@ public class SystemTrayService {
         icon.displayMessage(title.toString(), text.toString(), type.getValue());
     }
 
-    // The right-click menu, with one option: Exit Bertil Agent Orchestrator, which stops the server through the shutdown hook in Main, so every team is ended too.
+    // The icon's menu (right click on Windows, any click on macOS): Open dashboard, a divider, then Exit, which stops the server through the shutdown hook in Main, so every team is ended too.
     private PopupMenu createMenu() {
-        MenuItem close = new MenuItem("Exit Bertil Agent Orchestrator");
+
+        // Also in the menu, since on macOS the first click opens the menu, so a double click never reaches the icon
+        MenuItem open = new MenuItem("Open dashboard");
+        open.addActionListener(event -> openDashboard());
+
+        MenuItem close = new MenuItem("Exit");
         close.addActionListener(event -> {
-            this.logService.info(SystemTrayService.class, "Exit Bertil Agent Orchestrator was chosen in the system tray.");
+            this.logService.info(SystemTrayService.class, "Exit was chosen in the system tray.");
             System.exit(0);
         });
+
         PopupMenu menu = new PopupMenu();
+        menu.add(open);
+        menu.addSeparator();
         menu.add(close);
         return menu;
     }
