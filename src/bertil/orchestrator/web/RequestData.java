@@ -91,6 +91,21 @@ public class RequestData {
         throw new BertilBadRequestException("The value of \"" + key + "\" must be \"true\" or \"false\", not \"" + value + "\".");
     }
 
+    // The string value from the JSON body read as a boolean, "true" or "false", or null when it is missing or blank; a 400 when it is anything else (such as "yes").
+    public Boolean getOptionalPostDataAsBoolean(String key) throws BertilBadRequestException {
+        String value = this.getOptionalPostData(key);
+        if (value == null) {
+            return null;
+        }
+        if (value.equals("true")) {
+            return true;
+        }
+        if (value.equals("false")) {
+            return false;
+        }
+        throw new BertilBadRequestException("The value of \"" + key + "\" must be \"true\" or \"false\", not \"" + value + "\".");
+    }
+
     // The string value from the JSON body read as an integer, such as "42"; a 400 with the error message when it is missing, or a 400 when it isn't a whole number.
     public int getPostDataAsInteger(String key, String errorMessage) throws BertilBadRequestException {
         Integer value = this.getOptionalPostDataAsInteger(key);

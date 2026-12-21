@@ -20,3 +20,7 @@
 !/templates/teams/example_scheduled_weather.yaml
 !/templates/teams/example_software_team.yaml
 !/templates/teams/example_trip_planner.yaml
+
+# Everything else in public than our the shipped things
+/public/
+!/public/dashboard/

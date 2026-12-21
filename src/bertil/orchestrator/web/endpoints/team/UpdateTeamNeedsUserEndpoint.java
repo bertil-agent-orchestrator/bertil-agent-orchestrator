@@ -1,10 +1,10 @@
 package bertil.orchestrator.web.endpoints.team;
 
 import bertil.orchestrator.exceptions.BertilBadRequestException;
+import bertil.orchestrator.desktopnotification.DesktopNotificationService;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.systemtray.SystemTrayService;
-import bertil.orchestrator.systemtray.ToastType;
 import bertil.orchestrator.team.Team;
 import bertil.orchestrator.team.TeamPool;
 import bertil.orchestrator.web.ConnectionData;
@@ -36,9 +36,9 @@ public class UpdateTeamNeedsUserEndpoint extends AbstractTeamEndpoint {
         Team team = this.findTeam(teamID);
 
         if (team.setNeedsUser(needsUser)) {
-            // Without a system tray the question still shows on the web pages, so the call doesn't fail because of the toast
+            // With a sound and persistent, since the team waits for the user, so it stays until the user has seen it. Without a screen the question still shows on the web pages, so the call doesn't fail because of the toast
             try {
-                this.systemTrayService.showToast(new SystemTrayService.ToastTitle(team.getLabel() + " needs you"), new SystemTrayService.ToastText(needsUser), ToastType.WARNING);
+                this.systemTrayService.showToast(new DesktopNotificationService.ToastTitle(team.getLabel() + " needs you"), new DesktopNotificationService.ToastText(needsUser), false, true);
             } catch (BertilBadRequestException exception) {
                 this.logService.warning(UpdateTeamNeedsUserEndpoint.class, exception.getMessage());
             }

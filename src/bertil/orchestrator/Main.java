@@ -2,6 +2,7 @@ package bertil.orchestrator;
 
 import bertil.orchestrator.configuration.Configuration;
 import bertil.orchestrator.configuration.ConfigurationService;
+import bertil.orchestrator.desktopnotification.DesktopNotificationService;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.file.FileService;
 import bertil.orchestrator.log.LogService;
@@ -126,10 +127,16 @@ public class Main {
                 claudeProcessService
         );
 
+        // Shows the toasts as windows of our own in the top right corner of the screen, the same on every operating system
+        DesktopNotificationService desktopNotificationService = new DesktopNotificationService(
+                logService
+        );
+
         // The icon in the system tray; created before the endpoints, which show toasts through it, but not shown until the web server is up
         SystemTrayService systemTrayService = new SystemTrayService(
                 configuration,
-                logService
+                logService,
+                desktopNotificationService
         );
 
         EndpointsService endpointsService = new EndpointsService(

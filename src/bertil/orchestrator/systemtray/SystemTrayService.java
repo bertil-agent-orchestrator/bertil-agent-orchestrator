@@ -1,8 +1,8 @@
 package bertil.orchestrator.systemtray;
 
 import bertil.orchestrator.Version;
-import bertil.orchestrator.atomic.AtomicString;
 import bertil.orchestrator.configuration.Configuration;
+import bertil.orchestrator.desktopnotification.DesktopNotificationService;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.log.LogService;
@@ -17,55 +17,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 
-// The server's icon in the system tray: a double click opens the dashboard, the right-click menu stops the server, and toasts are shown through it.
+// The server's icon in the system tray: a double click opens the dashboard and the menu stops the server. Toasts are shown through it, by DesktopNotificationService, so they work without a tray too.
 public class SystemTrayService {
-
-    // The title of a toast, such as "Team X needs you"; validate() checks its length, so a long one is refused rather than shown cut off.
-    public static class ToastTitle extends AtomicString {
-
-        // Takes the title of the toast, as the request sent it.
-        public ToastTitle(String value) {
-            super(value);
-        }
-
-        // The fewest characters the title may have.
-        @Override
-        public int getMinLength() {
-            // The fewest characters a toast's title may have: 0, since 3 would refuse a short title such as "OK"; a blank one is refused by validate() and by create-toast's RequestData.getOptionalPostData.
-            return 1;
-        }
-
-        // The most characters the title may have.
-        @Override
-        public int getMaxLength() {
-            // The most characters a toast's title may have: 63, since NOTIFYICONDATA's szInfoTitle is a 64-element array (shellapi.h) and one element is the terminating null.
-            return 63;
-        }
-
-    }
-
-    // The text of a toast, such as a question for the user; validate() checks its length, so one long text can't fill the notification or the memory.
-    public static class ToastText extends AtomicString {
-
-        // Takes the text of the toast, as the request sent it.
-        public ToastText(String value) {
-            super(value);
-        }
-
-        // The fewest characters the text may have.
-        @Override
-        public int getMinLength() {
-            return 1;
-        }
-
-        // The most characters the text may have.
-        @Override
-        public int getMaxLength() {
-            // The most characters a toast's text may have: 255, since NOTIFYICONDATA's szInfo is a 256-element array (shellapi.h) and one element is the terminating null.
-            return 255;
-        }
-
-    }
 
     // The PNG shown as the icon, relative to the working directory like config/; not in public/, since the web pages have their own icon.
     private static final String ICON_PATH = "assets/images/system_tray_icon.png";
@@ -73,18 +26,18 @@ public class SystemTrayService {
     private final Configuration configuration;
     private final LogService logService;
 
+    // Shows the toasts, as windows of our own
+    private final DesktopNotificationService desktopNotificationService;
+
     // The icon in its original size; start() scales it to the tray's
     private final BufferedImage image;
 
-    // The icon in the tray, or null when there is none (not started yet, or no system tray).
-    // Volatile, since the main thread sets it while the web server's threads read it.
-    private volatile TrayIcon trayIcon;
-
-    // Takes the settings (the port in the URL) and the log; the icon is not shown until start() is called.
+    // Takes the settings (the port in the URL), the log and the service that shows the toasts; the icon is not shown until start() is called.
     // The PNG is read here already, before the web server runs, so a missing or broken file stops the whole program: once the web server is up, its threads would keep it running. There is no fallback image.
-    public SystemTrayService(Configuration configuration, LogService logService) throws BertilException {
+    public SystemTrayService(Configuration configuration, LogService logService, DesktopNotificationService desktopNotificationService) throws BertilException {
         this.configuration = configuration;
         this.logService = logService;
+        this.desktopNotificationService = desktopNotificationService;
         this.image = loadImage();
     }
 
@@ -92,7 +45,7 @@ public class SystemTrayService {
     public void start() {
 
         if (!SystemTray.isSupported()) {
-            this.logService.warning(SystemTrayService.class, "There is no system tray on this machine, so the server runs without an icon and can't show toasts.");
+            this.logService.warning(SystemTrayService.class, "There is no system tray on this machine, so the server runs without an icon.");
             return;
         }
 
@@ -104,7 +57,7 @@ public class SystemTrayService {
         // The tooltip shows the name and the version, such as "Bertil Agent Orchestrator v9", so the user can see which server is running when hovering over the icon
         TrayIcon icon = new TrayIcon(scaledImage, "Bertil Agent Orchestrator v" + Version.VERSION, this.createMenu());
 
-        // A mouse listener rather than an action listener, since an action is also sent when the user clicks a toast; a single click does nothing
+        // A mouse listener rather than an action listener, since an action is also sent when the user clicks one of the tray's own notifications; a single click does nothing
         icon.addMouseListener(new MouseAdapter() {
 
             // Opens the dashboard on the second click of a left double click.
@@ -120,25 +73,17 @@ public class SystemTrayService {
         try {
             systemTray.add(icon);
         } catch (AWTException exception) {
-            this.logService.warning(SystemTrayService.class, "Could not add the icon to the system tray, so the server runs without it and can't show toasts: " + exception.getMessage());
+            this.logService.warning(SystemTrayService.class, "Could not add the icon to the system tray, so the server runs without it: " + exception.getMessage());
             return;
         }
 
-        // Only kept once it is in the tray, since an icon outside it can't show toasts
-        this.trayIcon = icon;
         this.logService.info(SystemTrayService.class, "Added the icon to the system tray.");
     }
 
-    // Shows a toast, the short notification in the bottom right corner of Windows, with the icon of its type; a BertilBadRequestException (a 400) when the title or text is too long, or there is no icon to show it through.
-    public void showToast(ToastTitle title, ToastText text, ToastType type) throws BertilBadRequestException {
-        // Both are checked before anything is shown, so a title or text that is too long gives a 400 and no toast
-        title.validate();
-        text.validate();
-        TrayIcon icon = this.trayIcon;
-        if (icon == null) {
-            throw new BertilBadRequestException("The toast can't be shown, since the server has no icon in the system tray.");
-        }
-        icon.displayMessage(title.toString(), text.toString(), type.getValue());
+    // Shows a toast in the top right corner of the screen, with the system's alert sound unless it is silent; a persistent one stays until the user clicks it, any other closes by itself after a few seconds.
+    // A BertilBadRequestException (a 400) when the title or text is too long, or the machine has no screen.
+    public void showToast(DesktopNotificationService.ToastTitle title, DesktopNotificationService.ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
+        this.desktopNotificationService.showToast(title, text, silent, persistent);
     }
 
     // The icon's menu (right click on Windows, any click on macOS): Open dashboard, a divider, then Exit, which stops the server through the shutdown hook in Main, so every team is ended too.

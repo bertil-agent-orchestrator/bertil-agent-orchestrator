@@ -36,7 +36,7 @@ public class EndpointsService {
         this.endpoints = new HashMap<>();
         this.endpoints.put("uptime", new UptimeEndpoint());
         this.endpoints.put("get-settings", new GetSettingsEndpoint(configuration));
-        // Shows a toast through the icon in the system tray
+        // Shows a toast in the top right corner of the screen
         this.endpoints.put("create-toast", new CreateToastEndpoint(systemTrayService));
         // The teams in the pool: create them, get them, create members and external events in them, and end them
         this.endpoints.put("create-team", new CreateTeamEndpoint(pool, teamService));

@@ -9,7 +9,7 @@
     const WORKING_REFRESH_INTERVAL_MS = 1000;
 
     // How fast events are spoken: 1 is the voice's normal speed, and browsers allow 0.1 to 10, though most voices sound wrong above about 2
-    const SPEECH_RATE = 1.25;
+    const SPEECH_RATE = 1.10;
 
     // The longest piece of text spoken as one utterance, in characters: Chrome stops an utterance after about 15 seconds, and 200 characters take about 10 seconds at SPEECH_RATE
     const SPEECH_MAX_CHUNK_LENGTH = 200;
@@ -19,6 +19,9 @@
 
     // How long speech may show no sign of life (no word, no start, no end) before it counts as stuck and is cancelled, in milliseconds
     const SPEECH_STUCK_MS = 60000;
+
+    // Names of known female American English voices on macOS, Windows and Chrome, since browsers don't say which voices are female; any other voice name is not matched
+    const FEMALE_VOICE_NAMES = ["Samantha", "Allison", "Ava", "Susan", "Victoria", "Zoe", "Nicky", "Joelle", "Kathy", "Shelley", "Sandy", "Flo", "Zira", "Aria", "Jenny", "Michelle", "Google US English"];
 
     // Who the user's messages are from, as the members see them: "[User]: ..."
     const USER_SOURCE = "User";
@@ -182,6 +185,14 @@
         lastSpeechActivity = Date.now();
     };
 
+    // The first American English voice with a known female name, in the browser's order, or else the first American English voice, or null for the browser's default.
+    // Looked up for every event, since browsers load their voices after the page, so the list can be empty at first
+    const findVoice = () => {
+        const voices = window.speechSynthesis.getVoices().filter(( voice ) => voice.lang.replace("_", "-").toLowerCase() === "en-us");
+        const female = voices.find(( voice ) => FEMALE_VOICE_NAMES.some(( name ) => new RegExp(`\\b${name}\\b`).test(voice.name)));
+        return female || voices[0] || null;
+    };
+
     // Splits the text into pieces of at most SPEECH_MAX_CHUNK_LENGTH characters, at sentence ends where it can and between words otherwise,
     // so no single utterance runs long enough for Chrome to cut it off.
     const splitForSpeech = ( text ) => {
@@ -224,9 +235,15 @@
         if( !("speechSynthesis" in window) ) {
             return;
         }
+        const voice = findVoice();
         for( const chunk of splitForSpeech(text) ) {
             const utterance = new SpeechSynthesisUtterance(chunk);
             utterance.rate = SPEECH_RATE;
+            // Without a voice the browser uses its default; lang is set with it, since some browsers read the text in the page's language otherwise
+            if( voice !== null ) {
+                utterance.voice = voice;
+                utterance.lang = voice.lang;
+            }
             utterance.onstart = markSpeechActivity;
             utterance.onboundary = markSpeechActivity;
             utterance.onend = markSpeechActivity;

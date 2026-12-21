@@ -9,7 +9,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
-- **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, the short notification in the bottom right corner of Windows, such as when the work is done. It can be a simple message, or come with an information, warning or error icon.
+- **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, a small window in the top right corner of your screen, such as when the work is done. Toasts stack under each other, play a short ping unless they are silent, and close by themselves after a few seconds unless they are persistent, which stay until you click them.
 
 ## ⚠️ Before you run it
 
@@ -37,7 +37,7 @@ javac -encoding UTF-8 -d out -cp "$CP" $(find src -name '*.java')
 java -cp "out:$CP" bertil.orchestrator.Main
 ```
 
-When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or use the Bertil Agent Orchestrator icon (a white octopus) in the system tray: on Windows, double-click it; on macOS, click it and choose **Open dashboard**. Its menu (right-click on Windows, click on macOS) also has **Exit**, which stops the server and ends every team. On a system without a system tray, the server runs without the icon, and toasts can't be shown.
+When the server is up, it logs "Bertil Agent Orchestrator is started" with the dashboard's address. Open http://localhost:8085/dashboard/, or use the Bertil Agent Orchestrator icon (a white octopus) in the system tray: on Windows, double-click it; on macOS, click it and choose **Open dashboard**. Its menu (right-click on Windows, click on macOS) also has **Exit**, which stops the server and ends every team. On a system without a system tray, the server runs without the icon, but toasts still work.
 
 Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `templates/` from there.
 
@@ -85,11 +85,11 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `update-team-cron-job-enabled` | `teamID`, `cronJobID`, `enabled` (`"true"` or `"false"`) | The cron job |
 | `end-team` | `teamID` | The team summary |
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
-| `create-toast` | `title`, `text`, `type` (optional, for the icon: `"NONE"` by default, `"INFO"`, `"WARNING"` or `"ERROR"`) | The plain text `ok` |
+| `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
 
 `create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
 
-Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` when there is no system tray.
+Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` on a machine without a screen.
 
 - **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max and Sarah are thinking..."` or `"Idle"`), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `needsUser` (what it needs you for, such as `"Should I use Postgres or SQLite?"`, or `""`; cleared when an external event with the source `"User"` is created), `ended`, `maxTurns`, `maxConcurrentWorkers`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
 - **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call or cron job update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, and enabling or disabling a cron job is a `"CRON_JOB_ENABLED_UPDATED"` event; neither gives anybody a turn.
