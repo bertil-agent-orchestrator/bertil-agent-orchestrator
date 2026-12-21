@@ -23,9 +23,6 @@
     // Names of known female American English voices on macOS, Windows and Chrome, since browsers don't say which voices are female; any other voice name is not matched
     const FEMALE_VOICE_NAMES = ["Samantha", "Allison", "Ava", "Susan", "Victoria", "Zoe", "Nicky", "Joelle", "Kathy", "Shelley", "Sandy", "Flo", "Zira", "Aria", "Jenny", "Michelle", "Google US English"];
 
-    // Who the user's messages are from, as the members see them: "[User]: ..."
-    const USER_SOURCE = "User";
-
     // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
     const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED", "CRON_JOB_ENABLED_UPDATED"];
 
@@ -39,7 +36,7 @@
         return new Date(time).toLocaleTimeString();
     };
 
-    // The name to show for an author: "name (title)" when the author is a member of the team, otherwise the name as it is (such as "User").
+    // The name to show for an author: "name (title)" when the author is a member of the team, otherwise the name as it is (such as "Game feed").
     // The match ignores case and spaces at the ends, the same as the server's duplicate check, so "John " and "john" find the member "John".
     const toAuthorLabel = ( members, author ) => {
         const key = author.trim().toLowerCase();
@@ -68,9 +65,11 @@
         }
 
         // The initial team prompt has no author; it is the setting everyone shares. A failed run names whose run it was, so it isn't read as something they said
-        // Members show their title too, such as "John (senior backend developer)"; other sources, such as "User", keep their name
+        // Members show their title too, such as "John (senior backend developer)"; a person the team works for shows "(User)", from the event's type, such as "Christoffer (User)"; other sources keep their name
         let author = toAuthorLabel(members, event.author);
-        if( event.type === "INITIAL_TEAM_PROMPT" ) {
+        if( event.type === "USER_MESSAGE" ) {
+            author = `${event.author} (User)`;
+        } else if( event.type === "INITIAL_TEAM_PROMPT" ) {
             author = "Setting";
         } else if( event.type === "MEMBER_ERROR" ) {
             author = `Run failed for ${author}`;
@@ -289,8 +288,9 @@
                 continue;
             }
             parts.spokenEventIDs.push(event.id);
-            // The user's own messages are not read back, since the user just wrote or said them; they are still added to the list, so they are never spoken later
-            if( event.type === "EXTERNAL_EVENT" && event.author === USER_SOURCE ) {
+            // The user's own messages are not read back, since the user just wrote or said them; they are still added to the list, so they are never spoken later.
+            // Recognized by their type and this page's user name, so messages from other people in the team are still spoken
+            if( event.type === "USER_MESSAGE" && event.author === parts.userName ) {
                 continue;
             }
             latest = event;
@@ -502,7 +502,7 @@
         parts.refreshTimer = setTimeout(() => updateTeam(teamID, parts), refreshInterval);
     };
 
-    // Adds the message box: what the user writes goes to the team as an external event from "User", which gives the members a turn.
+    // Adds the message box: what the user writes goes to the team as a user message under the user's name (from get-settings), which gives the members a turn.
     const appendMessageBox = ( parent, teamID, parts ) => {
 
         // A text area, so a message can have several lines
@@ -519,8 +519,13 @@
             if( text === "" ) {
                 return;
             }
+            // The name comes from the server's settings, fetched when the page opens; without it the message can't say who wrote it
+            if( parts.userName === "" ) {
+                errorParagraph.innerText = "Could not get your name from the server, so the message was not sent. Reload the page to try again.";
+                return;
+            }
             try {
-                await bertilAPI.createExternalEvent(teamID, USER_SOURCE, text);
+                await bertilAPI.createUserMessage(teamID, parts.userName, text);
                 // Only the sent text is removed: while talking, more words may have been dictated into the box during the request, and those are kept
                 const current = input.value.trim();
                 input.value = current.startsWith(text) ? current.slice(text.length).trim() : current;
@@ -913,7 +918,7 @@
     }
 
     // The parts that show the team's data, rebuilt when it changes; shownEvents is how many events the chat shows, shownData what the other parts show (see hasChanged),
-    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), and refreshTimer the next planned refresh
+    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), refreshTimer the next planned refresh, and userName the user's name ("" until the settings are fetched)
     const parts = {
         title: bertilComponents.appendHeader1(document.body, {
             label: "Loading..."
@@ -932,8 +937,16 @@
         shownEvents: -1,
         shownData: {},
         spokenEventIDs: null,
-        refreshTimer: null
+        refreshTimer: null,
+        userName: ""
     };
+
+    // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (config/user.name.yaml)
+    bertilAPI.getSettings().then(( settings ) => {
+        parts.userName = settings.userName;
+    }).catch(( error ) => {
+        parts.error.innerText = `Could not get the settings: ${error.message}`;
+    });
 
     appendMessageBox(document.body, teamID, parts);
 

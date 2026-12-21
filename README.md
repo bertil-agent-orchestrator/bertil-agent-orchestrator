@@ -69,7 +69,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.max.concurrent.workers.yaml`), and `ttsEngine` (from `tts.engine.yaml`) |
+| `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.max.concurrent.workers.yaml`), `ttsEngine` (from `tts.engine.yaml`) and `userName` (from `user.name.yaml`, which the pages send your messages under) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
@@ -78,7 +78,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
 | `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
-| `create-external-event` | `teamID`, `source`, `text` | The team summary |
+| `create-team-event` | `teamID`, `type`, `author`, `text`. `type` `"USER_MESSAGE"` is a message from a person the team works for, with their name as `author` (such as `"Christoffer"`), shown as `"Christoffer (User)"`; it answers what the team needs you for, resets the turns without the user and resumes a paused team. `type` `"EXTERNAL_EVENT"` is from a script or feed, such as `author` `"Game feed"` (one ending in `"(User)"` is a 400). Any other type is a 400 | The team summary |
 | `create-team-cron-job` | `teamID`, `name`, `pattern` (five-field cron), `prompt` | The team summary |
 | `update-team-cron-job-enabled` | `teamID`, `cronJobID`, `enabled` (`"true"` or `"false"`) | The cron job |
 | `get-team-by-name` | `name`, such as an auto-created team's template name (ignoring case); no team with that name is a 400 | `teamID` |

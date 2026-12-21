@@ -139,12 +139,14 @@ window.bertilAPI = (() => {
         });
     };
 
-    // Adds an event from outside the discussion, such as the user's message; source is who it is from, such as "User".
-    const createExternalEvent = async ( teamID, source, text ) => {
-        return await request("create-external-event", {
+    // Adds a message from a person the team works for, such as the user, under their name (such as "Christoffer", from get-settings): a team event of the type USER_MESSAGE,
+    // which gives the members a turn and resumes a paused team.
+    const createUserMessage = async ( teamID, userName, text ) => {
+        return await request("create-team-event", {
             body: {
                 teamID: teamID,
-                source: source,
+                type: "USER_MESSAGE",
+                author: userName,
                 text: text
             }
         });
@@ -203,7 +205,7 @@ window.bertilAPI = (() => {
         createTeam,
         createTeamMember,
         updateTeamMemberOnCall,
-        createExternalEvent,
+        createUserMessage,
         createTeamCronJob,
         updateTeamCronJobEnabled,
         deleteTeam,

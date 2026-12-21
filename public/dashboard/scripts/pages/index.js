@@ -192,10 +192,11 @@
                 errorParagraph.innerText = `Could not create the team: ${error.message}`;
                 return;
             }
-            // From "User", as if typed on the team's page
+            // A user message under the user's name, as if typed on the team's page; the name comes from the server's settings
             if( firstMessage !== "" ) {
                 try {
-                    await bertilAPI.createExternalEvent(team.id, "User", firstMessage);
+                    const settings = await bertilAPI.getSettings();
+                    await bertilAPI.createUserMessage(team.id, settings.userName, firstMessage);
                 } catch( error ) {
                     errorParagraph.innerText = `The team "${teamName}" was created, but sending your message failed: ${error.message}`;
                     return;

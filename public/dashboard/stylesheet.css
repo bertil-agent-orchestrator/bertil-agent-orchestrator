@@ -264,8 +264,8 @@ td.member-activity {
     font-weight: bold;
 }
 
-/* The user's messages in turquoise, like links, so they are easy to tell from the members' */
-.event-external_event .event-author {
+/* Messages from the people the team works for in turquoise, like links, so they are easy to tell from the members' */
+.event-user_message .event-author {
     color: #40e0d0;
 }
 

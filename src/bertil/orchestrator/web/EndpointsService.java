@@ -9,7 +9,7 @@ import bertil.orchestrator.teamtemplate.TeamTemplateService;
 import bertil.orchestrator.web.endpoints.CreateToastEndpoint;
 import bertil.orchestrator.web.endpoints.GetSettingsEndpoint;
 import bertil.orchestrator.web.endpoints.UptimeEndpoint;
-import bertil.orchestrator.web.endpoints.team.CreateExternalEventEndpoint;
+import bertil.orchestrator.web.endpoints.team.CreateTeamEventEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamCronJobEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamMemberEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamEndpoint;
@@ -52,7 +52,7 @@ public class EndpointsService {
         this.endpoints.put("create-team-member", new CreateTeamMemberEndpoint(pool, teamService));
         this.endpoints.put("update-team-member-on-call", new UpdateTeamMemberOnCallEndpoint(pool));
         this.endpoints.put("update-team-member-current-task", new UpdateTeamMemberCurrentTaskEndpoint(pool));
-        this.endpoints.put("create-external-event", new CreateExternalEventEndpoint(pool));
+        this.endpoints.put("create-team-event", new CreateTeamEventEndpoint(pool));
         this.endpoints.put("create-team-cron-job", new CreateTeamCronJobEndpoint(pool));
         this.endpoints.put("update-team-cron-job-enabled", new UpdateTeamCronJobEnabledEndpoint(pool));
         this.endpoints.put("delete-team", new DeleteTeamEndpoint(pool));

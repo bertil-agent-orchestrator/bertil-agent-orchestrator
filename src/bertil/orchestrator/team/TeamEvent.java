@@ -20,8 +20,10 @@ public class TeamEvent {
         MEMBER_JOINED,
         // A member's run failed (such as on a rate limit); its author is that member and its text is the reason
         MEMBER_ERROR,
-        // Something from outside the discussion, such as a message from the user or a game feed; its source says who or what it came from
+        // Something from outside the discussion, such as a game feed or a script; its source says who or what it came from. Never a human the team works for, who writes USER_MESSAGE events
         EXTERNAL_EVENT,
+        // A message from a human the team works for, such as the user writing on the team page; its source is that person's name, such as "Christoffer". Several people may write in the same team
+        USER_MESSAGE,
         // One of the team's cron jobs ran; its text is the job's prompt and its source is "Cron job"
         CRON_JOB,
         // A member was put on call or taken off call; its text says which
@@ -41,7 +43,7 @@ public class TeamEvent {
     // Who said it; null for events nobody in the team said (the initial team prompt and external events)
     private final TeamMember author;
 
-    // Who or what an external event came from, such as "Game feed" or the user's name, or "Cron job" for a cron job; null for the other types
+    // Who or what an external event came from, such as "Game feed", the name of the person who wrote a user message, such as "Christoffer", or "Cron job" for a cron job; null for the other types
     private final String source;
 
     // What was said, as an EventText so its type holds the rules of the text
@@ -51,7 +53,7 @@ public class TeamEvent {
     // One that shouldn't (such as a join or a failed run) is still in the history and sent with the next prompt, but gives nobody a turn
     private final boolean shouldBeActedOn;
 
-    // Creates an event that happened now; source is only for external events and cron jobs, null otherwise.
+    // Creates an event that happened now; source is only for external events, user messages and cron jobs, null otherwise.
     public TeamEvent(Type type, TeamMember author, String source, EventText text, boolean shouldBeActedOn) {
         this.id = UUIDUtil.generate();
         this.type = type;
@@ -67,7 +69,7 @@ public class TeamEvent {
         return this.shouldBeActedOn;
     }
 
-    // Who or what an external event came from; null for the other types.
+    // Who or what an external event, user message or cron job came from; null for the other types.
     public String getSource() {
         return this.source;
     }
@@ -106,7 +108,7 @@ public class TeamEvent {
         // The fewest characters the text may have.
         @Override
         public int getMinLength() {
-            // The fewest characters an event's text may have: 0, since 3 would refuse a short message such as "OK"; a blank one is refused by validate() and by create-external-event's RequestData.getOptionalPostData.
+            // The fewest characters an event's text may have: 0, since 3 would refuse a short message such as "OK"; a blank one is refused by validate() and by create-team-event's RequestData.getOptionalPostData.
             return 1;
         }
 
@@ -119,4 +121,28 @@ public class TeamEvent {
 
     }
 
+
+    // The name of a person who writes a user message, such as "Christoffer"; validate() checks its length. Its own type, since it comes from the request.
+    public static class UserName extends AtomicString {
+
+        // Takes the name, as the request sent it.
+        public UserName(String value) {
+            super(value);
+        }
+
+        // The fewest characters the name may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a person's name may have: 1, since the blank check in validate() already refuses an empty one
+            return 1;
+        }
+
+        // The most characters the name may have.
+        @Override
+        public int getMaxLength() {
+            // The most characters a person's name may have, like a member's, so it can't fill a log line or every prompt it is in
+            return 100;
+        }
+
+    }
 }

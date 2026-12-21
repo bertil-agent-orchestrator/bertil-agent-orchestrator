@@ -94,9 +94,6 @@ public class Team {
     // How long every member's thread sleeps between checking whether there is something new for its member, in milliseconds. One second, since a member's rest is counted down by one second per tick
     private static final long MEMBER_TICK_INTERVAL_MS = 1000;
 
-    // Who the web pages post the user's messages as; a message from this source answers what the team needs the user for
-    private static final String USER_SOURCE = "User";
-
     // What the team needs the user for, in short, such as "Should I use Postgres or SQLite?"; "" when it doesn't need the user, never null.
     // Set by a member and cleared when the user writes in the discussion. Volatile, since an endpoint writes it and other threads read it
     private volatile String needsUser = "";
@@ -249,17 +246,11 @@ public class Team {
         member.startThread(() -> this.runMember(member), this.name + " / " + member.getName());
     }
 
-    // Adds an event from outside the discussion, such as a message from the user ("User") or a game feed ("Game feed"); every member gets it on its next turn.
+    // Adds an event from outside the discussion, such as a game feed ("Game feed") or a script; every member gets it on its next turn. A human the team works for writes with addUserMessage instead.
     // The text is a TeamEvent.EventText, so its length is checked by its own type before it gets here; the event keeps that type.
     // Gives the members something to answer, so external systems can trigger them, and resumes a paused one.
     // Synchronized with the pause in failTurn, so an event that arrives while a run fails can't be followed by a pause that ignores it.
     public synchronized void addExternalEvent(String source, TeamEvent.EventText text) {
-
-        // The user answered, so the team no longer waits for them and the members get maxTurns new turns; other sources, such as a game feed, do neither
-        if (USER_SOURCE.equals(source)) {
-            this.needsUser = "";
-            this.turnsWithoutUser = 0;
-        }
 
         // Someone from outside spoke, so the members get to try again
         if (this.paused) {
@@ -270,6 +261,24 @@ public class Team {
 
         this.addEvent(new TeamEvent(TeamEvent.Type.EXTERNAL_EVENT, null, source, text, true));
         this.logService.info(Team.class, this.named("[" + source + "]: " + text.toString()));
+    }
+
+    // Adds a message from a human the team works for, such as the user writing on the team page; every member gets it on its next turn, and a resting member at once.
+    // The person answered, so the team no longer waits for them, the members get maxTurns new turns, and a paused team resumes. Recognized by its type, USER_MESSAGE, not by the name, since several people may write.
+    // Synchronized with the pause in failTurn, like addExternalEvent.
+    public synchronized void addUserMessage(TeamEvent.UserName userName, TeamEvent.EventText text) {
+
+        this.needsUser = "";
+        this.turnsWithoutUser = 0;
+
+        if (this.paused) {
+            this.paused = false;
+            this.updateStatus();
+            this.logService.info(Team.class, this.named("The discussion resumes, since " + userName + " wrote."));
+        }
+
+        this.addEvent(new TeamEvent(TeamEvent.Type.USER_MESSAGE, null, userName.toString(), text, true));
+        this.logService.info(Team.class, this.named("[" + userName + " (User)]: " + text.toString()));
     }
 
     // Adds a cron job to the team; TeamPool.triggerCronJobs runs it whenever its pattern matches.
@@ -342,10 +351,12 @@ public class Team {
     // Adds the event to the discussion and to the team's chat log; every event goes through here, so the log is complete. Synchronized, so the log has them in the same order.
     private synchronized void addEvent(TeamEvent event) {
         this.events.add(event);
-        // A member is shown with its title, an event from outside with its source; an update, such as a member going off call, has neither
+        // A member is shown with its title, a person the team works for with "(User)", an event from outside with its source; an update, such as a member going off call, has none
         String author = "";
         if (event.getAuthor() != null) {
             author = event.getAuthor().getNameWithTitle();
+        } else if (event.getType() == TeamEvent.Type.USER_MESSAGE) {
+            author = event.getSource() + " (User)";
         } else if (event.getSource() != null) {
             author = event.getSource();
         }
@@ -437,10 +448,10 @@ public class Team {
         return "";
     }
 
-    // Whether the user has written something the member has not been sent yet.
+    // Whether a person the team works for has written something the member has not been sent yet.
     private boolean hasNewFromUser(TeamMember member) {
         for (TeamEvent event : this.newEventsFor(member, this.events.size())) {
-            if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT && USER_SOURCE.equals(event.getSource())) {
+            if (event.getType() == TeamEvent.Type.USER_MESSAGE) {
                 return true;
             }
         }
@@ -593,7 +604,7 @@ public class Team {
         }
 
         for (int i = eventCount; i < this.events.size(); i++) {
-            if (this.events.get(i).getType() == TeamEvent.Type.EXTERNAL_EVENT) {
+            if (this.events.get(i).getType() == TeamEvent.Type.EXTERNAL_EVENT || this.events.get(i).getType() == TeamEvent.Type.USER_MESSAGE) {
                 this.logService.warning(Team.class, this.named("\"" + member.getName() + "\"'s run failed: " + reason + " An external event came during the run, so the discussion goes on."));
                 return;
             }
@@ -627,6 +638,9 @@ public class Team {
             for (TeamEvent event : newEvents) {
                 if (event.getType() == TeamEvent.Type.INITIAL_TEAM_PROMPT) {
                     prompt.append("[Setting]: ").append(event.getText().toString()).append("\n");
+                } else if (event.getType() == TeamEvent.Type.USER_MESSAGE) {
+                    // "(User)" comes from the type, never from the name, so nothing else can be mistaken for a person the team works for
+                    prompt.append("[").append(event.getSource()).append(" (User)]: ").append(event.getText().toString()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT || event.getType() == TeamEvent.Type.CRON_JOB) {
                     prompt.append("[").append(event.getSource()).append("]: ").append(event.getText().toString()).append("\n");
                 } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
