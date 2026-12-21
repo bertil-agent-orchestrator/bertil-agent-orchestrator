@@ -5,6 +5,7 @@ import bertil.orchestrator.cron.CronPattern;
 import bertil.orchestrator.cron.CronUtil;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.file.FileService;
+import bertil.orchestrator.team.Team;
 import bertil.orchestrator.utils.StringUtil;
 import bertil.orchestrator.utils.YAMLUtil;
 
@@ -52,13 +53,23 @@ public class TeamTemplateService {
             throw new BertilException("The team template \"" + file.getPath() + "\" is empty.");
         }
 
-        // The start page shows the name, and uses it as the label of a team made from the template
+        // The start page shows the name, and uses it as the name of a team made from the template
         if (StringUtil.isEmpty(template.name)) {
             throw new BertilException("The team template \"" + file.getPath() + "\" has no name.");
+        }
+        // It becomes the name of a team made from the template, so it must follow the rules of a team's name, checked here so a mistake stops the server at startup
+        try {
+            new Team.TeamName(template.name).validate();
+        } catch (BertilException exception) {
+            throw new BertilException("The name of the team template \"" + file.getPath() + "\" can't be a team's name: " + exception.getMessage());
         }
         // The server refuses a team without it, so the template would make no team at all
         if (template.maxConcurrentWorkers == null || template.maxConcurrentWorkers < 1) {
             throw new BertilException("The team template \"" + file.getPath() + "\" needs maxConcurrentWorkers: how many members may work at the same time, a whole number of at least 1.");
+        }
+        // Required, so every template says whether the server starts it by itself rather than leaving it to a default
+        if (template.autoCreate == null) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" needs autoCreate: \"true\" to create a team from it at startup, or \"false\" to leave it to the start page.");
         }
         template.prompt = StringUtil.coalesce(template.prompt, "");
         // Optional: a missing folder stays "" for the start page to fill in with the project folder

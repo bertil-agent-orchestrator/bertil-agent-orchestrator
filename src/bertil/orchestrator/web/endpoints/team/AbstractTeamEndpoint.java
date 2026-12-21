@@ -36,7 +36,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
     protected static Map<String, Object> toSummaryJSON(Team team) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("id", team.getID());
-        json.put("label", team.getLabel());
+        json.put("name", team.getName().toString());
         json.put("workingDirectory", team.getWorkingDirectory());
         json.put("status", team.getStatus());
         json.put("currentTask", team.getCurrentTask());

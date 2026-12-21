@@ -20,13 +20,15 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
         this.teamService = teamService;
     }
 
-    // Takes the JSON body { "label", "workingDirectory", "maxConcurrentWorkers", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
+    // Takes the JSON body { "name", "workingDirectory", "maxConcurrentWorkers", "initialTeamPrompt" } (initialTeamPrompt is optional; missing or blank means none) and answers the new team's summary, whose "id" the client opens next.
     // workingDirectory is the folder every member works in, such as "C:\code\my-repo"; a folder that doesn't exist gives a 400.
     // maxConcurrentWorkers is how many members may work at the same time, such as "3"; required, and anything but a whole number of at least 1 gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
 
-        String label = requestData.getPostData("label", "The label is missing.");
+        Team.TeamName name = new Team.TeamName(requestData.getPostData("name", "The name is missing."));
+        // The name's own limits are checked by its type; one that is too long is a BertilIllegalArgumentException, which is a 400
+        name.validate();
         // Required: a blank one counts as missing, and the message says what to send, since the front-end's input may be empty
         String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing: send the folder every member works in, such as \"C:\\code\\my-repo\".");
         // Required, so whoever creates a team decides it; get-settings has the default
@@ -34,7 +36,7 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no shared setting)
         String initialTeamPrompt = StringUtil.coalesce(requestData.getOptionalPostData("initialTeamPrompt"), "");
 
-        Team team = this.teamService.createTeam(label, workingDirectory, initialTeamPrompt, maxConcurrentWorkers);
+        Team team = this.teamService.createTeam(name, workingDirectory, initialTeamPrompt, maxConcurrentWorkers);
 
         output.send200JSON(toSummaryJSON(team));
 

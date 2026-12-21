@@ -28,10 +28,9 @@ public class UpdateTeamCronJobEnabledEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         TeamCronJob cronJob = team.getCronJob(cronJobID);
         if (cronJob == null) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has no cron job with the ID \"" + cronJobID + "\".");
+            throw new BertilBadRequestException("Team \"" + team.getName() + "\" has no cron job with the ID \"" + cronJobID + "\".");
         }
 
         team.setCronJobEnabled(cronJob, enabled);

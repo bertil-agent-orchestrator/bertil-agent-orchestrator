@@ -31,7 +31,6 @@ public class CreateExternalEventEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         team.addExternalEvent(source, text);
 
         output.send200JSON(toSummaryJSON(team));

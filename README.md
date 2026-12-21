@@ -4,7 +4,7 @@ Bertil Agent Orchestrator runs **teams of Claude Code agents** on your own machi
 
 Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
-- **Teams** have a label, a working directory that every member works in, and an optional shared setting.
+- **Teams** have a name, a working directory that every member works in, and an optional shared setting.
 - **Team templates** (`templates/teams/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message.
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
@@ -72,7 +72,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.max.concurrent.workers.yaml`), and `ttsEngine` (from `tts.engine.yaml`) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
-| `create-team` | `label`, `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
+| `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
 | `update-team-current-task` | `teamID`, `currentTask` (`""` clears it) | The team summary |
 | `update-team-needs-user` | `teamID`, `needsUser` (`""` clears it); a new question also shows a toast | The team summary |
 | `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
@@ -81,6 +81,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `create-external-event` | `teamID`, `source`, `text` | The team summary |
 | `create-team-cron-job` | `teamID`, `name`, `pattern` (five-field cron), `prompt` | The team summary |
 | `update-team-cron-job-enabled` | `teamID`, `cronJobID`, `enabled` (`"true"` or `"false"`) | The cron job |
+| `get-team-by-name` | `name`, such as an auto-created team's template name (ignoring case); no team with that name is a 400 | `teamID` |
+| `update-team-name` | `teamID`, `name` (3 to 128 characters, and not another team's name) | The team summary |
 | `delete-team` | `teamID`; kills every member's `claude` and thread and removes the team from the server (its log files stay) | The team's last summary |
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [templates/teams/README.md](templates/teams/README.md) |
 | `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
@@ -89,7 +91,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` on a machine without a screen.
 
-- **A team summary** has `id`, `label`, `workingDirectory`, `status` (such as `"Max and Sarah are thinking..."`, `"Idle"`, or `"Paused: Max's run failed"` and `"Paused: 200 turns without the user"`, which your next message resumes), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `needsUser` (what it needs you for, such as `"Should I use Postgres or SQLite?"`, or `""`; cleared when an external event with the source `"User"` is created), `maxTurns`, `maxConcurrentWorkers`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
+- **A team summary** has `id`, `name`, `workingDirectory`, `status` (such as `"Max and Sarah are thinking..."`, `"Idle"`, or `"Paused: Max's run failed"` and `"Paused: 200 turns without the user"`, which your next message resumes), `currentTask` (what the team says it is working on and how far it has come, such as `"Reviewing version 9, 2 of 3 parts done"`, or `""`), `needsUser` (what it needs you for, such as `"Should I use Postgres or SQLite?"`, or `""`; cleared when an external event with the source `"User"` is created), `maxTurns`, `maxConcurrentWorkers`, `memberCount`, `eventCount`, `totalCostUSD` and `totalTurns` (Claude turns, not the turns that `maxTurns` limits).
 - **An event** has `id`, `type` (such as `"MEMBER_MESSAGE"` or `"EXTERNAL_EVENT"`), `time` (ISO 8601, UTC), `author` (left out for an on call or cron job update), `text` and `shouldBeActedOn`. Putting a member on call or taking it off call is a `"MEMBER_ON_CALL_UPDATED"` event, and enabling or disabling a cron job is a `"CRON_JOB_ENABLED_UPDATED"` event; neither gives anybody a turn.
 - **A cron job** has `id`, `name` (such as `"Report weather"`), `pattern`, `prompt`, `enabled` (`true` by default; a disabled one is skipped until it is enabled again) and `lastRun` (ISO 8601, UTC, or `""` when it has not run yet).
 - **A member** has:

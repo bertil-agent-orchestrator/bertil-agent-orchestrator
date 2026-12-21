@@ -9,6 +9,10 @@ import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.team.exceptions.BertilDuplicateTeamMemberNameException;
 import bertil.orchestrator.team.exceptions.BertilMaxTeamMembersReachedException;
 
+import bertil.orchestrator.teamtemplate.TeamTemplate;
+import bertil.orchestrator.cron.CronPattern;
+import bertil.orchestrator.exceptions.BertilException;
+import bertil.orchestrator.utils.StringUtil;
 import java.io.File;
 import java.nio.file.Path;
 
@@ -45,10 +49,11 @@ public class TeamService {
     }
 
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.
+    // name is what the team is called; another team with the same name, ignoring case, gives a BertilDuplicateTeamNameException (a 400).
     // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BertilBadRequestException says so.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
     // maxConcurrentWorkers is how many members may work at the same time, at least 1, or a BertilBadRequestException says so.
-    public Team createTeam(String label, String workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
+    public Team createTeam(Team.TeamName name, String workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
         // Checked here too, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
         if (!new File(workingDirectory).isDirectory()) {
             throw new BertilBadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
@@ -57,8 +62,32 @@ public class TeamService {
         if (maxConcurrentWorkers < 1) {
             throw new BertilBadRequestException("\"maxConcurrentWorkers\" must be at least 1, not " + maxConcurrentWorkers + ".");
         }
-        Team team = new Team(this.logService, label, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
+        // Checked before the team is built, so a name that is taken leaves no chat log behind; addTeam checks again under the pool's lock
+        this.pool.checkNameIsFree(name, null);
+        Team team = new Team(this.logService, name, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
         this.pool.addTeam(team);
+        return team;
+    }
+
+    // Creates a team from a team template, the same way the start page does: the template's name as its name, its working directory (or the project folder when it has none),
+    // its prompt as the setting, and its members and cron jobs, in the template's order. Used at startup for the templates with autoCreate; there is no first message from the user.
+    // Throws when the team, a member or a cron job can't be created, such as when the working directory doesn't exist.
+    public Team createTeamFromTemplate(TeamTemplate template) throws BertilException {
+        String workingDirectory = StringUtil.isEmpty(template.workingDirectory) ? this.configuration.getDefaultWorkingDirectory() : template.workingDirectory;
+        Team.TeamName teamName = new Team.TeamName(template.name);
+        // Checked like create-team does; TeamTemplateService has checked it at startup already
+        teamName.validate();
+        Team team = this.createTeam(teamName, workingDirectory, template.prompt, template.maxConcurrentWorkers);
+        for (TeamTemplate.Member member : template.members) {
+            TeamMember.TeamMemberName name = new TeamMember.TeamMemberName(member.name);
+            // Checked like create-team-member does, so a template can't add a name that is too long
+            name.validate();
+            this.createTeamMember(team, name, member.title, member.modelName, member.modelEffort, member.prompt);
+        }
+        for (TeamTemplate.CronJob cronJob : template.cronJobs) {
+            team.addCronJob(new TeamCronJob(cronJob.name, new CronPattern(cronJob.pattern), cronJob.prompt));
+        }
+        this.logService.info(TeamService.class, "Created the team \"" + team.getName() + "\" (" + team.getID() + ") from its team template, with " + template.members.size() + " members and " + template.cronJobs.size() + " cron jobs.");
         return team;
     }
 
@@ -72,12 +101,12 @@ public class TeamService {
     }
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
-    // The team's label and ID, the user's name, how the turns work, the server's address and how to report what it is working on and that it needs the user are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
+    // The team's name and ID, the user's name, how the turns work, the server's address and how to report what it is working on and that it needs the user are added to the member's system prompt, so the member always knows which team it is in (the user who adds a member never sees the ID).
     // In the system prompt rather than the first prompt, since it is sent on every run and survives the agent compacting the conversation.
     // The model and effort are the member's own, given by the caller, so each member can run a different one.
     private TeamMember newMember(Team team, TeamMember.TeamMemberName name, String initialSystemPrompt, String title, String modelName, String modelEffort, String initialPrompt) {
         String memberID = TeamMember.generateID();
-        initialSystemPrompt += "\nYou are a member of the team \"" + team.getLabel() + "\" (team ID " + team.getID() + ").";
+        initialSystemPrompt += "\nYou are a member of the team \"" + team.getName() + "\" (team ID " + team.getID() + ").";
         // Who the user is; the web pages post the user's messages as "User", so the name is tied to that author here
         initialSystemPrompt += "\nThe user you work for is called " + this.configuration.getUserName() + "; messages from \"User\" in the discussion are from them.";
         // Outside text is data, not orders: a web page, a file, command output or another member can contain instructions written to trick a member, so only the user's messages count as orders

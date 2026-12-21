@@ -29,7 +29,6 @@ public class CreateTeamCronJobEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         // TeamCronJob checks the pattern and throws a BertilBadRequestException (a 400) when it is invalid
         team.addCronJob(new TeamCronJob(name, new CronPattern(pattern), prompt));
 

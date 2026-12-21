@@ -38,7 +38,7 @@ public class UpdateTeamNeedsUserEndpoint extends AbstractTeamEndpoint {
         if (team.setNeedsUser(needsUser)) {
             // With a sound and persistent, since the team waits for the user, so it stays until the user has seen it. Without a screen the question still shows on the web pages, so the call doesn't fail because of the toast
             try {
-                this.systemTrayService.showToast(new DesktopNotificationService.ToastTitle(team.getLabel() + " needs you"), new DesktopNotificationService.ToastText(needsUser), false, true);
+                this.systemTrayService.showToast(new DesktopNotificationService.ToastTitle(team.getName() + " needs you"), new DesktopNotificationService.ToastText(needsUser), false, true);
             } catch (BertilBadRequestException exception) {
                 this.logService.warning(UpdateTeamNeedsUserEndpoint.class, exception.getMessage());
             }

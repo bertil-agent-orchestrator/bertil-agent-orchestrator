@@ -88,9 +88,9 @@ public class LogService implements LogServiceInterface {
 
     // Starts a team's chat log with a header that says which team it is, since the folder is only named after the ID; called once, when the team is created, before its first event.
     // createdAt is in UTC, like every date in the server, but written in local time, like the times of the events.
-    public void appendTeamChatHeader(String teamID, String label, String workingDirectory, LocalDateTime createdAt) {
-        // The label and folder come from the request, so their line breaks are escaped; the header's own line breaks are kept, which is why the escaping isn't in appendToTeamChat itself
-        this.appendToTeamChat(teamID, "Team: " + StringUtil.escapeControlCharacters(label) + "\n"
+    public void appendTeamChatHeader(String teamID, String name, String workingDirectory, LocalDateTime createdAt) {
+        // The name and folder come from the request, so their line breaks are escaped; the header's own line breaks are kept, which is why the escaping isn't in appendToTeamChat itself
+        this.appendToTeamChat(teamID, "Team: " + StringUtil.escapeControlCharacters(name) + "\n"
                 + "Team ID: " + teamID + "\n"
                 + "Working directory: " + StringUtil.escapeControlCharacters(workingDirectory) + "\n"
                 + "Created: " + DateUtil.toYYYYMMDDHHMMSS(DateUtil.toLocal(createdAt)) + "\n"

@@ -9,6 +9,7 @@ import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.systemtray.SystemTrayService;
 import bertil.orchestrator.team.TeamPool;
 import bertil.orchestrator.team.TeamService;
+import bertil.orchestrator.teamtemplate.TeamTemplate;
 import bertil.orchestrator.teamtemplate.TeamTemplateService;
 import bertil.orchestrator.utils.DateUtil;
 import bertil.orchestrator.utils.UUIDUtil;
@@ -183,6 +184,15 @@ public class Main {
 
         // After the web server, so the page the icon opens is there when the icon is
         systemTrayService.start();
+
+        // Every team template with autoCreate becomes a team now, after the web server, since its members' prompts call the server; a team that can't be created stops the server, like a broken template
+        for (TeamTemplate template : teamTemplateService.getTemplates()) {
+            if (template.autoCreate) {
+                // Logged before, so a team that fails to be created is easy to tie to its template
+                logService.info(Main.class, "Auto creating the team \"" + template.name + "\" from its team template, since its autoCreate is true.");
+                teamService.createTeamFromTemplate(template);
+            }
+        }
 
         // Ticks once a minute, at the start of each minute, and runs every team's cron jobs that match it, in the user's local time.
         // A daemon thread, so it never keeps the JVM alive on shutdown.

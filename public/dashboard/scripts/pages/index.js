@@ -46,7 +46,7 @@
             const row = bertilComponents.appendTableRow(table);
             const labelCell = bertilComponents.appendTableCell(row);
             bertilComponents.appendLink(labelCell, {
-                label: team.label,
+                label: team.name,
                 href: `/dashboard/team.html?id=${encodeURIComponent(team.id)}`
             });
             bertilComponents.appendTableCell(row, {
@@ -86,11 +86,11 @@
         });
 
         bertilComponents.appendParagraph(parent, {
-            label: "Give the team a label and a working directory, then create it empty or from a team template. A team from a template is called after the template if the label is left empty."
+            label: "Give the team a name and a working directory, then create it empty or from a team template. A team from a template is called after the template if the name is left empty."
         });
 
-        const labelInput = bertilComponents.appendInputText(parent);
-        labelInput.placeholder = "What the team is about, such as \"Trip planning\"";
+        const nameInput = bertilComponents.appendInputText(parent);
+        nameInput.placeholder = "What the team is called, such as \"Trip planning\"";
 
         // The folder every member works in: where they read files, and what "ls" lists
         const workingDirectoryInput = bertilComponents.appendInputText(parent);
@@ -139,16 +139,16 @@
 
         // Does the work of createTeam, once.
         const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride, maxConcurrentWorkersOverride ) => {
-            let label = labelInput.value.trim();
-            // A team from a template is called after the template unless the user typed a label, so the label field can be left empty for templates
-            if( label === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
-                label = template.name;
+            let teamName = nameInput.value.trim();
+            // A team from a template is called after the template unless the user typed a name, so the name field can be left empty for templates
+            if( teamName === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
+                teamName = template.name;
             }
             // A template row passes its own working directory and max concurrent workers; the empty team uses the form's fields
             const workingDirectory = workingDirectoryOverride === undefined ? workingDirectoryInput.value.trim() : workingDirectoryOverride;
             const maxConcurrentWorkers = maxConcurrentWorkersOverride === undefined ? maxConcurrentWorkersInput.value.trim() : maxConcurrentWorkersOverride;
-            if( label === "" ) {
-                errorParagraph.innerText = "Give the team a label.";
+            if( teamName === "" ) {
+                errorParagraph.innerText = "Give the team a name.";
                 return;
             }
             if( workingDirectory === "" ) {
@@ -187,7 +187,7 @@
             const teamPrompt = template === undefined || template.prompt === undefined || template.prompt === null ? "" : template.prompt;
             let team;
             try {
-                team = await bertilAPI.createTeam(label, workingDirectory, teamPrompt, maxConcurrentWorkers);
+                team = await bertilAPI.createTeam(teamName, workingDirectory, teamPrompt, maxConcurrentWorkers);
             } catch( error ) {
                 errorParagraph.innerText = `Could not create the team: ${error.message}`;
                 return;
@@ -197,7 +197,7 @@
                 try {
                     await bertilAPI.createExternalEvent(team.id, "User", firstMessage);
                 } catch( error ) {
-                    errorParagraph.innerText = `The team "${label}" was created, but sending your message failed: ${error.message}`;
+                    errorParagraph.innerText = `The team "${teamName}" was created, but sending your message failed: ${error.message}`;
                     return;
                 }
             }
@@ -208,7 +208,7 @@
                     await bertilAPI.createTeamMember(team.id, member.name, member.title, member.prompt === undefined || member.prompt === null ? "" : member.prompt, member.modelName, member.modelEffort);
                 } catch( error ) {
                     // The team exists by now, so the error says so instead of leaving the user to find a half-built team
-                    errorParagraph.innerText = `The team "${label}" was created, but adding ${member.name} failed: ${error.message}`;
+                    errorParagraph.innerText = `The team "${teamName}" was created, but adding ${member.name} failed: ${error.message}`;
                     return;
                 }
             }
@@ -219,7 +219,7 @@
                     await bertilAPI.createTeamCronJob(team.id, cronJob.name, cronJob.pattern, cronJob.prompt);
                 } catch( error ) {
                     // The team exists by now, so the error says so instead of leaving the user to find a half-built team
-                    errorParagraph.innerText = `The team "${label}" was created, but adding the cron job "${cronJob.name}" failed: ${error.message}`;
+                    errorParagraph.innerText = `The team "${teamName}" was created, but adding the cron job "${cronJob.name}" failed: ${error.message}`;
                     return;
                 }
             }
@@ -232,7 +232,7 @@
         });
 
         // Enter in any of the inputs creates an empty team, as people expect from a short form
-        for( const input of [labelInput, workingDirectoryInput, maxConcurrentWorkersInput] ) {
+        for( const input of [nameInput, workingDirectoryInput, maxConcurrentWorkersInput] ) {
             input.addEventListener("keydown", ( event ) => {
                 if( event.key === "Enter" ) {
                     createTeam();

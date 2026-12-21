@@ -1,5 +1,6 @@
 package bertil.orchestrator.team;
 
+import bertil.orchestrator.atomic.AtomicString;
 import bertil.agentinstance.AgentResult;
 import bertil.claudewrapper.utils.NumberUtil;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
@@ -33,8 +34,8 @@ public class Team {
     // A random UUID, so every team has its own unique ID, such as "3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
     private final String id;
 
-    // What the team is called, such as "Pre-game show"; shown in front of every log line
-    private final String label;
+    // What the team is called, such as "Pre-game show" (a TeamName, so its length is checked by its own type); shown in front of every log line. Volatile, since update-team-name can change it while other threads read it
+    private volatile TeamName name;
 
     // The folder every member works in, absolute, such as the repository the team reviews; every member's agent runs there
     private final String workingDirectory;
@@ -101,14 +102,14 @@ public class Team {
     private volatile String needsUser = "";
 
     // Creates a new team with a new random ID. It has no members yet; each one starts working when it is added.
-    // label is what it is called, such as "Pre-game show". workingDirectory is the folder every member works in; required, and it must already exist.
+    // name is what it is called, such as "Pre-game show". workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
     // each member still has its own initial system prompt for who it is. maxMembers is the most members it may have;
     // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the members may take without the user before the team pauses. maxConcurrentWorkers is how many members may work at the same time, at least 1.
-    public Team(LogService logService, String label, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
-        // Fail fast: without a label, the log can't tell this team from the others
-        if (StringUtil.isEmpty(label)) {
-            throw new IllegalArgumentException("A team needs a label.");
+    public Team(LogService logService, TeamName name, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
+        // Fail fast: without a name, the log can't tell this team from the others
+        if (name == null || StringUtil.isEmpty(name.toString())) {
+            throw new IllegalArgumentException("A team needs a name.");
         }
         // A prompt is never null: "" means none, so every prompt can be read as a string without a null check
         if (initialTeamPrompt == null) {
@@ -131,7 +132,7 @@ public class Team {
             throw new IllegalArgumentException("A team must allow at least one member to work at a time, not " + maxConcurrentWorkers + ".");
         }
         this.id = UUIDUtil.generate();
-        this.label = label;
+        this.name = name;
         // Absolute, so it means the same folder whatever folder the server runs from; normalized, so "." or "..\other-repo" become a clean path
         this.workingDirectory = Path.of(workingDirectory).toAbsolutePath().normalize().toString();
         this.initialTeamPrompt = initialTeamPrompt;
@@ -150,7 +151,7 @@ public class Team {
         this.status = "Idle";
 
         // Before the first event, so the header is at the top of the team's chat log
-        this.logService.appendTeamChatHeader(this.id, this.label, this.workingDirectory, DateUtil.nowUTC());
+        this.logService.appendTeamChatHeader(this.id, this.name.toString(), this.workingDirectory, DateUtil.nowUTC());
 
         // The setting is the first event, so it reaches every member on its first turn
         if (!StringUtil.isEmpty(initialTeamPrompt)) {
@@ -158,12 +159,12 @@ public class Team {
             this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", new TeamEvent.EventText(initialTeamPrompt), true));
         }
 
-        this.logService.info(Team.class, this.labeled("Team \"" + this.id + "\" started."));
+        this.logService.info(Team.class, this.named("Team \"" + this.id + "\" started."));
     }
 
-    // The message with the team's label in front, such as "[Pre-game show] Added member ...", the same way members do.
-    private String labeled(String message) {
-        return "[" + this.label + "] " + message;
+    // The message with the team's name in front, such as "[Pre-game show] Added member ...", the same way members do.
+    private String named(String message) {
+        return "[" + this.name + "] " + message;
     }
 
     // The team's unique ID.
@@ -171,9 +172,21 @@ public class Team {
         return this.id;
     }
 
-    // What the team is called, such as "Pre-game show".
-    public String getLabel() {
-        return this.label;
+    // What the team is called, such as "Pre-game show"; shown on the web pages and in front of every log line.
+    public TeamName getName() {
+        return this.name;
+    }
+
+    // Renames the team, such as from "Trip planning" to "Kenya in March"; the caller validates the name first. Logged under both names, so the log can be followed across the change.
+    // The members' system prompts keep the name they were started with, since a system prompt can't change once a member has joined; the team ID in it stays right.
+    // Package-private: only TeamPool.renameTeam calls it, after checking that no other team has the name.
+    synchronized void setName(TeamName name) {
+        // Fail fast: a blank name is a mistake in the caller, which validates it first
+        if (name == null || StringUtil.isEmpty(name.toString())) {
+            throw new IllegalArgumentException("A team needs a name.");
+        }
+        this.logService.info(Team.class, this.named("Renamed to \"" + name + "\"."));
+        this.name = name;
     }
 
     // The folder every member works in, absolute.
@@ -213,13 +226,13 @@ public class Team {
 
         // Stopped members still count: the cap is on how many the team has had, so the list can't grow past it
         if (this.members.size() >= this.maxMembers) {
-            throw new BertilMaxTeamMembersReachedException("Team \"" + this.label + "\" already has its maximum of " + this.maxMembers + " members, so \"" + member.getName() + "\" was not added.");
+            throw new BertilMaxTeamMembersReachedException("Team \"" + this.name + "\" already has its maximum of " + this.maxMembers + " members, so \"" + member.getName() + "\" was not added.");
         }
 
         // Checked here, under the lock, so two members added at once can't both get the same name; names match ignoring case and spaces around them
         for (TeamMember existing : this.members) {
             if (existing.getName().toString().trim().equalsIgnoreCase(member.getName().toString().trim())) {
-                throw new BertilDuplicateTeamMemberNameException("Team \"" + this.label + "\" already has a member called \"" + existing.getName() + "\", so \"" + member.getName() + "\" can't be added; names must be different, ignoring case.");
+                throw new BertilDuplicateTeamMemberNameException("Team \"" + this.name + "\" already has a member called \"" + existing.getName() + "\", so \"" + member.getName() + "\" can't be added; names must be different, ignoring case.");
             }
         }
 
@@ -227,13 +240,13 @@ public class Team {
         // Not to be acted on: otherwise everyone would take a turn just to say hello
         this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, new TeamEvent.EventText(member.getNameWithTitle() + " joined the team."), false));
 
-        this.logService.info(Team.class, this.labeled("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
+        this.logService.info(Team.class, this.named("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
 
         this.members.add(member);
 
         // Started last, so the member can't take a turn before its joined event is in place. The member owns the thread, so killing the member stops it too.
         // Named after the team and the member, so it is easy to find in thread dumps and the debugger
-        member.startThread(() -> this.runMember(member), this.label + " / " + member.getName());
+        member.startThread(() -> this.runMember(member), this.name + " / " + member.getName());
     }
 
     // Adds an event from outside the discussion, such as a message from the user ("User") or a game feed ("Game feed"); every member gets it on its next turn.
@@ -252,11 +265,11 @@ public class Team {
         if (this.paused) {
             this.paused = false;
             this.updateStatus();
-            this.logService.info(Team.class, this.labeled("The discussion resumes, since an external event came from \"" + source + "\"."));
+            this.logService.info(Team.class, this.named("The discussion resumes, since an external event came from \"" + source + "\"."));
         }
 
         this.addEvent(new TeamEvent(TeamEvent.Type.EXTERNAL_EVENT, null, source, text, true));
-        this.logService.info(Team.class, this.labeled("[" + source + "]: " + text.toString()));
+        this.logService.info(Team.class, this.named("[" + source + "]: " + text.toString()));
     }
 
     // Adds a cron job to the team; TeamPool.triggerCronJobs runs it whenever its pattern matches.
@@ -279,7 +292,7 @@ public class Team {
     public synchronized void setCronJobEnabled(TeamCronJob cronJob, boolean enabled) throws BertilBadRequestException {
         // Fail fast: a job of another team is a mistake in the caller
         if (!this.cronJobs.contains(cronJob)) {
-            throw new IllegalArgumentException("Cron job \"" + cronJob.getID() + "\" does not belong to team \"" + this.label + "\".");
+            throw new IllegalArgumentException("Cron job \"" + cronJob.getID() + "\" does not belong to team \"" + this.name + "\".");
         }
         if (cronJob.isEnabled() == enabled) {
             throw new BertilBadRequestException("The cron job \"" + cronJob.getName() + "\" is already " + (enabled ? "enabled" : "disabled") + ".");
@@ -287,7 +300,7 @@ public class Team {
         cronJob.setEnabled(enabled);
         String text = "The cron job \"" + cronJob.getName() + "\" is now " + (enabled ? "enabled" : "disabled") + ".";
         this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, new TeamEvent.EventText(text), false));
-        this.logService.info(Team.class, this.labeled(text));
+        this.logService.info(Team.class, this.named(text));
     }
 
     // Runs a cron job: adds its prompt as an event from "Cron job" and notes when it ran; every member gets it on its next turn.
@@ -295,7 +308,7 @@ public class Team {
     public synchronized void addCronJobEvent(TeamCronJob cronJob) {
         cronJob.setLastRun(DateUtil.nowUTC());
         this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, new TeamEvent.EventText(cronJob.getPrompt()), true));
-        this.logService.info(Team.class, this.labeled("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
+        this.logService.info(Team.class, this.named("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
     }
 
     // The member with the ID, such as "member-3f0c6a8e-..."; null when the team has no such member.
@@ -315,7 +328,7 @@ public class Team {
     public synchronized void setMemberOnCall(TeamMember member, boolean onCall) throws BertilTeamMemberOnCallUnchangedException {
         // Fail fast: a member of another team is a mistake in the caller
         if (!this.members.contains(member)) {
-            throw new IllegalArgumentException("\"" + member.getName() + "\" is not a member of team \"" + this.label + "\".");
+            throw new IllegalArgumentException("\"" + member.getName() + "\" is not a member of team \"" + this.name + "\".");
         }
         if (member.isOnCall() == onCall) {
             throw new BertilTeamMemberOnCallUnchangedException("Member \"" + member.getName() + "\" is already " + (onCall ? "on call" : "off call") + ".");
@@ -323,7 +336,7 @@ public class Team {
         member.setOnCall(onCall);
         String text = member.getName() + " is now " + (onCall ? "on call" : "off call") + ".";
         this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, new TeamEvent.EventText(text), false));
-        this.logService.info(Team.class, this.labeled(text));
+        this.logService.info(Team.class, this.named(text));
     }
 
     // Adds the event to the discussion and to the team's chat log; every event goes through here, so the log is complete. Synchronized, so the log has them in the same order.
@@ -360,7 +373,7 @@ public class Team {
                 }
             } else {
                 // Logged every tick, so the log answers why a member is quiet
-                this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" doesn't act, since " + reason + "."));
+                this.logService.info(Team.class, this.named("\"" + member.getName() + "\" doesn't act, since " + reason + "."));
             }
 
             // Also after a turn, which gives a waiting member the chance to take the free place first
@@ -375,7 +388,7 @@ public class Team {
 
         }
 
-        this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" stops, since it was killed."));
+        this.logService.info(Team.class, this.named("\"" + member.getName() + "\" stops, since it was killed."));
 
     }
 
@@ -420,7 +433,7 @@ public class Team {
         this.turns++;
         this.turnsWithoutUser++;
         this.updateStatus();
-        this.logService.info(Team.class, this.labeled("Turn " + this.turns + " (" + this.turnsWithoutUser + " of " + this.maxTurns + " without the user): \"" + member.getName() + "\"."));
+        this.logService.info(Team.class, this.named("Turn " + this.turns + " (" + this.turnsWithoutUser + " of " + this.maxTurns + " without the user): \"" + member.getName() + "\"."));
         return "";
     }
 
@@ -536,7 +549,7 @@ public class Team {
             if (member.getStatus() == TeamMemberStatus.KILLED) {
                 return;
             }
-            this.logService.error(Team.class, this.labeled("\"" + member.getName() + "\" could not take the turn: " + exception.getMessage() + " " + exception.getMetadata()));
+            this.logService.error(Team.class, this.named("\"" + member.getName() + "\" could not take the turn: " + exception.getMessage() + " " + exception.getMetadata()));
             this.failTurn(member, exception.getMessage(), eventCount);
             return;
         }
@@ -555,13 +568,13 @@ public class Team {
         // An empty answer or the agreed word means the member stays silent this turn; "PASS." counts too, since an agent may end the word with a period
         if (text.isEmpty() || text.equals(PASS) || text.equals(PASS + ".")) {
             member.restAfterPass();
-            this.logService.info(Team.class, this.labeled("\"" + member.getName() + "\" passed."));
+            this.logService.info(Team.class, this.named("\"" + member.getName() + "\" passed."));
             return;
         }
 
         member.clearRest();
         this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, new TeamEvent.EventText(text), true));
-        this.logService.info(Team.class, this.labeled("[" + member.getName() + "]: " + text));
+        this.logService.info(Team.class, this.named("[" + member.getName() + "]: " + text));
     }
 
     // After a failed run: posts the reason (when there is one) so the user and the other members see it, and pauses the team until the next external event. The other members' running turns finish, but nobody starts a new one.
@@ -581,12 +594,12 @@ public class Team {
 
         for (int i = eventCount; i < this.events.size(); i++) {
             if (this.events.get(i).getType() == TeamEvent.Type.EXTERNAL_EVENT) {
-                this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason + " An external event came during the run, so the discussion goes on."));
+                this.logService.warning(Team.class, this.named("\"" + member.getName() + "\"'s run failed: " + reason + " An external event came during the run, so the discussion goes on."));
                 return;
             }
         }
 
-        this.logService.warning(Team.class, this.labeled("\"" + member.getName() + "\"'s run failed: " + reason));
+        this.logService.warning(Team.class, this.named("\"" + member.getName() + "\"'s run failed: " + reason));
         this.pause(member.getName() + "'s run failed");
     }
 
@@ -595,7 +608,7 @@ public class Team {
         this.paused = true;
         this.pauseReason = reason;
         this.updateStatus();
-        this.logService.warning(Team.class, this.labeled("The discussion is paused until the next external event: " + reason + "."));
+        this.logService.warning(Team.class, this.named("The discussion is paused until the next external event: " + reason + "."));
     }
 
     // The prompt for the member's turn, with the new ones among the team's first eventCount events: its initial prompt on the first turn, then the new events as plain text lines, then whose turn it is and what the user sees as its current task.
@@ -654,7 +667,7 @@ public class Team {
         this.allMembersDeleted = true;
 
         // Logged first, while the members and their totals are still there
-        this.logService.info(Team.class, this.labeled("Deleting every member of team \"" + this.id + "\": " + this.members.size() + " members, " + this.events.size() + " events, " + this.getTotalTurns() + " agent turns and $" + NumberUtil.toPlainString(this.getTotalCost(), 8) + "."));
+        this.logService.info(Team.class, this.named("Deleting every member of team \"" + this.id + "\": " + this.members.size() + " members, " + this.events.size() + " events, " + this.getTotalTurns() + " agent turns and $" + NumberUtil.toPlainString(this.getTotalCost(), 8) + "."));
 
         // The list is a CopyOnWriteArrayList, so removing members while looping over it is safe
         for (TeamMember member : this.members) {
@@ -695,7 +708,7 @@ public class Team {
         boolean isNew = !needsUser.isEmpty() && !needsUser.equals(this.needsUser);
         this.needsUser = needsUser;
         if (isNew) {
-            this.logService.info(Team.class, this.labeled("Needs the user: " + needsUser));
+            this.logService.info(Team.class, this.named("Needs the user: " + needsUser));
         }
         return isNew;
     }
@@ -732,6 +745,30 @@ public class Team {
     // Every cron job, in the order they were added; a copy, so callers can't change the team's own list.
     public List<TeamCronJob> getCronJobs() {
         return List.copyOf(this.cronJobs);
+    }
+
+    // The name of a team, such as "Trip planning"; validate() checks its length. Its own type so the rules of a team's name are kept in one place, since it comes from the user.
+    public static class TeamName extends AtomicString {
+
+        // Takes the name of the team, as the request or the team template gave it.
+        public TeamName(String value) {
+            super(value);
+        }
+
+        // The fewest characters the name may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a team's name may have: 3, so it can be told apart in the log and on the web pages
+            return 3;
+        }
+
+        // The most characters the name may have.
+        @Override
+        public int getMaxLength() {
+            // The most characters a team's name may have, so a name can't fill a log line, a toast or every member's system prompt
+            return 128;
+        }
+
     }
 
 }

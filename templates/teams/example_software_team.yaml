@@ -1,6 +1,7 @@
 name: "Software development"
 workingDirectory: "."
 maxConcurrentWorkers: "4"
+autoCreate: "false"
 prompt: >-
   We are a software development team working on the code in this team's working directory. Max is the lead developer: he
   plans the work, hires the developers and gives out the tasks, and the developers report to him. In this team, every

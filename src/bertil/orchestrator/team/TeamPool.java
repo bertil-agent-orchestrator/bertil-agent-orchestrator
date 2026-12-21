@@ -2,6 +2,7 @@ package bertil.orchestrator.team;
 
 import bertil.orchestrator.cron.CronUtil;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
+import bertil.orchestrator.team.exceptions.BertilDuplicateTeamNameException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,9 +20,37 @@ public class TeamPool {
         this.teams = new CopyOnWriteArrayList<>();
     }
 
-    // Adds a team to the pool, so the pool can find it and end it.
-    public void addTeam(Team team) {
+    // Adds a team to the pool, so the pool can find it and delete it; a BertilDuplicateTeamNameException (a 400) when another team already has its name, ignoring case.
+    // Synchronized with renameTeam, so two teams added or renamed at the same moment can't end up with the same name.
+    public synchronized void addTeam(Team team) throws BertilDuplicateTeamNameException {
+        this.checkNameIsFree(team.getName(), team);
         this.teams.add(team);
+    }
+
+    // Renames the team; a BertilDuplicateTeamNameException (a 400) when another team already has the name, ignoring case. Renaming a team to its own name, in any case, is allowed.
+    // The only way to rename a team, so the check can't be skipped; synchronized with addTeam.
+    public synchronized void renameTeam(Team team, Team.TeamName name) throws BertilDuplicateTeamNameException {
+        this.checkNameIsFree(name, team);
+        team.setName(name);
+    }
+
+    // Throws a BertilDuplicateTeamNameException when a team other than the given one (null for none) already has the name, ignoring case; names are trimmed by TeamName.
+    // Also called by TeamService before it creates a team, so a refused name leaves no chat log behind; addTeam checks again under the lock.
+    public synchronized void checkNameIsFree(Team.TeamName name, Team team) throws BertilDuplicateTeamNameException {
+        Team other = this.getTeamByName(name.toString());
+        if (other != null && other != team) {
+            throw new BertilDuplicateTeamNameException("There is already a team called \"" + other.getName() + "\"; team names must be different, ignoring case.");
+        }
+    }
+
+    // The team with the name, ignoring case and spaces around it, or null when there is none; names are unique, so there is at most one.
+    public Team getTeamByName(String name) {
+        for (Team team : this.teams) {
+            if (team.getName().toString().equalsIgnoreCase(name.trim())) {
+                return team;
+            }
+        }
+        return null;
     }
 
     // Deletes the team: deletes every member first (killing its claude process and its thread), so nothing of it keeps running unseen, then removes it from the pool,

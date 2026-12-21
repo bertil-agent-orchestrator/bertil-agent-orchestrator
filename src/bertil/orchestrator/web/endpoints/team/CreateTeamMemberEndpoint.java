@@ -38,7 +38,6 @@ public class CreateTeamMemberEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         this.teamService.createTeamMember(team, name, title, modelName, modelEffort, initialPrompt);
 
         output.send200JSON(toSummaryJSON(team));

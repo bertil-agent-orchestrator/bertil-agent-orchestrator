@@ -2,6 +2,6 @@ package bertil.orchestrator;
 
 public class Version {
 
-    public static final String VERSION = "31";
+    public static final String VERSION = "32";
 
 }

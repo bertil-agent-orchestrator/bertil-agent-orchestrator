@@ -26,7 +26,6 @@ public class UpdateTeamCurrentTaskEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         team.setCurrentTask(currentTask);
 
         output.send200JSON(toSummaryJSON(team));

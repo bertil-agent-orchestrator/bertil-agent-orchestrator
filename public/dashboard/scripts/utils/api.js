@@ -76,7 +76,7 @@ window.bertilAPI = (() => {
         return await response.json();
     };
 
-    // Every team, without members or events: { teams: [ { id, label, status, memberCount, totalTurns, totalCostUSD, ... } ] }.
+    // Every team, without members or events: { teams: [ { id, name, status, memberCount, totalTurns, totalCostUSD, ... } ] }.
     const getAllTeams = async () => {
         return await request("get-all-teams");
     };
@@ -102,10 +102,10 @@ window.bertilAPI = (() => {
 
     // Creates and starts a team with no members; workingDirectory is the folder every member works in, which must exist on the server. initialTeamPrompt is the setting every member shares, "" for none (never undefined or null).
     // maxConcurrentWorkers is how many members may work at the same time, as a number or the text the user typed; the server checks it. Resolves to the new team's summary, with its id.
-    const createTeam = async ( label, workingDirectory, initialTeamPrompt, maxConcurrentWorkers ) => {
+    const createTeam = async ( name, workingDirectory, initialTeamPrompt, maxConcurrentWorkers ) => {
         return await request("create-team", {
             body: {
-                label: label,
+                name: name,
                 workingDirectory: workingDirectory,
                 initialTeamPrompt: initialTeamPrompt,
                 maxConcurrentWorkers: String(maxConcurrentWorkers)

@@ -6,7 +6,7 @@ import java.util.List;
 // A data model only: public fields that YAMLUtil fills in from the YAML, and no methods.
 public class TeamTemplate {
 
-    // What the template is called, such as "Trip planning"; required. Shown on the start page, and the label of a team made from it when the user gives none
+    // What the template is called, such as "Trip planning"; required. Shown on the start page, and the name of a team made from it when the user gives none
     public String name;
 
     // The setting every member shares, such as "We are planning a trip for the user."; it becomes the team's initial team prompt, its first event. Missing in the file means none (""), filled in by TeamTemplateService
@@ -18,6 +18,9 @@ public class TeamTemplate {
 
     // How many members of a team made from the template may work at the same time, such as 3; required, at least 1. An Integer, so a missing one is null rather than 0
     public Integer maxConcurrentWorkers;
+
+    // Whether the server creates a team from the template by itself at startup, such as for a team that only runs cron jobs; required. A Boolean, so a missing one is null rather than false
+    public Boolean autoCreate;
 
     // The members a team made from the template starts with, in the order they join; missing in the file means none (an empty list)
     public List<Member> members;

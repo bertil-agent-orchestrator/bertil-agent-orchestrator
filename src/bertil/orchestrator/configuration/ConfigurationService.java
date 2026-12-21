@@ -20,14 +20,6 @@ public class ConfigurationService {
 
     private final LogService logService;
 
-    // What every setting file holds: one field called value, with a comment above it in the file that explains the setting.
-    // A text for every setting, also the numbers, so each one is checked here with a message that says what it must be
-    public static class Value {
-
-        public String value;
-
-    }
-
     // Takes the LogService, so it is clear in the log which settings were loaded.
     public ConfigurationService(LogService logService) {
         this.logService = logService;
@@ -155,6 +147,14 @@ public class ConfigurationService {
             throw new BertilException("The configuration file \"" + CONFIG_FOLDER + "/" + name + ".yaml\" must hold one exact origin, such as \"http://localhost:8085\", not \"" + value + "\".");
         }
         return value;
+    }
+
+    // What every setting file holds: one field called value, with a comment above it in the file that explains the setting.
+    // A text for every setting, also the numbers, so each one is checked here with a message that says what it must be
+    public static class Value {
+
+        public String value;
+
     }
 
 }

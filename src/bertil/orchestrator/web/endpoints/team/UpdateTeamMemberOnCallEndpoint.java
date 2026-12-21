@@ -28,10 +28,9 @@ public class UpdateTeamMemberOnCallEndpoint extends AbstractTeamEndpoint {
 
         Team team = this.findTeam(teamID);
 
-
         TeamMember member = team.getMember(memberID);
         if (member == null) {
-            throw new BertilBadRequestException("Team \"" + team.getLabel() + "\" has no member with the ID \"" + memberID + "\".");
+            throw new BertilBadRequestException("Team \"" + team.getName() + "\" has no member with the ID \"" + memberID + "\".");
         }
 
         team.setMemberOnCall(member, onCall);

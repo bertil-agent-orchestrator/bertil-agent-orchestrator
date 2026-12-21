@@ -15,30 +15,6 @@ import java.time.LocalDateTime;
 // It holds a Thread rather than being one, since Thread's final getName() returns a String and would clash with the member's own, and a Thread would expose start(), run() and the rest to every caller.
 public class TeamMember {
 
-    // The name of a member, such as "Max"; validate() checks its length. Its own type so the rules of a name are kept in one place.
-    public static class TeamMemberName extends AtomicString {
-
-        // Takes the name of the member, as the request sent it.
-        public TeamMemberName(String value) {
-            super(value);
-        }
-
-        // The fewest characters the name may have.
-        @Override
-        public int getMinLength() {
-            // The fewest characters a member's name may have: 3, since a name is the label on every log line and a name of one or two characters is rare, so it is refused; "Al" is the cost of that.
-            return 3;
-        }
-
-        // The most characters the name may have.
-        @Override
-        public int getMaxLength() {
-            // The most characters a member's name may have, so a name can't fill a log line or every prompt that mentions it.
-            return 100;
-        }
-
-    }
-
     // Every member ID starts with this, so it can't be mistaken for another kind of ID
     private static final String ID_PREFIX = "member-";
 
@@ -315,6 +291,30 @@ public class TeamMember {
         if (thread != null) {
             thread.interrupt();
         }
+    }
+
+    // The name of a member, such as "Max"; validate() checks its length. Its own type so the rules of a name are kept in one place.
+    public static class TeamMemberName extends AtomicString {
+
+        // Takes the name of the member, as the request sent it.
+        public TeamMemberName(String value) {
+            super(value);
+        }
+
+        // The fewest characters the name may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a member's name may have: 3, since a name is the label on every log line and a name of one or two characters is rare, so it is refused; "Al" is the cost of that.
+            return 3;
+        }
+
+        // The most characters the name may have.
+        @Override
+        public int getMaxLength() {
+            // The most characters a member's name may have, so a name can't fill a log line or every prompt that mentions it.
+            return 100;
+        }
+
     }
 
 }

@@ -21,53 +21,6 @@ import java.util.List;
 // A toast that isn't silent plays a short ping. A toast that isn't persistent closes by itself after a few seconds; a persistent one stays until the user clicks it. A click closes either kind.
 public class DesktopNotificationService {
 
-    // The title of a toast, such as "Team X needs you"; validate() checks its length, so a long one is refused rather than filling the screen.
-    public static class ToastTitle extends AtomicString {
-
-        // Takes the title of the toast, as the request sent it.
-        public ToastTitle(String value) {
-            super(value);
-        }
-
-        // The fewest characters the title may have.
-        @Override
-        public int getMinLength() {
-            // The fewest characters a toast's title may have: 0, since 3 would refuse a short title such as "OK"; a blank one is refused by validate() and by create-toast's RequestData.getOptionalPostData.
-            return 1;
-        }
-
-        // The most characters the title may have.
-        @Override
-        public int getMaxLength() {
-            // The most characters a toast's title may have: 128, about four lines in the toast's window.
-            return 128;
-        }
-
-    }
-
-    // The text of a toast, such as a question for the user; validate() checks its length, so one long text can't fill the screen or the memory.
-    public static class ToastText extends AtomicString {
-
-        // Takes the text of the toast, as the request sent it.
-        public ToastText(String value) {
-            super(value);
-        }
-
-        // The fewest characters the text may have.
-        @Override
-        public int getMinLength() {
-            return 1;
-        }
-
-        // The most characters the text may have.
-        @Override
-        public int getMaxLength() {
-            // The most characters a toast's text may have: 512, about twelve lines in the toast's window.
-            return 512;
-        }
-
-    }
-
     // How wide a toast is, in pixels; its height follows from the wrapped text
     private static final int WIDTH = 420;
 
@@ -267,6 +220,53 @@ public class DesktopNotificationService {
                 addMouseListenerToAll(child, listener);
             }
         }
+    }
+
+    // The title of a toast, such as "Team X needs you"; validate() checks its length, so a long one is refused rather than filling the screen.
+    public static class ToastTitle extends AtomicString {
+
+        // Takes the title of the toast, as the request sent it.
+        public ToastTitle(String value) {
+            super(value);
+        }
+
+        // The fewest characters the title may have.
+        @Override
+        public int getMinLength() {
+            // The fewest characters a toast's title may have: 0, since 3 would refuse a short title such as "OK"; a blank one is refused by validate() and by create-toast's RequestData.getOptionalPostData.
+            return 1;
+        }
+
+        // The most characters the title may have.
+        @Override
+        public int getMaxLength() {
+            // The most characters a toast's title may have: 128, about four lines in the toast's window.
+            return 128;
+        }
+
+    }
+
+    // The text of a toast, such as a question for the user; validate() checks its length, so one long text can't fill the screen or the memory.
+    public static class ToastText extends AtomicString {
+
+        // Takes the text of the toast, as the request sent it.
+        public ToastText(String value) {
+            super(value);
+        }
+
+        // The fewest characters the text may have.
+        @Override
+        public int getMinLength() {
+            return 1;
+        }
+
+        // The most characters the text may have.
+        @Override
+        public int getMaxLength() {
+            // The most characters a toast's text may have: 512, about twelve lines in the toast's window.
+            return 512;
+        }
+
     }
 
 }
