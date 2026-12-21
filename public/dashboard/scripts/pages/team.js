@@ -79,10 +79,16 @@
             className: "event-author"
         });
 
-        // A paragraph, so a long, multi-line answer keeps its line breaks
-        bertilComponents.appendParagraph(line, {
-            label: event.text
-        });
+        // What a person typed is shown as it is, in a paragraph that keeps its line breaks; everything else can come from agents, so it is rendered as Markdown (cleaned by DOMPurify)
+        if( event.type === "USER_MESSAGE" ) {
+            bertilComponents.appendParagraph(line, {
+                label: event.text
+            });
+        } else {
+            bertilComponents.appendMarkdown(line, {
+                label: event.text
+            });
+        }
     };
 
     // Whether the data differs from what the named part of the page was last built from, which it is remembered as; true the first time.

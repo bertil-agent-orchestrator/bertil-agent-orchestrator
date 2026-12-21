@@ -64,7 +64,7 @@ The members' permissions are in `claude-settings.json`. Teams live only in the s
 
 ## How it works
 
-The server is a small Java web server (Undertow) with no framework. It serves the files in `public/`, with the dashboard's web pages in `public/dashboard/` (plain HTML, CSS and JavaScript, no build step), and a JSON API: every endpoint is a POST to `/?method=<name>&rid=<a random UUID>`, with a JSON object of string values as the body.
+The server is a small Java web server (Undertow) with no framework. It serves the files in `public/`, with the dashboard's web pages in `public/dashboard/` (plain HTML, CSS and JavaScript, no build step; the third-party scripts marked and DOMPurify, which render the chat as markdown, are in `public/dashboard/scripts/external/`), and a JSON API: every endpoint is a POST to `/?method=<name>&rid=<a random UUID>`, with a JSON object of string values as the body.
 
 | Endpoint | Body | Answer |
 | --- | --- | --- |

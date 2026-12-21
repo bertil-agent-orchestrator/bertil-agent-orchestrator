@@ -22,5 +22,5 @@
 !/team_templates/example_trip_planner.yaml
 
 # Everything else in public than our the shipped things
-/public/
+/public/*
 !/public/dashboard/

@@ -87,6 +87,28 @@ window.bertilComponents = (() => {
         return div;
     };
 
+    // Creates a <div> showing options.label (Markdown text) as formatted HTML, appends it to the parent and returns it; options.className is added to its CSS class "markdown".
+    // The text can come from agents, so the HTML that marked makes is always cleaned by DOMPurify first; the page loads both libraries from scripts/external/.
+    const appendMarkdown = ( parent, options = {} ) => {
+        const div = createElement("div", parent);
+        div.className = options.className === undefined ? "markdown" : `markdown ${options.className}`;
+        if( options.label !== undefined ) {
+            // breaks keeps a single line break as a line break, like the plain messages did
+            div.innerHTML = DOMPurify.sanitize(marked.parse(options.label, {
+                breaks: true
+            }));
+        }
+        return div;
+    };
+
+    // Makes every link that DOMPurify lets through open in a new tab, with rel noopener so the opened page can't reach this one; DOMPurify removes target itself, so it is set after the cleaning.
+    DOMPurify.addHook("afterSanitizeAttributes", ( node ) => {
+        if( node.tagName === "A" && node.hasAttribute("href") ) {
+            node.setAttribute("target", "_blank");
+            node.setAttribute("rel", "noopener noreferrer");
+        }
+    });
+
     // Removes everything inside the element, so it can be filled again from scratch.
     const clearChildren = ( element ) => {
         element.innerHTML = "";
@@ -158,6 +180,7 @@ window.bertilComponents = (() => {
         appendCode,
         appendLink,
         appendDiv,
+        appendMarkdown,
         clearChildren,
         appendTable,
         appendTableRow,

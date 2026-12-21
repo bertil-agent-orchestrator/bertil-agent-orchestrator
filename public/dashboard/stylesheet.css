@@ -253,6 +253,100 @@ td.member-activity {
     white-space: pre-wrap;
 }
 
+/* Markdown in the chat: sits under the author like the plain text did, without extra margin at its first and last element */
+.markdown {
+    margin: 4px 0 0 0;
+    overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+    margin-top: 0;
+}
+
+.markdown > :last-child {
+    margin-bottom: 0;
+}
+
+/* Normal white space, since .event p keeps line breaks and marked already makes them */
+.markdown p {
+    margin: 0 0 8px 0;
+    white-space: normal;
+}
+
+.markdown ul,
+.markdown ol {
+    margin: 0 0 8px 0;
+    padding-left: 24px;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+    margin: 12px 0 6px 0;
+    font-size: 1.1em;
+}
+
+/* Code in a lighter box with a monospace font; a block scrolls sideways instead of widening the chat */
+.markdown code {
+    padding: 1px 4px;
+    background: #1e1e1e;
+    border-radius: 3px;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 0.9em;
+}
+
+.markdown pre {
+    margin: 0 0 8px 0;
+    padding: 8px 12px;
+    overflow-x: auto;
+    background: #1e1e1e;
+    border: 1px solid #333333;
+    border-radius: 4px;
+}
+
+.markdown pre code {
+    padding: 0;
+    background: none;
+}
+
+/* A quote has a gray bar on its left */
+.markdown blockquote {
+    margin: 0 0 8px 0;
+    padding: 0 12px;
+    border-left: 3px solid #555555;
+    color: #bbbbbb;
+}
+
+.markdown table {
+    margin: 0 0 8px 0;
+    border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+    padding: 4px 10px;
+    border: 1px solid #444444;
+}
+
+.markdown th {
+    background: #1e1e1e;
+}
+
+/* Links in turquoise, like the rest of the dashboard's links */
+.markdown a {
+    color: #40e0d0;
+}
+
+.markdown hr {
+    border: none;
+    border-top: 1px solid #444444;
+}
+
+.markdown img {
+    max-width: 100%;
+}
+
 /* The time in gray, so the author and text stand out */
 .event-time {
     margin-right: 12px;
