@@ -20,7 +20,7 @@ public class GetAllTeamTemplatesEndpoint extends AbstractEndpoint {
         this.teamTemplateService = teamTemplateService;
     }
 
-    // Answers { "teamTemplates": [ { "name", "prompt", "members": [ { "name", "prompt" }, ... ], "cronJobs": [ { "pattern", "prompt" }, ... ] }, ... ] }.
+    // Answers { "teamTemplates": [ { "name", "prompt", "workingDirectory", "maxConcurrentWorkers", "members": [ { "name", "title", "modelName", "modelEffort", "prompt" }, ... ], "cronJobs": [ { "name", "pattern", "prompt" }, ... ] }, ... ] }.
     // A TeamTemplate is a plain data model of strings, so Gson can write it as it is, unlike the teams.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {

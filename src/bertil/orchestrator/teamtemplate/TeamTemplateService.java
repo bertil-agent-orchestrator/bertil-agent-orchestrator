@@ -76,6 +76,15 @@ public class TeamTemplateService {
             if (StringUtil.isEmpty(member.title)) {
                 throw new BertilException("A member in the team template \"" + file.getPath() + "\" has no title.");
             }
+            // The server refuses a member without a model or effort, so the template would make half a team; the claude command checks the values themselves
+            if (StringUtil.isEmpty(member.modelName)) {
+                throw new BertilException("The member \"" + member.name + "\" in the team template \"" + file.getPath() + "\" has no modelName, such as \"opus\".");
+            }
+            if (StringUtil.isEmpty(member.modelEffort)) {
+                throw new BertilException("The member \"" + member.name + "\" in the team template \"" + file.getPath() + "\" has no modelEffort, such as \"high\".");
+            }
+            member.modelName = member.modelName.trim();
+            member.modelEffort = member.modelEffort.trim();
             member.prompt = StringUtil.coalesce(member.prompt, "");
         }
 

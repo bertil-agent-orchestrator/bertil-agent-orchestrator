@@ -15,12 +15,6 @@ public class Configuration {
     // The token every endpoint call must send as "Authorization: Bearer <token>"; never sent back to a client
     private final String webserverAuthenticationToken;
 
-    // The model every agent runs with, such as "opus"
-    private final String agentModelName;
-
-    // The effort level every agent's model runs with, such as "high"
-    private final String agentModelEffort;
-
     // The most Claude turns an agent may take per prompt, such as 20; every tool call is a turn
     private final int agentMaxTurns;
 
@@ -48,8 +42,6 @@ public class Configuration {
             String webserverCORSAllowedOrigin,
             String webserverPublicFolder,
             String webserverAuthenticationToken,
-            String agentModelName,
-            String agentModelEffort,
             int agentMaxTurns,
             int agentMaxBudgetUSD,
             int teamMaxTurns,
@@ -62,8 +54,6 @@ public class Configuration {
         this.webserverCORSAllowedOrigin = webserverCORSAllowedOrigin;
         this.webserverPublicFolder = webserverPublicFolder;
         this.webserverAuthenticationToken = webserverAuthenticationToken;
-        this.agentModelName = agentModelName;
-        this.agentModelEffort = agentModelEffort;
         this.agentMaxTurns = agentMaxTurns;
         this.agentMaxBudgetUSD = agentMaxBudgetUSD;
         this.teamMaxTurns = teamMaxTurns;
@@ -91,16 +81,6 @@ public class Configuration {
     // The token every endpoint call must send as "Authorization: Bearer <token>".
     public String getWebserverAuthenticationToken() {
         return this.webserverAuthenticationToken;
-    }
-
-    // The model every agent runs with, such as "opus".
-    public String getAgentModelName() {
-        return this.agentModelName;
-    }
-
-    // The effort level every agent's model runs with, such as "high".
-    public String getAgentModelEffort() {
-        return this.agentModelEffort;
     }
 
     // The most Claude turns an agent may take per prompt.

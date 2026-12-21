@@ -41,8 +41,6 @@ public class ConfigurationService {
                 readOrigin("webserver.cors.allowed.origin"),
                 readString("webserver.public.folder"),
                 readString("webserver.authentication.token", true),
-                readString("agent.model.name"),
-                readString("agent.model.effort"),
                 readPositiveInteger("agent.max.turns"),
                 readPositiveInteger("agent.max.budget.usd"),
                 readPositiveInteger("team.max.turns"),

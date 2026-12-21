@@ -161,11 +161,19 @@
                 return;
             }
             const members = template === undefined ? [] : template.members;
-            // The server refuses two members with the same name (ignoring case and spaces around it), and a blank title, so a template like that is stopped here, before the team exists and is left half-built
+            // The server refuses two members with the same name (ignoring case and spaces around it), and a blank title, model or effort, so a template like that is stopped here, before the team exists and is left half-built
             const memberNames = new Set();
             for( const member of members ) {
                 if( member.title === undefined || member.title === null || member.title.trim() === "" ) {
                     errorParagraph.innerText = `The template's member ${member.name} has no title, so the team was not created.`;
+                    return;
+                }
+                if( member.modelName === undefined || member.modelName === null || member.modelName.trim() === "" ) {
+                    errorParagraph.innerText = `The template's member ${member.name} has no model, so the team was not created.`;
+                    return;
+                }
+                if( member.modelEffort === undefined || member.modelEffort === null || member.modelEffort.trim() === "" ) {
+                    errorParagraph.innerText = `The template's member ${member.name} has no effort, so the team was not created.`;
                     return;
                 }
                 const memberName = member.name.trim().toLowerCase();
@@ -193,21 +201,11 @@
                     return;
                 }
             }
-            // One at a time, so the members join in the template's order; the template's prompt is the member's initial prompt
+            // One at a time, so the members join in the template's order; the template's prompt is the member's initial prompt, and its model and effort are the member's own
             // A template member without a prompt sends "", since the server never takes a missing prompt
-            // Every template member gets the server's default model and effort, since templates don't set them; fetched only when there are members to add
-            let settings = null;
-            if( members.length > 0 ) {
-                try {
-                    settings = await bertilAPI.getSettings();
-                } catch( error ) {
-                    errorParagraph.innerText = `The team "${label}" was created, but getting the settings failed: ${error.message}`;
-                    return;
-                }
-            }
             for( const member of members ) {
                 try {
-                    await bertilAPI.createTeamMember(team.id, member.name, member.title, member.prompt === undefined || member.prompt === null ? "" : member.prompt, settings.defaultModelName, settings.defaultModelEffort);
+                    await bertilAPI.createTeamMember(team.id, member.name, member.title, member.prompt === undefined || member.prompt === null ? "" : member.prompt, member.modelName, member.modelEffort);
                 } catch( error ) {
                     // The team exists by now, so the error says so instead of leaving the user to find a half-built team
                     errorParagraph.innerText = `The team "${label}" was created, but adding ${member.name} failed: ${error.message}`;

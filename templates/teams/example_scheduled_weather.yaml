@@ -9,6 +9,8 @@ prompt: >-
 members:
   - name: "Wendy"
     title: "Weather reporter"
+    modelName: "haiku"
+    modelEffort: "high"
     prompt: >-
       You are Wendy, a weather reporter for Malmö, Sweden. When asked for a weather update, fetch the current weather
       and the forecast for the next few hours with this command: curl -s

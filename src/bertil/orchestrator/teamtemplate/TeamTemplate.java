@@ -25,7 +25,7 @@ public class TeamTemplate {
     // The prompts a team made from the template gets on a schedule; missing in the file means none (an empty list)
     public List<CronJob> cronJobs;
 
-    // One member of the template: its name, title and prompt
+    // One member of the template: its name, title, model, effort and prompt
     public static class Member {
 
         // What the member is called, such as "Sarah"; required
@@ -33,6 +33,12 @@ public class TeamTemplate {
 
         // What the member does in the team, such as "Travel expert"; required, like the name
         public String title;
+
+        // The model the member's agent runs, such as "opus"; required, any model name the claude command accepts, like create-team-member's modelName
+        public String modelName;
+
+        // How hard the model thinks, such as "high"; required, any level the claude command accepts for the model, like create-team-member's modelEffort
+        public String modelEffort;
 
         // Who the member is and what it should do, such as "You are Sarah, an expert on travel in Africa."; missing in the file means none ("")
         public String prompt;

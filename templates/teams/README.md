@@ -10,7 +10,7 @@ A template has:
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
 - `workingDirectory` (optional): the folder every member works in, such as `'C:\code\my-repo'`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template.
 - `maxConcurrentWorkers` (required): how many members may work at the same time, a whole number of at least 1, such as `"3"`. You can change it on the start page before creating the team. When that many are working, a member with something to answer is WAITING; a free place goes to the one whose last turn ended longest ago.
-- `members` (optional): the members, in the order they join, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, and a `prompt` (optional), its brief for its first turn.
+- `members` (optional): the members, in the order they join, each with a `name` (required), a `title` (required), such as "Travel expert", which shows in the members table, a `modelName` (required), the model its agent runs, such as `"opus"`, `"sonnet"` or `"haiku"`, a `modelEffort` (required), how hard the model thinks, such as `"low"`, `"medium"` or `"high"`, and a `prompt` (optional), its brief for its first turn. The model and effort can be anything the `claude` command accepts; they aren't checked at startup, so a wrong one gives an error only when the member runs.
 - `cronJobs` (optional): prompts the team gets on a schedule, each with a short `name` (such as `"Report weather"`), a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`, all required. See `example_scheduled_weather.yaml`.
 
 ```yaml
@@ -21,6 +21,8 @@ prompt: "We are a team planning a trip for the user."
 members:
   - name: "Sarah"
     title: "Travel expert"
+    modelName: "sonnet"
+    modelEffort: "medium"
     prompt: |-
       You are Sarah, an expert on travel in Africa.
       Give concrete facts, such as the best month to go.

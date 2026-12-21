@@ -799,30 +799,18 @@
         const titleInput = bertilComponents.appendInputText(parent);
         titleInput.placeholder = "Title, such as \"Senior Engineer\"";
 
-        // The model and effort the member's claude runs with, both required; prefilled with the server's defaults below
+        // The model and effort the member's claude runs with, both required, since the server has no default; kept after a member is added, so several can be added with the same
         const modelNameInput = bertilComponents.appendInputText(parent);
-        modelNameInput.placeholder = "Model, such as \"opus\"";
+        modelNameInput.placeholder = "Model, such as \"sonnet\"";
 
         const modelEffortInput = bertilComponents.appendInputText(parent);
-        modelEffortInput.placeholder = "Effort, such as \"high\"";
+        modelEffortInput.placeholder = "Effort, such as \"medium\"";
 
         const promptInput = bertilComponents.appendTextArea(parent);
         promptInput.placeholder = "Initial prompt (optional), such as \"You are a web security specialist. Review what the others suggest.\"";
 
         const errorParagraph = bertilComponents.appendParagraph(parent, {
             className: "error"
-        });
-
-        // Filled in with the server's default model and effort, which only the server knows; a field the user has already typed in is left alone
-        bertilAPI.getSettings().then(( settings ) => {
-            if( modelNameInput.value === "" ) {
-                modelNameInput.value = settings.defaultModelName;
-            }
-            if( modelEffortInput.value === "" ) {
-                modelEffortInput.value = settings.defaultModelEffort;
-            }
-        }).catch(( error ) => {
-            errorParagraph.innerText = `Could not get the settings: ${error.message}`;
         });
 
         // Adds the member, empties the form and shows the "joined" event at once
