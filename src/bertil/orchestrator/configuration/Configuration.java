@@ -6,6 +6,9 @@ public class Configuration {
     // The port the web server listens on, such as 8085
     private final int webserverPort;
 
+    // The IPv4 address the web server binds to, "0.0.0.0" for every network interface
+    private final String webserverBindIP;
+
     // The one exact origin browsers may call this server from, such as "http://localhost:8085"
     private final String webserverCORSAllowedOrigin;
 
@@ -39,6 +42,7 @@ public class Configuration {
     // Takes every setting, so a Configuration is always complete; use ConfigurationService.create() to make one.
     public Configuration(
             int webserverPort,
+            String webserverBindIP,
             String webserverCORSAllowedOrigin,
             String webserverPublicFolder,
             String webserverAuthenticationToken,
@@ -51,6 +55,7 @@ public class Configuration {
             String defaultWorkingDirectory
     ) {
         this.webserverPort = webserverPort;
+        this.webserverBindIP = webserverBindIP;
         this.webserverCORSAllowedOrigin = webserverCORSAllowedOrigin;
         this.webserverPublicFolder = webserverPublicFolder;
         this.webserverAuthenticationToken = webserverAuthenticationToken;
@@ -66,6 +71,11 @@ public class Configuration {
     // The port the web server listens on.
     public int getWebserverPort() {
         return this.webserverPort;
+    }
+
+    // The IPv4 address the web server binds to.
+    public String getWebserverBindIP() {
+        return this.webserverBindIP;
     }
 
     // The one exact origin browsers may call this server from.

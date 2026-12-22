@@ -26,6 +26,9 @@ public class ConfigurationFile {
         // The port the server listens on, 1 to 65535; required
         public Integer port;
 
+        // The one IPv4 address the server binds to, such as "127.0.0.1", or "0.0.0.0" for every network interface; required
+        public String bindIP;
+
         // The folder the web files are served from, relative to the project folder; required
         public String publicFolder;
 

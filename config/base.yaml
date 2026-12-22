@@ -1,8 +1,11 @@
 # The settings of the server. A missing, empty or invalid setting stops the server at startup.
 
 webserver:
-  # The port the server listens on, on this machine only. A number from 1 to 65535.
+  # The port the server listens on. A number from 1 to 65535.
   port: 8085
+  # The IPv4 address the server binds to, besides 127.0.0.1, which it always listens on. 127.0.0.1, the default, is this machine only; a network address of this machine, or 0.0.0.0 for all, lets others reach it.
+  # Anyone who can reach the server can run agents on this machine, so set authenticationToken before you change this. The connection is plain http, without encryption.
+  bindIP: "127.0.0.1"
   # The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
   publicFolder: "public/"
   # The token every endpoint call must send, as the header "Authorization: Bearer <token>"; without it the server answers 401.

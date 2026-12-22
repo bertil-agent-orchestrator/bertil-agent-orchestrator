@@ -6,6 +6,7 @@ import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.exceptions.BertilUnauthorizedException;
 import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.utils.FileUtil;
+import bertil.orchestrator.utils.NetworkUtil;
 import bertil.orchestrator.utils.StringUtil;
 import bertil.orchestrator.utils.UUIDUtil;
 import io.undertow.Undertow;
@@ -46,21 +47,42 @@ public class WebServerService implements HttpHandler {
         return "http://localhost:" + configuration.getWebserverPort() + DASHBOARD_PATH;
     }
 
-    // Starts Undertow on this machine only (127.0.0.1) with this class as the request handler.
-    public void start() {
+    // Starts Undertow on 127.0.0.1 and the configured bind IP with this class as the request handler; throws when it can't listen there.
+    public void start() throws BertilException {
 
         // Undertow defaults to 2 MB, which is too small for large post bodies
         long maxRequestEntitySizeInBytes = 20L * 1024 * 1024;
 
-        // Only on 127.0.0.1 (this machine), never on every network interface: the server starts Claude agents with the user's own login,
-        // so nobody else on the network may reach it
-        Undertow server = Undertow.builder()
-                .addHttpListener(this.configuration.getWebserverPort(), "127.0.0.1")
+        // Always reachable on 127.0.0.1 (this machine), so the members and the dashboard here work whatever the bind IP is
+        String bindIP = this.configuration.getWebserverBindIP();
+        int port = this.configuration.getWebserverPort();
+        Undertow.Builder builder = Undertow.builder()
                 .setServerOption(UndertowOptions.MAX_ENTITY_SIZE, maxRequestEntitySizeInBytes)
-                .setHandler(this).build();
-        server.start();
+                .setHandler(this);
 
-        this.logService.info(WebServerService.class, "Web server is now running on port \"" + this.configuration.getWebserverPort() + "\".");
+        // 0.0.0.0 already covers 127.0.0.1; any other address is a listener of its own. Only this opens the server to others,
+        // who can then run commands on this machine, since the server starts Claude agents with the user's own login
+        if (!bindIP.equals("0.0.0.0")) {
+            builder.addHttpListener(port, "127.0.0.1");
+        }
+        if (!bindIP.equals("127.0.0.1")) {
+            builder.addHttpListener(port, bindIP);
+        }
+
+        Undertow server = builder.build();
+        try {
+            server.start();
+        } catch (RuntimeException exception) {
+            // Undertow wraps the network error, such as a port in use or an IP this machine doesn't have
+            throw new BertilException("Could not start the web server on port " + port + " with the bind IP \"" + bindIP + "\": " + exception.getMessage());
+        }
+
+        // Without a token, everyone who can reach a network address can run agents on this machine
+        if (!bindIP.startsWith("127.") && this.configuration.getWebserverAuthenticationToken().isEmpty()) {
+            this.logService.warning(WebServerService.class, "The server listens on \"" + bindIP + "\" without an authentication token, so anyone on the network can use it. Set webserver.authenticationToken in config/base.yaml.");
+        }
+
+        this.logService.info(WebServerService.class, "Web server is now running on port \"" + port + "\", on 127.0.0.1 and the bind IP \"" + bindIP + "\".");
     }
 
     // Routes a request: the endpoint named by the "method" query parameter if there is one, otherwise a static file from the public folder, otherwise 404.
@@ -257,14 +279,23 @@ public class WebServerService implements HttpHandler {
         }
     }
 
-    // Whether the Host header names this server on this machine, "localhost:<port>" or "127.0.0.1:<port>" (ignoring case), the only names it can be reached by, since it listens on 127.0.0.1 only.
+    // Whether the Host header names this server, with its port (ignoring case): "localhost", "127.0.0.1" or the bind IP, and any IPv4 address when it listens on every interface.
+    // Never another name, so a domain pointed at this server (DNS rebinding) is refused.
     private boolean isAllowedHost(String host) {
         if (host == null) {
             return false;
         }
         String port = ":" + this.configuration.getWebserverPort();
         String lowerCaseHost = host.trim().toLowerCase(Locale.ROOT);
-        return lowerCaseHost.equals("localhost" + port) || lowerCaseHost.equals("127.0.0.1" + port);
+        if (!lowerCaseHost.endsWith(port)) {
+            return false;
+        }
+        String name = lowerCaseHost.substring(0, lowerCaseHost.length() - port.length());
+        String bindIP = this.configuration.getWebserverBindIP();
+        if (name.equals("localhost") || name.equals("127.0.0.1") || name.equals(bindIP)) {
+            return true;
+        }
+        return bindIP.equals("0.0.0.0") && NetworkUtil.isIPv4(name);
     }
 
     // Whether a browser request from the origin may call an endpoint: the configured CORS origin, or this server's own pages, whose origin is "http://" and the Host (already checked by isAllowedHost).

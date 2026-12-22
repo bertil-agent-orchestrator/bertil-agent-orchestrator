@@ -2,6 +2,7 @@ package bertil.orchestrator.configuration;
 
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.log.LogService;
+import bertil.orchestrator.utils.NetworkUtil;
 import bertil.orchestrator.utils.YAMLUtil;
 
 import java.io.IOException;
@@ -39,6 +40,7 @@ public class ConfigurationService {
 
         Configuration configuration = new Configuration(
                 checkPort(webserver.port, "webserver.port"),
+                checkIPv4(webserver.bindIP, "webserver.bindIP"),
                 checkOrigin(webserver.corsAllowedOrigin, "webserver.corsAllowedOrigin"),
                 checkText(webserver.publicFolder, "webserver.publicFolder", false),
                 // The token may be empty, which turns the check off, and is never logged
@@ -55,6 +57,7 @@ public class ConfigurationService {
 
         // Logs what the server runs with, except the token, which is only said to be set or not
         this.logService.info(ConfigurationService.class, "Configuration loaded from \"" + CONFIG_FILE + "\": web server port " + configuration.getWebserverPort()
+                + ", bind IP \"" + configuration.getWebserverBindIP() + "\""
                 + ", public folder \"" + configuration.getWebserverPublicFolder() + "\", CORS origin \"" + configuration.getWebserverCORSAllowedOrigin()
                 + "\", authentication token " + (configuration.getWebserverAuthenticationToken().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", agent max turns " + configuration.getAgentMaxTurns() + ", agent max budget " + configuration.getAgentMaxBudgetUSD()
@@ -115,6 +118,15 @@ public class ConfigurationService {
             throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be a port from 1 to 65535, such as 8085, not \"" + value + "\".");
         }
         return value;
+    }
+
+    // The value as one IPv4 address; anything else, such as a host name, throws, so the server only listens where the user said.
+    private String checkIPv4(String value, String name) throws BertilException {
+        String ip = value == null ? "" : value.trim();
+        if (!NetworkUtil.isIPv4(ip)) {
+            throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be one IPv4 address, such as \"127.0.0.1\" or \"0.0.0.0\", not \"" + value + "\".");
+        }
+        return ip;
     }
 
     // The value as a whole number of at least 1, such as a limit; anything else throws, so a typo can't turn a limit off.

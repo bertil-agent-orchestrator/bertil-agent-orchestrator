@@ -15,7 +15,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 
 - **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
 - **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.maxTurns`, `agent.maxTurns` and `agent.maxBudgetUSD` in `config/base.yaml`, for example to 100, 20 and 2.
-- **The server is for this machine only.** It listens on `127.0.0.1`, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that runs on your machine can call it.
+- **The server is for this machine only, unless you change `webserver.bindIP`.** It always listens on `127.0.0.1`, by default only there, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that can reach it can call it. If you let others on the network reach it, set `webserver.authenticationToken` first: whoever can call the server can run commands on your machine. The connection is plain http, so the token is sent unencrypted; only do this on a network you trust. The dashboard works on `localhost`, `127.0.0.1` or https, but not over plain http on a network IP, where browsers lack `crypto.randomUUID()`, so its calls fail; other programs, such as curl, still work there. The server itself only speaks http.
 
 ## Requirements
 
@@ -50,6 +50,7 @@ Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `
 | Setting | Default | What it is |
 | --- | --- | --- |
 | `webserver.port` | `8085` | The port the server listens on |
+| `webserver.bindIP` | `127.0.0.1` | The IPv4 address the server binds to besides `127.0.0.1`, which it always listens on: `127.0.0.1` for this machine only, a network address of this machine, or `0.0.0.0` for all |
 | `webserver.publicFolder` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
 | `webserver.authenticationToken` | empty | The token every endpoint call must send as `Authorization: Bearer <token>`; empty (the default) turns the check off, so set a long random value on that one line to require it, and never commit `config/base.yaml` with a token in it |
 | `webserver.corsAllowedOrigin` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
