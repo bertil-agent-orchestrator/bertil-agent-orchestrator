@@ -9,6 +9,9 @@
 /releases/*.jar
 /releases/*.zip
 
+# Working directories of teams, such as from a template with "team-workspaces/{teamID}"
+/team-workspaces/
+
 # Server logs, which include every prompt and answer
 /logs/
 
@@ -18,6 +21,7 @@
 # Any other templates than the examples
 /team_templates/*.yaml
 !/team_templates/example_scheduled_weather.yaml
+!/team_templates/example_philosophers.yaml
 !/team_templates/example_software_team.yaml
 !/team_templates/example_trip_planner.yaml
 

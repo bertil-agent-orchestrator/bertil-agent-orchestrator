@@ -11,7 +11,6 @@ import bertil.orchestrator.team.exceptions.BertilTeamMemberOnCallUnchangedExcept
 import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.utils.DateUtil;
 import bertil.orchestrator.utils.StringUtil;
-import bertil.orchestrator.utils.UUIDUtil;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -98,12 +97,13 @@ public class Team {
     // Set by a member and cleared when the user writes in the discussion. Volatile, since an endpoint writes it and other threads read it
     private volatile String needsUser = "";
 
-    // Creates a new team with a new random ID. It has no members yet; each one starts working when it is added.
+    // Creates a new team. It has no members yet; each one starts working when it is added.
+    // id is its unique ID, a new random UUID, made by the caller since the working directory may be named after it.
     // name is what it is called, such as "Pre-game show". workingDirectory is the folder every member works in; required, and it must already exist.
     // initialTeamPrompt is the setting every member shares; "" for none, never null;
     // each member still has its own initial system prompt for who it is. maxMembers is the most members it may have;
     // adding one more throws a BertilMaxTeamMembersReachedException. maxTurns is how many turns the members may take without the user before the team pauses. maxConcurrentWorkers is how many members may work at the same time, at least 1.
-    public Team(LogService logService, TeamName name, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
+    public Team(LogService logService, String id, TeamName name, String workingDirectory, String initialTeamPrompt, int maxMembers, int maxTurns, int maxConcurrentWorkers) {
         // Fail fast: without a name, the log can't tell this team from the others
         if (name == null || StringUtil.isEmpty(name.toString())) {
             throw new IllegalArgumentException("A team needs a name.");
@@ -128,7 +128,7 @@ public class Team {
         if (maxConcurrentWorkers < 1) {
             throw new IllegalArgumentException("A team must allow at least one member to work at a time, not " + maxConcurrentWorkers + ".");
         }
-        this.id = UUIDUtil.generate();
+        this.id = id;
         this.name = name;
         // Absolute, so it means the same folder whatever folder the server runs from; normalized, so "." or "..\other-repo" become a clean path
         this.workingDirectory = Path.of(workingDirectory).toAbsolutePath().normalize().toString();

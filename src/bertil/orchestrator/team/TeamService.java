@@ -13,7 +13,11 @@ import bertil.orchestrator.teamtemplate.TeamTemplate;
 import bertil.orchestrator.cron.CronPattern;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.utils.StringUtil;
+import bertil.orchestrator.utils.UUIDUtil;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
 // Creates teams and members with Bertil Agent Orchestrator's standard settings, so the endpoints only say what to create, not how.
@@ -26,6 +30,9 @@ public class TeamService {
     private final Configuration configuration;
     private final LogService logService;
     private final TeamPool pool;
+
+    // In a working directory, stands for the new team's ID, such as "team-workspaces/{teamID}", since whoever creates a team can't know it
+    private static final String TEAM_ID_PLACEHOLDER = "{teamID}";
 
     // One process service for every member, since every prompt runs its own claude process
     private final ProcessService claudeProcessService;
@@ -51,22 +58,42 @@ public class TeamService {
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.
     // name is what the team is called; another team with the same name, ignoring case, gives a BertilDuplicateTeamNameException (a 400).
     // workingDirectory is the folder every member of the team works in, such as a repository to review; it must already exist, or a BertilBadRequestException says so.
+    // The exception is a path with "{teamID}" in it, such as "team-workspaces/{teamID}": the new team's ID is filled in and the folder is created.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
     // maxConcurrentWorkers is how many members may work at the same time, at least 1, or a BertilBadRequestException says so.
     public Team createTeam(Team.TeamName name, String workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
-        // Checked here too, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
-        if (!new File(workingDirectory).isDirectory()) {
-            throw new BertilBadRequestException("The working directory \"" + workingDirectory + "\" is not an existing folder on this machine.");
-        }
         // Checked here too, since the number usually comes from the user
         if (maxConcurrentWorkers < 1) {
             throw new BertilBadRequestException("\"maxConcurrentWorkers\" must be at least 1, not " + maxConcurrentWorkers + ".");
         }
         // Checked before the team is built, so a name that is taken leaves no chat log behind; addTeam checks again under the pool's lock
         this.pool.checkNameIsFree(name, null);
-        Team team = new Team(this.logService, name, workingDirectory, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
+        // Made here rather than by the team, since the working directory may be named after it
+        String teamID = UUIDUtil.generate();
+        // Last of the checks, since it may create a folder, which a refused team must not leave behind
+        String folder = this.prepareWorkingDirectory(workingDirectory, teamID);
+        Team team = new Team(this.logService, teamID, name, folder, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
         this.pool.addTeam(team);
         return team;
+    }
+
+    // The team's working directory: a path with the placeholder gets the team's ID filled in and is created; any other path must already exist, so a mistyped one is still an error.
+    private String prepareWorkingDirectory(String workingDirectory, String teamID) throws BertilBadRequestException {
+        String folder = workingDirectory.replace(TEAM_ID_PLACEHOLDER, teamID);
+        // Only a path with the placeholder is created
+        if (workingDirectory.contains(TEAM_ID_PLACEHOLDER)) {
+            // The path comes from the request or a template, so one that can't be created is a 400 with the reason
+            try {
+                Files.createDirectories(Path.of(folder));
+            } catch (IOException | InvalidPathException exception) {
+                throw new BertilBadRequestException("The working directory \"" + folder + "\" could not be created: " + exception.getMessage());
+            }
+        }
+        // Checked here, since the folder usually comes from the user, so a wrong one is a 400 with a message rather than a 500
+        if (!new File(folder).isDirectory()) {
+            throw new BertilBadRequestException("The working directory \"" + folder + "\" is not an existing folder on this machine.");
+        }
+        return folder;
     }
 
     // Creates a team from a team template, the same way the start page does: the template's name as its name, its working directory (or the project folder when it has none),
