@@ -123,6 +123,8 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
         json.put("agentInstanceSessionID", member.getAgentInstanceSessionID());
+        // The next prompt its agent predicts the user will write; "" for none, never null (the agent's contract)
+        json.put("promptSuggestion", member.getPromptSuggestion());
         json.put("initialPrompt", member.getInitialPrompt());
         json.put("totalCostUSD", member.getTotalCostUSD());
         json.put("totalTurns", member.getTotalTurns());

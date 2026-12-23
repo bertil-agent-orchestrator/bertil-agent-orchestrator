@@ -198,6 +198,11 @@ public class TeamMember {
         return this.agentInstance.getSessionID();
     }
 
+    // The next prompt the member's agent predicts the user will write, from its last answered prompt; "" for none.
+    public String getPromptSuggestion() {
+        return this.agentInstance.getPromptSuggestion();
+    }
+
     // The folder the member's agent works in, absolute.
     public String getWorkingDirectory() {
         return this.agentInstance.getWorkingDirectory();

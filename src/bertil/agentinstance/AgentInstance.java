@@ -25,6 +25,9 @@ public interface AgentInstance {
     // It can change from one prompt to the next, when the agent goes on in a new session. Never waits for a running prompt.
     String getSessionID();
 
+    // The next prompt the agent predicts the user will write, from the last answered prompt; "" for none, or for an agent that gives none, never null. Never waits for a running prompt.
+    String getPromptSuggestion();
+
     // Whether the agent is idle, working on a prompt or killed for good.
     AgentStatus getStatus();
 

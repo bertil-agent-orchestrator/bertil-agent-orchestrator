@@ -412,3 +412,16 @@ button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
+
+/* The row of quick buttons for the prompt suggestions: wraps onto more lines, with a little space around it */
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+/* Buttons in the row get their space from the gap, not from the side-by-side margin */
+.suggestions button + button {
+    margin-left: 0;
+}

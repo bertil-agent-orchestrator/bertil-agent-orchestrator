@@ -12,4 +12,9 @@ public abstract class StringUtil {
         return s == null || s.isBlank();
     }
 
+    // The string, or the default value when it is null; the same as the project's own StringUtil.coalesce.
+    public static String coalesce(String s, String defaultValue) {
+        return s == null ? defaultValue : s;
+    }
+
 }

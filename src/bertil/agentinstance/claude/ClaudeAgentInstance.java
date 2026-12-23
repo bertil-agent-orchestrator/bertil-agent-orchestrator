@@ -9,6 +9,7 @@ import bertil.claudewrapper.claude.ClaudeCodeResult;
 import bertil.claudewrapper.exceptions.BertilException;
 import bertil.claudewrapper.log.LogServiceInterface;
 import bertil.claudewrapper.process.ProcessService;
+import bertil.claudewrapper.utils.StringUtil;
 
 import java.util.List;
 
@@ -21,6 +22,9 @@ public class ClaudeAgentInstance implements AgentInstance {
     // Kept here, since the wrapper has no getters for them
     private final String modelName;
     private final String modelEffort;
+
+    // The suggestion that came with the last answered prompt, "" for none; volatile, since other threads read it while prompt() runs
+    private volatile String promptSuggestion = "";
 
     // Takes the same as ClaudeCodeInstance, which describes each one; nothing runs until the first prompt.
     public ClaudeAgentInstance(
@@ -65,7 +69,15 @@ public class ClaudeAgentInstance implements AgentInstance {
             exception.getMetadata().forEach(agentException::addMetadata);
             throw agentException;
         }
+        // Replaced on every answer, so a prompt without a suggestion clears the old one; the wrapper's null becomes ""
+        this.promptSuggestion = StringUtil.coalesce(result.getPromptSuggestion(), "");
         return new AgentResult(result.isError(), toText(result));
+    }
+
+    // The next prompt Claude Code predicts the user will write, from the last answered prompt; "" for none.
+    @Override
+    public String getPromptSuggestion() {
+        return this.promptSuggestion;
     }
 
     // The answer, or for a failed run its reason: claude gives it as the result text (such as a rate limit), or else in its errors list (such as hitting its own limits).

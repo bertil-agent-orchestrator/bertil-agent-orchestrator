@@ -352,6 +352,27 @@
         return "🟢 Idle";
     };
 
+    // Shows one quick button for each different, non-empty prompt suggestion; clicking one sends it as the user's message. The row is hidden when there are none.
+    // Rebuilt only when the suggestions change, so a click isn't lost to a rebuild.
+    const showSuggestions = ( team, parts ) => {
+
+        // Empty ones are skipped and identical texts are kept once, in member order
+        const suggestions = team.members.map(( member ) => member.promptSuggestion === undefined || member.promptSuggestion === null ? "" : member.promptSuggestion);
+        const texts = [...new Set(suggestions.filter(( text ) => text !== ""))];
+
+        if( !hasChanged(parts, "suggestions", texts) ) {
+            return;
+        }
+        bertilComponents.clearChildren(parts.suggestions);
+        parts.suggestions.style.display = texts.length === 0 ? "none" : "";
+        for( const text of texts ) {
+            bertilComponents.appendButton(parts.suggestions, {
+                label: text,
+                onclick: () => parts.sendText(text)
+            });
+        }
+    };
+
     // Fills the members table: each member's name, whether it is on call (whether it gets turns) with a button that changes it, its current task, what it is doing, when its last turn ended, the model and effort it runs with, and its initial prompt.
     // Rebuilt when a member has changed; it has no inputs that would lose what the user typed.
     const showMembers = ( team, teamID, parts ) => {
@@ -515,6 +536,7 @@
             }
             showTeam(team, parts);
             showNeedsUser(team, teamID, parts);
+            showSuggestions(team, parts);
             showMembers(team, teamID, parts);
             showCronJobs(team, teamID, parts);
             speakNewEvents(team.events, parts);
@@ -538,28 +560,39 @@
             className: "error"
         });
 
-        // Sends the message, empties the box and shows the team at once, without waiting for the next refresh
+        // Sends the text as a user message and shows the team at once, without waiting for the next refresh; returns whether it was sent
+        const sendText = async ( text ) => {
+            // The name comes from the server's settings, fetched when the page opens; without it the message can't say who wrote it
+            if( parts.userName === "" ) {
+                errorParagraph.innerText = "Could not get your name from the server, so the message was not sent. Reload the page to try again.";
+                return false;
+            }
+            try {
+                await bertilAPI.createUserMessage(teamID, parts.userName, text);
+                errorParagraph.innerText = "";
+                await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);
+                return true;
+            } catch( error ) {
+                errorParagraph.innerText = `Could not send the message: ${error.message}`;
+                return false;
+            }
+        };
+
+        // Sends what is in the box and empties it
         const send = async () => {
             const text = input.value.trim();
             if( text === "" ) {
                 return;
             }
-            // The name comes from the server's settings, fetched when the page opens; without it the message can't say who wrote it
-            if( parts.userName === "" ) {
-                errorParagraph.innerText = "Could not get your name from the server, so the message was not sent. Reload the page to try again.";
-                return;
-            }
-            try {
-                await bertilAPI.createUserMessage(teamID, parts.userName, text);
+            if( await sendText(text) ) {
                 // Only the sent text is removed: while talking, more words may have been dictated into the box during the request, and those are kept
                 const current = input.value.trim();
                 input.value = current.startsWith(text) ? current.slice(text.length).trim() : current;
-                errorParagraph.innerText = "";
-                await updateTeam(teamID, parts, WORKING_REFRESH_INTERVAL_MS);
-            } catch( error ) {
-                errorParagraph.innerText = `Could not send the message: ${error.message}`;
             }
         };
+
+        // The quick buttons send their text the same way, without touching the box
+        parts.sendText = sendText;
 
         bertilComponents.appendButton(parent, {
             label: "Send",
@@ -971,6 +1004,11 @@
         parts.userName = settings.userName;
     }).catch(( error ) => {
         parts.error.innerText = `Could not get the settings: ${error.message}`;
+    });
+
+    // The quick buttons for the members' prompt suggestions, above the message box; filled when the team is shown
+    parts.suggestions = bertilComponents.appendDiv(document.body, {
+        className: "suggestions"
     });
 
     appendMessageBox(document.body, teamID, parts);

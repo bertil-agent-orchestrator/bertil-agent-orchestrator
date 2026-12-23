@@ -115,6 +115,7 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `restingSecondsLeft` | How many seconds it still rests when its `status` is `"RESTING"`; `0` otherwise |
 | `lastTurnEnded` | When its last turn ended, whether it answered, passed or failed (ISO 8601, UTC); `""` before its first turn has ended |
 | `agentInstanceSessionID` | The Claude Code session ID of its conversation, which `claude --resume` takes when run in the team's working directory; `""` before its first answer, and it can change later |
+| `promptSuggestion` | The next prompt its agent predicts you will write, from its last answered prompt; `""` for none |
 | `initialPrompt` | Its brief for its first turn, or `""` |
 | `totalCostUSD` | What it has cost so far (Claude Code's own estimate) |
 | `totalTurns` | The Claude turns it has taken so far |
