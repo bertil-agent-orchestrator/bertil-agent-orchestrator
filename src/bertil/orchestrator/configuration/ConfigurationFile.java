@@ -68,6 +68,9 @@ public class ConfigurationFile {
         // How fast messages are read aloud, in percent of normal speed, such as 110; required, 50 to 200
         public Integer speed;
 
+        // How loud messages are read aloud, in percent of normal volume, such as 80; required, 10 to 100
+        public Integer volume;
+
         // The settings for ElevenLabs; required
         public ElevenLabs elevenlabs;
 

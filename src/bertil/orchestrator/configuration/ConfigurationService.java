@@ -25,6 +25,10 @@ public class ConfigurationService {
     private static final int TTS_SPEED_MIN = 50;
     private static final int TTS_SPEED_MAX = 200;
 
+    // The quietest and loudest text-to-speech volumes allowed, in percent of normal volume
+    private static final int TTS_VOLUME_MIN = 10;
+    private static final int TTS_VOLUME_MAX = 100;
+
     private final LogService logService;
 
     // Takes the LogService, so it is clear in the log which settings were loaded.
@@ -57,6 +61,7 @@ public class ConfigurationService {
                 checkPositiveInteger(team.maxTurns, "team.maxTurns"),
                 checkTTSEngine(tts.engine, "tts.engine"),
                 checkTTSSpeed(tts.speed, "tts.speed"),
+                checkTTSVolume(tts.volume, "tts.volume"),
                 checkText(user.name, "user.name", false),
                 // Both may be empty, for running without ElevenLabs; the key is never logged
                 checkText(elevenlabs.key, "tts.elevenlabs.key", true),
@@ -72,7 +77,7 @@ public class ConfigurationService {
                 + "\", authentication token " + (configuration.getWebserverAuthenticationToken().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", agent max turns " + configuration.getAgentMaxTurns() + ", agent max budget " + configuration.getAgentMaxBudgetUSD()
                 + " USD, team max turns " + configuration.getTeamMaxTurns()
-                + ", tts engine \"" + configuration.getTTSEngine() + "\", tts speed " + configuration.getTTSSpeed() + " percent, user name \"" + configuration.getUserName()
+                + ", tts engine \"" + configuration.getTTSEngine() + "\", tts speed " + configuration.getTTSSpeed() + " percent, tts volume " + configuration.getTTSVolume() + " percent, user name \"" + configuration.getUserName()
                 + "\", ElevenLabs key " + (configuration.getTTSElevenLabsKey().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", ElevenLabs voice ID \"" + configuration.getTTSElevenLabsVoiceID() + "\".");
 
@@ -164,6 +169,15 @@ public class ConfigurationService {
         // A missing speed is as invalid as one outside the range
         if (value == null || value < TTS_SPEED_MIN || value > TTS_SPEED_MAX) {
             throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be a whole number from " + TTS_SPEED_MIN + " to " + TTS_SPEED_MAX + ", in percent, such as 110, not \"" + value + "\".");
+        }
+        return value;
+    }
+
+    // The value as a text-to-speech volume; a missing one or one outside the range throws, so a typo can't silence speech.
+    private int checkTTSVolume(Integer value, String name) throws BertilException {
+        // A missing volume is as invalid as one outside the range
+        if (value == null || value < TTS_VOLUME_MIN || value > TTS_VOLUME_MAX) {
+            throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be a whole number from " + TTS_VOLUME_MIN + " to " + TTS_VOLUME_MAX + ", in percent, such as 80, not \"" + value + "\".");
         }
         return value;
     }

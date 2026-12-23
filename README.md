@@ -59,6 +59,7 @@ Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `
 | `team.maxTurns` | `240000` | The most turns a team takes without you before it pauses; your next message resumes it |
 | `tts.engine` | `browser` | What reads new messages aloud on the team page; `none` to read nothing aloud, `browser`, the browser's own text-to-speech, or `elevenlabs` |
 | `tts.speed` | `100` | How fast messages are read aloud, in percent; a whole number from `50` to `200`, where `100` is normal speed |
+| `tts.volume` | `100` | How loud messages are read aloud, in percent; a whole number from `10` to `100`, where `100` is full volume |
 | `tts.elevenlabs.key` | empty | Your ElevenLabs API key, which `get-settings` sends to the web pages; never commit a real one |
 | `tts.elevenlabs.voiceID` | empty | The ID of the ElevenLabs voice to speak with |
 | `user.name` | `Christoffer` | Your name, which every member is told; change it to your own |
@@ -72,7 +73,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `ttsEngine` (from `tts.engine`), `ttsSpeed` (a whole number in percent, from `tts.speed`) and `userName` (from `user.name`, which the pages send your messages under), `elevenlabsKey` and `elevenlabsVoiceID` (from `tts.elevenlabs.key` and `tts.elevenlabs.voiceID`, `""` for none) |
+| `get-settings` | | `defaultWorkingDirectory`, `ttsEngine` (from `tts.engine`), `ttsSpeed` (a whole number in percent, from `tts.speed`), `ttsVolume` (a whole number in percent, from `tts.volume`) and `userName` (from `user.name`, which the pages send your messages under), `elevenlabsKey` and `elevenlabsVoiceID` (from `tts.elevenlabs.key` and `tts.elevenlabs.voiceID`, `""` for none) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |

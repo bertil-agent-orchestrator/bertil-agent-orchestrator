@@ -33,6 +33,9 @@ public class Configuration {
     // How fast messages are read aloud, in percent of normal speed
     private final int ttsSpeed;
 
+    // How loud messages are read aloud, in percent of normal volume
+    private final int ttsVolume;
+
     // What the user is called, such as "Quacky McDuckface"; every member is told, so it knows who it works for
     private final String userName;
 
@@ -57,6 +60,7 @@ public class Configuration {
             int teamMaxTurns,
             String ttsEngine,
             int ttsSpeed,
+            int ttsVolume,
             String userName,
             String elevenLabsKey,
             String elevenLabsVoiceID,
@@ -72,6 +76,7 @@ public class Configuration {
         this.teamMaxTurns = teamMaxTurns;
         this.ttsEngine = ttsEngine;
         this.ttsSpeed = ttsSpeed;
+        this.ttsVolume = ttsVolume;
         this.userName = userName;
         this.elevenLabsKey = elevenLabsKey;
         this.elevenLabsVoiceID = elevenLabsVoiceID;
@@ -126,6 +131,11 @@ public class Configuration {
     // How fast messages are read aloud, in percent of normal speed.
     public int getTTSSpeed() {
         return this.ttsSpeed;
+    }
+
+    // How loud messages are read aloud, in percent of normal volume.
+    public int getTTSVolume() {
+        return this.ttsVolume;
     }
 
     // What the user is called, such as "Quacky McDuckface".

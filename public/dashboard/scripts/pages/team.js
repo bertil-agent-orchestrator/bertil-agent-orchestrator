@@ -225,15 +225,15 @@
             return;
         }
         if(parts.ttsEngine !== "elevenlabs" || !parts.elevenlabsKey || !parts.elevenlabsVoiceID ) {
-            bertilTTSBrowser.speak(text, parts.ttsSpeed);
+            bertilTTSBrowser.speak(text, parts.ttsSpeed, parts.ttsVolume);
             return;
         }
         try {
-            await bertilTTSElevenLabs.speak(parts.elevenlabsKey, parts.elevenlabsVoiceID, text, parts.ttsSpeed);
+            await bertilTTSElevenLabs.speak(parts.elevenlabsKey, parts.elevenlabsVoiceID, text, parts.ttsSpeed, parts.ttsVolume);
             parts.speechError.innerText = "";
         } catch( error ) {
             parts.speechError.innerText = `Could not speak with ElevenLabs, so the browser voice is used: ${error.message}`;
-            bertilTTSBrowser.speak(text, parts.ttsSpeed);
+            bertilTTSBrowser.speak(text, parts.ttsSpeed, parts.ttsVolume);
         }
     };
 
@@ -901,7 +901,7 @@
     }
 
     // The parts that show the team's data, rebuilt when it changes; shownEvents is how many events the chat shows, shownData what the other parts show (see hasChanged),
-    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), refreshTimer the next planned refresh, ttsEngine, ttsSpeed and the ElevenLabs key and voice ID how events are read aloud (from the settings), and userName the user's name ("" until the settings are fetched)
+    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), refreshTimer the next planned refresh, ttsEngine, ttsSpeed, ttsVolume and the ElevenLabs key and voice ID how events are read aloud (from the settings), and userName the user's name ("" until the settings are fetched)
     const parts = {
         title: bertilComponents.appendHeader1(document.body, {
             label: "Loading..."
@@ -927,6 +927,7 @@
         userName: "",
         ttsEngine: "",
         ttsSpeed: 1,
+        ttsVolume: 1,
         elevenlabsKey: "",
         elevenlabsVoiceID: ""
     };
@@ -937,6 +938,8 @@
         parts.ttsEngine = settings.ttsEngine;
         // The setting is a whole percentage, such as 150, while both voices take a multiplier, such as 1.5
         parts.ttsSpeed = (Number(settings.ttsSpeed) || 100) / 100;
+        // A volume of 0 is silence, so only a missing one falls back to 100
+        parts.ttsVolume = Number(settings.ttsVolume ?? 100) / 100;
         parts.elevenlabsKey = settings.elevenlabsKey;
         parts.elevenlabsVoiceID = settings.elevenlabsVoiceID;
     }).catch(( error ) => {

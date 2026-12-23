@@ -29,7 +29,9 @@ tts:
   # What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
   engine: "elevenlabs"
   # How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
-  speed: 100
+  speed: 125
+  # How loud messages are read aloud, in percent. 100 is full volume, the default, and 80 a little quieter. A whole number from 10 to 100.
+  volume: 100
   elevenlabs:
     # Your ElevenLabs API key, which get-settings sends to the web pages. May be empty, the default, for none. Keep a real key out of git.
     key: ""

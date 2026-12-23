@@ -1,4 +1,4 @@
-// Text-to-speech with the browser's own speech synthesis: the only place in the front-end that speaks. Its API is window.bertilTTSBrowser: speak(text, speed), stop() and isSpeaking().
+// Text-to-speech with the browser's own speech synthesis: the only place in the front-end that speaks. Its API is window.bertilTTSBrowser: speak(text, speed, volume), stop() and isSpeaking().
 (() => {
 
     // The longest piece of text spoken as one utterance, in characters: Chrome stops an utterance after about 15 seconds, and 200 characters take about 11 seconds at normal speed
@@ -70,8 +70,9 @@
 
     // Reads the text aloud as short utterances; the browser queues them, so texts are spoken one after another, in order.
     // The speed is 1 for the voice's normal speed; browsers allow 0.1 to 10, though most voices sound wrong above about 2.
+    // The volume is 1 for full volume, which is also the most browsers allow, so anything higher is capped.
     // Does nothing in a browser without speech synthesis.
-    const speak = ( text, speed ) => {
+    const speak = ( text, speed, volume ) => {
         if( !isSupported ) {
             return;
         }
@@ -79,6 +80,7 @@
         for( const chunk of splitForSpeech(text) ) {
             const utterance = new SpeechSynthesisUtterance(chunk);
             utterance.rate = speed;
+            utterance.volume = Math.min(volume, 1);
             // Without a voice the browser uses its default; lang is set with it, since some browsers read the text in the page's language otherwise
             if( voice !== null ) {
                 utterance.voice = voice;

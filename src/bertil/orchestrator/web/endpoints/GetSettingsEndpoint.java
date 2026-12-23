@@ -20,8 +20,8 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
         this.configuration = configuration;
     }
 
-    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "ttsEngine": "browser", "ttsSpeed": 100, "userName": "Christoffer", "elevenlabsKey": "", "elevenlabsVoiceID": "" }: the project folder, which only the server knows,
-    // what reads messages aloud and how fast, and the user's name, which the pages send their user messages as,
+    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "ttsEngine": "browser", "ttsSpeed": 100, "ttsVolume": 100, "userName": "Christoffer", "elevenlabsKey": "", "elevenlabsVoiceID": "" }: the project folder, which only the server knows,
+    // what reads messages aloud, how fast and how loud, and the user's name, which the pages send their user messages as,
     // and the ElevenLabs API key and voice ID, "" for none, since the browser calls ElevenLabs itself.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
@@ -29,6 +29,7 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
         json.put("defaultWorkingDirectory", this.configuration.getDefaultWorkingDirectory());
         json.put("ttsEngine", this.configuration.getTTSEngine());
         json.put("ttsSpeed", this.configuration.getTTSSpeed());
+        json.put("ttsVolume", this.configuration.getTTSVolume());
         json.put("userName", this.configuration.getUserName());
         json.put("elevenlabsKey", this.configuration.getTTSElevenLabsKey());
         json.put("elevenlabsVoiceID", this.configuration.getTTSElevenLabsVoiceID());
