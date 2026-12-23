@@ -16,8 +16,14 @@ public class ConfigurationService {
     // The one file all the settings are in
     private static final Path CONFIG_FILE = Path.of("config", "base.yaml");
 
-    // The only text-to-speech engine so far: the browser's own speech
+    // The text-to-speech engines: none at all, the browser's own speech, or ElevenLabs
+    private static final String TTS_ENGINE_NONE = "none";
     private static final String TTS_ENGINE_BROWSER = "browser";
+    private static final String TTS_ENGINE_ELEVENLABS = "elevenlabs";
+
+    // The slowest and fastest text-to-speech speeds allowed, in percent of normal speed
+    private static final int TTS_SPEED_MIN = 50;
+    private static final int TTS_SPEED_MAX = 200;
 
     private final LogService logService;
 
@@ -36,6 +42,7 @@ public class ConfigurationService {
         ConfigurationFile.Agent agent = requireGroup(file.agent, "agent");
         ConfigurationFile.Team team = requireGroup(file.team, "team");
         ConfigurationFile.TTS tts = requireGroup(file.tts, "tts");
+        ConfigurationFile.ElevenLabs elevenlabs = requireGroup(tts.elevenlabs, "tts.elevenlabs");
         ConfigurationFile.User user = requireGroup(file.user, "user");
 
         Configuration configuration = new Configuration(
@@ -50,19 +57,25 @@ public class ConfigurationService {
                 checkPositiveInteger(team.maxTurns, "team.maxTurns"),
                 checkPositiveInteger(team.maxConcurrentWorkers, "team.maxConcurrentWorkers"),
                 checkTTSEngine(tts.engine, "tts.engine"),
+                checkTTSSpeed(tts.speed, "tts.speed"),
                 checkText(user.name, "user.name", false),
+                // Both may be empty, for running without ElevenLabs; the key is never logged
+                checkText(elevenlabs.key, "tts.elevenlabs.key", true),
+                checkText(elevenlabs.voiceID, "tts.elevenlabs.voiceID", true),
                 // Not a setting: the folder the server runs from, which is the project folder (start.bat changes to it first), absolute
                 Path.of("").toAbsolutePath().toString()
         );
 
-        // Logs what the server runs with, except the token, which is only said to be set or not
+        // Logs what the server runs with, except the token and the ElevenLabs key, which are only said to be set or not
         this.logService.info(ConfigurationService.class, "Configuration loaded from \"" + CONFIG_FILE + "\": web server port " + configuration.getWebserverPort()
                 + ", bind IP \"" + configuration.getWebserverBindIP() + "\""
                 + ", public folder \"" + configuration.getWebserverPublicFolder() + "\", CORS origin \"" + configuration.getWebserverCORSAllowedOrigin()
                 + "\", authentication token " + (configuration.getWebserverAuthenticationToken().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", agent max turns " + configuration.getAgentMaxTurns() + ", agent max budget " + configuration.getAgentMaxBudgetUSD()
                 + " USD, team max turns " + configuration.getTeamMaxTurns() + ", team max concurrent workers " + configuration.getTeamMaxConcurrentWorkers()
-                + ", tts engine \"" + configuration.getTTSEngine() + "\", user name \"" + configuration.getUserName() + "\".");
+                + ", tts engine \"" + configuration.getTTSEngine() + "\", tts speed " + configuration.getTTSSpeed() + " percent, user name \"" + configuration.getUserName()
+                + "\", ElevenLabs key " + (configuration.getTTSElevenLabsKey().isEmpty() ? "not set" : "set [REDACTED]")
+                + ", ElevenLabs voice ID \"" + configuration.getTTSElevenLabsVoiceID() + "\".");
 
         return configuration;
     }
@@ -138,13 +151,22 @@ public class ConfigurationService {
         return value;
     }
 
-    // The value as a text-to-speech engine; anything but "browser" throws, so a typo is found at startup rather than as missing speech.
+    // The value as a text-to-speech engine; anything but "none", "browser" or "elevenlabs" throws, so a typo is found at startup rather than as missing speech.
     private String checkTTSEngine(String value, String name) throws BertilException {
         String engine = value == null ? "" : value.trim();
-        if (!engine.equals(TTS_ENGINE_BROWSER)) {
-            throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be \"" + TTS_ENGINE_BROWSER + "\", the only text-to-speech engine so far, not \"" + value + "\".");
+        if (!engine.equals(TTS_ENGINE_BROWSER) && !engine.equals(TTS_ENGINE_ELEVENLABS) && !engine.equals(TTS_ENGINE_NONE)) {
+            throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be \"" + TTS_ENGINE_NONE + "\", \"" + TTS_ENGINE_BROWSER + "\" or \"" + TTS_ENGINE_ELEVENLABS + "\", not \"" + value + "\".");
         }
         return engine;
+    }
+
+    // The value as a text-to-speech speed; a missing one or one outside the range throws, so speech is never too slow or fast to follow.
+    private int checkTTSSpeed(Integer value, String name) throws BertilException {
+        // A missing speed is as invalid as one outside the range
+        if (value == null || value < TTS_SPEED_MIN || value > TTS_SPEED_MAX) {
+            throw new BertilException("The setting \"" + name + "\" in \"" + CONFIG_FILE + "\" must be a whole number from " + TTS_SPEED_MIN + " to " + TTS_SPEED_MAX + ", in percent, such as 110, not \"" + value + "\".");
+        }
+        return value;
     }
 
     // The value as one exact CORS origin, such as "http://localhost:8085"; "*" is not allowed, so every allowed origin is explicit.

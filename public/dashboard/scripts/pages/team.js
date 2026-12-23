@@ -8,21 +8,6 @@
     // The same while a member is working, shorter so its current activity can be followed live
     const WORKING_REFRESH_INTERVAL_MS = 1000;
 
-    // How fast events are spoken: 1 is the voice's normal speed, and browsers allow 0.1 to 10, though most voices sound wrong above about 2
-    const SPEECH_RATE = 1.10;
-
-    // The longest piece of text spoken as one utterance, in characters: Chrome stops an utterance after about 15 seconds, and 200 characters take about 10 seconds at SPEECH_RATE
-    const SPEECH_MAX_CHUNK_LENGTH = 200;
-
-    // How often the speech is checked for being stuck, in milliseconds
-    const SPEECH_WATCH_INTERVAL_MS = 5000;
-
-    // How long speech may show no sign of life (no word, no start, no end) before it counts as stuck and is cancelled, in milliseconds
-    const SPEECH_STUCK_MS = 60000;
-
-    // Names of known female American English voices on macOS, Windows and Chrome, since browsers don't say which voices are female; any other voice name is not matched
-    const FEMALE_VOICE_NAMES = ["Samantha", "Allison", "Ava", "Susan", "Victoria", "Zoe", "Nicky", "Joelle", "Kathy", "Shelley", "Sandy", "Flo", "Zira", "Aria", "Jenny", "Michelle", "Google US English"];
-
     // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
     const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED", "CRON_JOB_ENABLED_UPDATED", "MEMBER_TASK_UPDATED"];
 
@@ -197,101 +182,6 @@
         return `${event.author} says: ${event.text}`;
     };
 
-    // When the speech last showed a sign of life (an utterance starting, a word, or an utterance ending), so the watchdog below can tell stuck speech from long speech
-    let lastSpeechActivity = Date.now();
-
-    // Notes that the speech is alive
-    const markSpeechActivity = () => {
-        lastSpeechActivity = Date.now();
-    };
-
-    // The first American English voice with a known female name, in the browser's order, or else the first American English voice, or null for the browser's default.
-    // Looked up for every event, since browsers load their voices after the page, so the list can be empty at first
-    const findVoice = () => {
-        const voices = window.speechSynthesis.getVoices().filter(( voice ) => voice.lang.replace("_", "-").toLowerCase() === "en-us");
-        const female = voices.find(( voice ) => FEMALE_VOICE_NAMES.some(( name ) => new RegExp(`\\b${name}\\b`).test(voice.name)));
-        return female || voices[0] || null;
-    };
-
-    // Splits the text into pieces of at most SPEECH_MAX_CHUNK_LENGTH characters, at sentence ends where it can and between words otherwise,
-    // so no single utterance runs long enough for Chrome to cut it off.
-    const splitForSpeech = ( text ) => {
-        const chunks = [];
-        let current = "";
-        // Adds a piece to the current chunk, or starts a new chunk when it wouldn't fit
-        const add = ( piece ) => {
-            if( current === "" ) {
-                current = piece;
-            } else if( current.length + 1 + piece.length <= SPEECH_MAX_CHUNK_LENGTH ) {
-                current += " " + piece;
-            } else {
-                chunks.push(current);
-                current = piece;
-            }
-        };
-        for( const sentence of text.split(/(?<=[.!?:;])\s+|\n+/) ) {
-            const trimmed = sentence.trim();
-            if( trimmed === "" ) {
-                continue;
-            }
-            // A sentence that fits is kept whole; a longer one is added word by word, so it breaks between words
-            if( trimmed.length <= SPEECH_MAX_CHUNK_LENGTH ) {
-                add(trimmed);
-            } else {
-                for( const word of trimmed.split(/\s+/) ) {
-                    add(word);
-                }
-            }
-        }
-        if( current !== "" ) {
-            chunks.push(current);
-        }
-        return chunks;
-    };
-
-    // Reads the text aloud with the browser's text-to-speech, as short utterances; the browser queues them, so events are spoken one after another, in order.
-    // Does nothing in a browser without speech synthesis.
-    const speak = ( text ) => {
-        if( !("speechSynthesis" in window) ) {
-            return;
-        }
-        const voice = findVoice();
-        for( const chunk of splitForSpeech(text) ) {
-            const utterance = new SpeechSynthesisUtterance(chunk);
-            utterance.rate = SPEECH_RATE;
-            // Without a voice the browser uses its default; lang is set with it, since some browsers read the text in the page's language otherwise
-            if( voice !== null ) {
-                utterance.voice = voice;
-                utterance.lang = voice.lang;
-            }
-            utterance.onstart = markSpeechActivity;
-            utterance.onboundary = markSpeechActivity;
-            utterance.onend = markSpeechActivity;
-            utterance.onerror = markSpeechActivity;
-            window.speechSynthesis.speak(utterance);
-        }
-        markSpeechActivity();
-    };
-
-    // Cancels speech that is stuck: in Chrome, speech can stop while the browser keeps reporting that it is speaking. speak() keeps every utterance short to avoid that,
-    // instead of pausing and resuming every few seconds, which made an audible gap. Speech with no sign of life for a long time is stuck, so it is cancelled;
-    // otherwise the queue would never move again, and Talk would ignore the user forever, since it ignores everything heard while the page speaks
-    const watchSpeech = () => {
-        if( !("speechSynthesis" in window) ) {
-            return;
-        }
-        setInterval(() => {
-            if( !window.speechSynthesis.speaking ) {
-                return;
-            }
-            if( Date.now() - lastSpeechActivity > SPEECH_STUCK_MS ) {
-                window.speechSynthesis.cancel();
-                markSpeechActivity();
-                return;
-            }
-        }, SPEECH_WATCH_INTERVAL_MS);
-    };
-
     // Speaks the most recent new event (one whose ID is not in the list yet) and adds every new event to the list, so none is spoken later.
     // A new event cuts off whatever is being spoken, so the page always reads the latest message instead of falling behind a long queue.
     // On the first load the list is null: every event already there is only added, not spoken, so opening the page doesn't read out the whole history.
@@ -323,11 +213,34 @@
         if( latest === null ) {
             return;
         }
-        // cancel() stops the current utterance and empties the queue, so only the latest event is heard
-        if( "speechSynthesis" in window ) {
-            window.speechSynthesis.cancel();
+        // Whatever is being spoken is cut off first, so only the latest event is heard
+        stopSpeaking();
+        speakText(toSpokenText(latest), parts);
+    };
+
+    // Reads the text aloud with the engine of the server's tts.engine setting. The browser voice is the fallback when the ElevenLabs key or voice ID is empty, or the call fails, which is shown on the page
+    const speakText = async ( text, parts ) => {
+        // The engine "none" turns text-to-speech off, so nothing is read aloud
+        if( parts.ttsEngine === "none" ) {
+            return;
         }
-        speak(toSpokenText(latest));
+        if(parts.ttsEngine !== "elevenlabs" || !parts.elevenlabsKey || !parts.elevenlabsVoiceID ) {
+            bertilTTSBrowser.speak(text, parts.ttsSpeed);
+            return;
+        }
+        try {
+            await bertilTTSElevenLabs.speak(parts.elevenlabsKey, parts.elevenlabsVoiceID, text, parts.ttsSpeed);
+            parts.speechError.innerText = "";
+        } catch( error ) {
+            parts.speechError.innerText = `Could not speak with ElevenLabs, so the browser voice is used: ${error.message}`;
+            bertilTTSBrowser.speak(text, parts.ttsSpeed);
+        }
+    };
+
+    // Stops both engines; the one not in use has nothing to stop
+    const stopSpeaking = () => {
+        bertilTTSBrowser.stop();
+        bertilTTSElevenLabs.stop();
     };
 
     // What a member's Claude is doing, for the Activity column: "🔴 Working: Editing team.js", "🟡 Waiting for its turn", "🔵 Resting (12 s)", "🟢 Idle" or "⚪ Killed" (its team is being deleted).
@@ -694,7 +607,7 @@
         // since the microphone would otherwise pick up the page's own voice and send it back to the team
         const onResult = ( event ) => {
             lastRecognitionActivity = Date.now();
-            if( "speechSynthesis" in window && window.speechSynthesis.speaking ) {
+            if( bertilTTSBrowser.isSpeaking() || bertilTTSElevenLabs.isSpeaking() ) {
                 return;
             }
             restartPauseTimer();
@@ -960,9 +873,7 @@
                 return;
             }
             clearTimeout(parts.refreshTimer);
-            if( "speechSynthesis" in window ) {
-                window.speechSynthesis.cancel();
-            }
+            stopSpeaking();
             window.location.href = "/dashboard/";
         };
 
@@ -990,12 +901,15 @@
     }
 
     // The parts that show the team's data, rebuilt when it changes; shownEvents is how many events the chat shows, shownData what the other parts show (see hasChanged),
-    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), refreshTimer the next planned refresh, and userName the user's name ("" until the settings are fetched)
+    // spokenEventIDs the IDs of the events already spoken or already there when the page opened (null until the first load), refreshTimer the next planned refresh, ttsEngine, ttsSpeed and the ElevenLabs key and voice ID how events are read aloud (from the settings), and userName the user's name ("" until the settings are fetched)
     const parts = {
         title: bertilComponents.appendHeader1(document.body, {
             label: "Loading..."
         }),
         error: bertilComponents.appendParagraph(document.body, {
+            className: "error"
+        }),
+        speechError: bertilComponents.appendParagraph(document.body, {
             className: "error"
         }),
         needsUser: bertilComponents.appendDiv(document.body),
@@ -1010,12 +924,21 @@
         shownData: {},
         spokenEventIDs: null,
         refreshTimer: null,
-        userName: ""
+        userName: "",
+        ttsEngine: "",
+        ttsSpeed: 1,
+        elevenlabsKey: "",
+        elevenlabsVoiceID: ""
     };
 
     // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (user.name in config/base.yaml)
     bertilAPI.getSettings().then(( settings ) => {
         parts.userName = settings.userName;
+        parts.ttsEngine = settings.ttsEngine;
+        // The setting is a whole percentage, such as 150, while both voices take a multiplier, such as 1.5
+        parts.ttsSpeed = (Number(settings.ttsSpeed) || 100) / 100;
+        parts.elevenlabsKey = settings.elevenlabsKey;
+        parts.elevenlabsVoiceID = settings.elevenlabsVoiceID;
     }).catch(( error ) => {
         parts.error.innerText = `Could not get the settings: ${error.message}`;
     });
@@ -1051,9 +974,6 @@
 
     // Last on the page, away from the everyday controls, since it can't be undone
     appendDeleteTeam(document.body, teamID, parts);
-
-    // Keeps the page's speech from getting stuck for as long as the page is open
-    watchSpeech();
 
     updateTeam(teamID, parts);
 

@@ -30,11 +30,20 @@ public class Configuration {
     // The default for how many of a team's members may work at the same time; every team sets its own when it is created
     private final int teamMaxConcurrentWorkers;
 
-    // What reads new messages aloud on the team page (text-to-speech); "browser", the browser's own speech, is the only one so far
+    // What reads new messages aloud on the team page (text-to-speech); "none" for no speech, "browser", the browser's own speech, or "elevenlabs"
     private final String ttsEngine;
+
+    // How fast messages are read aloud, in percent of normal speed
+    private final int ttsSpeed;
 
     // What the user is called, such as "Quacky McDuckface"; every member is told, so it knows who it works for
     private final String userName;
+
+    // The ElevenLabs API key, "" for none; sent to the front-end by get-settings, never logged
+    private final String elevenLabsKey;
+
+    // The ID of the ElevenLabs voice the front-end speaks with, "" for none
+    private final String elevenLabsVoiceID;
 
     // The working directory the front-end suggests for a new team: the folder the server runs from, absolute, which is the project folder
     private final String defaultWorkingDirectory;
@@ -51,7 +60,10 @@ public class Configuration {
             int teamMaxTurns,
             int teamMaxConcurrentWorkers,
             String ttsEngine,
+            int ttsSpeed,
             String userName,
+            String elevenLabsKey,
+            String elevenLabsVoiceID,
             String defaultWorkingDirectory
     ) {
         this.webserverPort = webserverPort;
@@ -64,7 +76,10 @@ public class Configuration {
         this.teamMaxTurns = teamMaxTurns;
         this.teamMaxConcurrentWorkers = teamMaxConcurrentWorkers;
         this.ttsEngine = ttsEngine;
+        this.ttsSpeed = ttsSpeed;
         this.userName = userName;
+        this.elevenLabsKey = elevenLabsKey;
+        this.elevenLabsVoiceID = elevenLabsVoiceID;
         this.defaultWorkingDirectory = defaultWorkingDirectory;
     }
 
@@ -118,9 +133,24 @@ public class Configuration {
         return this.ttsEngine;
     }
 
+    // How fast messages are read aloud, in percent of normal speed.
+    public int getTTSSpeed() {
+        return this.ttsSpeed;
+    }
+
     // What the user is called, such as "Quacky McDuckface".
     public String getUserName() {
         return this.userName;
+    }
+
+    // The ElevenLabs API key, "" for none.
+    public String getTTSElevenLabsKey() {
+        return this.elevenLabsKey;
+    }
+
+    // The ID of the ElevenLabs voice, "" for none.
+    public String getTTSElevenLabsVoiceID() {
+        return this.elevenLabsVoiceID;
     }
 
     // The working directory the front-end suggests for a new team, absolute.

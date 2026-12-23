@@ -65,8 +65,14 @@ public class ConfigurationFile {
     // The settings for text-to-speech
     public static class TTS {
 
-        // What reads new messages aloud; required, "browser" is the only one so far
+        // What reads new messages aloud; required, "none" (nothing is read aloud), "browser" or "elevenlabs"
         public String engine;
+
+        // How fast messages are read aloud, in percent of normal speed, such as 110; required, 50 to 200
+        public Integer speed;
+
+        // The settings for ElevenLabs; required
+        public ElevenLabs elevenlabs;
 
     }
 
@@ -75,6 +81,17 @@ public class ConfigurationFile {
 
         // What the user is called, which every member is told; required
         public String name;
+
+    }
+
+    // The settings for ElevenLabs text-to-speech
+    public static class ElevenLabs {
+
+        // The ElevenLabs API key; required, but may be empty, which means none. Never logged
+        public String key;
+
+        // The ID of the ElevenLabs voice to speak with; required, but may be empty, which means none
+        public String voiceID;
 
     }
 

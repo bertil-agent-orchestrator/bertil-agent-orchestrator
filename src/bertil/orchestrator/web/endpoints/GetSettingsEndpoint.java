@@ -20,15 +20,19 @@ public class GetSettingsEndpoint extends AbstractEndpoint {
         this.configuration = configuration;
     }
 
-    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "defaultMaxConcurrentWorkers": 3, "ttsEngine": "browser", "userName": "Christoffer" }: the project folder, which only the server knows,
-    // how many members of a new team may work at the same time, what reads messages aloud, and the user's name, which the pages send their user messages as.
+    // Answers { "defaultWorkingDirectory": "C:\\...\\bertil_agent_orchestrator", "defaultMaxConcurrentWorkers": 3, "ttsEngine": "browser", "ttsSpeed": 100, "userName": "Christoffer", "elevenlabsKey": "", "elevenlabsVoiceID": "" }: the project folder, which only the server knows,
+    // how many members of a new team may work at the same time, what reads messages aloud and how fast, and the user's name, which the pages send their user messages as,
+    // and the ElevenLabs API key and voice ID, "" for none, since the browser calls ElevenLabs itself.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("defaultWorkingDirectory", this.configuration.getDefaultWorkingDirectory());
         json.put("defaultMaxConcurrentWorkers", this.configuration.getTeamMaxConcurrentWorkers());
         json.put("ttsEngine", this.configuration.getTTSEngine());
+        json.put("ttsSpeed", this.configuration.getTTSSpeed());
         json.put("userName", this.configuration.getUserName());
+        json.put("elevenlabsKey", this.configuration.getTTSElevenLabsKey());
+        json.put("elevenlabsVoiceID", this.configuration.getTTSElevenLabsVoiceID());
         output.send200JSON(json);
     }
 

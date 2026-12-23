@@ -29,8 +29,15 @@ team:
   maxConcurrentWorkers: 3
 
 tts:
-  # What reads new messages aloud on the team page. "browser", the browser's own text-to-speech, is the only one so far.
-  engine: "browser"
+  # What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
+  engine: "elevenlabs"
+  # How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
+  speed: "100"
+  elevenlabs:
+    # Your ElevenLabs API key, which get-settings sends to the web pages. May be empty, the default, for none. Keep a real key out of git.
+    key: ""
+    # The ID of the ElevenLabs voice to speak with. May be empty, the default, for none.
+    voiceID: ""
 
 user:
   # Your name, which every member is told. Change it to your own.
