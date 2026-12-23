@@ -42,7 +42,7 @@ public class EndpointsService {
         this.endpoints.put("uptime", new UptimeEndpoint());
         this.endpoints.put("get-settings", new GetSettingsEndpoint(configuration));
 
-        // Toasts: small windows in the top right corner of the screen
+        // Toasts: small windows in the bottom right corner of the screen
         this.endpoints.put("create-toast", new CreateToastEndpoint(systemTrayService));
 
         // Team lifecycle: create, get, rename and delete teams in the pool

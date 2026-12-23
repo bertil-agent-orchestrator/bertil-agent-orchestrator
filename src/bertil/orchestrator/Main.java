@@ -128,7 +128,7 @@ public class Main {
                 claudeProcessService
         );
 
-        // Shows the toasts as windows of our own in the top right corner of the screen, the same on every operating system
+        // Shows the toasts as windows of our own in the bottom right corner of the screen, the same on every operating system
         DesktopNotificationService desktopNotificationService = new DesktopNotificationService(
                 logService
         );

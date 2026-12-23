@@ -8,7 +8,7 @@ import bertil.orchestrator.web.ConnectionData;
 import bertil.orchestrator.web.ExchangeOutput;
 import bertil.orchestrator.web.RequestData;
 
-// "create-toast": shows a toast, a small window in the top right corner of the screen; POST { "title", "text", "silent"?, "persistent"? }.
+// "create-toast": shows a toast, a small window in the bottom right corner of the screen; POST { "title", "text", "silent"?, "persistent"? }.
 public class CreateToastEndpoint extends AbstractEndpoint {
 
     private final SystemTrayService systemTrayService;

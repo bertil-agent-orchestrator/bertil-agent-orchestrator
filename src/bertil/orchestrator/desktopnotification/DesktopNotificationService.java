@@ -17,7 +17,7 @@ import java.awt.event.MouseListener;
 import java.util.ArrayList;
 import java.util.List;
 
-// Shows toasts as small windows of our own in the top right corner of the screen, stacked under each other, so they look and work the same on every operating system.
+// Shows toasts as small windows of our own in the bottom right corner of the screen, stacked on top of each other, so they look and work the same on every operating system.
 // A toast that isn't silent plays a short ping. A toast that isn't persistent closes by itself after a few seconds; a persistent one stays until the user clicks it. A click closes either kind.
 public class DesktopNotificationService {
 
@@ -55,7 +55,7 @@ public class DesktopNotificationService {
 
     private final LogService logService;
 
-    // The toasts on the screen, from the top down. Only read and changed on Swing's event dispatch thread, so it needs no lock.
+    // The toasts on the screen, from the bottom up. Only read and changed on Swing's event dispatch thread, so it needs no lock.
     private final List<JFrame> frames = new ArrayList<>();
 
     // Takes the log, where every toast shown is noted.
@@ -63,7 +63,7 @@ public class DesktopNotificationService {
         this.logService = logService;
     }
 
-    // Shows a toast with the title and text under the ones already shown, with a ping unless it is silent; a persistent one stays until it is clicked.
+    // Shows a toast with the title and text above the ones already shown, with a ping unless it is silent; a persistent one stays until it is clicked.
     // Returns at once, since Swing builds it on its own thread. A BertilBadRequestException (a 400) on a machine without a screen, such as a server reached over SSH, where Swing can't open windows.
     // The title and text are checked first, so one that is too long gives a 400 and no toast.
     public void showToast(ToastTitle title, ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
@@ -82,7 +82,7 @@ public class DesktopNotificationService {
         });
     }
 
-    // Creates the toast's window, adds it at the bottom of the stack, and closes it on a click, or after a while when it isn't persistent. Runs on the event dispatch thread.
+    // Creates the toast's window, adds it at the top of the stack, and closes it on a click, or after a while when it isn't persistent. Runs on the event dispatch thread.
     private void addFrame(String title, String body, boolean persistent) {
         JFrame frame = createFrame(title, body);
         this.frames.add(frame);
@@ -142,7 +142,7 @@ public class DesktopNotificationService {
         return samples;
     }
 
-    // Closes the toast and moves the ones under it up. Does nothing when it is already gone, such as when a toast is clicked just before its timer runs out.
+    // Closes the toast and moves the ones above it down. Does nothing when it is already gone, such as when a toast is clicked just before its timer runs out.
     private void removeFrame(JFrame frame) {
         if (!this.frames.remove(frame)) {
             return;
@@ -151,13 +151,14 @@ public class DesktopNotificationService {
         this.layoutFrames();
     }
 
-    // Places every toast in the top right corner of the screen's usable area (without the taskbar or the menu bar), from the top down, in the order they were shown.
+    // Places every toast in the bottom right corner of the screen's usable area (without the taskbar or the menu bar), from the bottom up, in the order they were shown.
     private void layoutFrames() {
         Rectangle bounds = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        int y = bounds.y + MARGIN;
+        int y = bounds.y + bounds.height - MARGIN;
         for (JFrame frame : this.frames) {
+            y -= frame.getHeight();
             frame.setLocation(bounds.x + bounds.width - frame.getWidth() - MARGIN, y);
-            y += frame.getHeight() + GAP;
+            y -= GAP;
         }
     }
 

@@ -9,7 +9,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
-- **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, a small window in the top right corner of your screen, such as when the work is done. Toasts stack under each other, play a short ping unless they are silent, and close by themselves after a few seconds unless they are persistent, which stay until you click them.
+- **A system tray icon** shows that the server is running, opens the web page and can stop the server. A member (or any program on your machine) can show you a toast, a small window in the bottom right corner of your screen, such as when the work is done. Toasts stack on top of each other, play a short ping unless they are silent, and close by themselves after a few seconds unless they are persistent, which stay until you click them.
 
 ## ⚠️ Before you run it
 

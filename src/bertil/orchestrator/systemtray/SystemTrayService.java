@@ -80,7 +80,7 @@ public class SystemTrayService {
         this.logService.info(SystemTrayService.class, "Added the icon to the system tray.");
     }
 
-    // Shows a toast in the top right corner of the screen, with the system's alert sound unless it is silent; a persistent one stays until the user clicks it, any other closes by itself after a few seconds.
+    // Shows a toast in the bottom right corner of the screen, with the system's alert sound unless it is silent; a persistent one stays until the user clicks it, any other closes by itself after a few seconds.
     // A BertilBadRequestException (a 400) when the title or text is too long, or the machine has no screen.
     public void showToast(DesktopNotificationService.ToastTitle title, DesktopNotificationService.ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
         this.desktopNotificationService.showToast(title, text, silent, persistent);
