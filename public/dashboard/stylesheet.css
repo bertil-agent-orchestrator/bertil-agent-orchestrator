@@ -425,3 +425,22 @@ button:disabled {
 .suggestions button + button {
     margin-left: 0;
 }
+
+/* The suggestion buttons are dark green with a larger font, to stand out from the other buttons */
+.suggestions button {
+    background-color: #1f5c2e;
+    border-color: #2f7d44;
+    color: #ffffff;
+    font-size: 18px;
+    /* Long suggestions wrap inside the button and read from the left, like a line of text */
+    text-align: left;
+    white-space: normal;
+    line-height: 1.4;
+    border-radius: 8px;
+    flex: 1 1 320px;
+}
+
+/* A slightly lighter green when the pointer is over a suggestion button */
+.suggestions button:hover {
+    background-color: #277a3b;
+}

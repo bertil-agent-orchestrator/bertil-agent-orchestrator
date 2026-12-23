@@ -356,19 +356,33 @@
     // Rebuilt only when the suggestions change, so a click isn't lost to a rebuild.
     const showSuggestions = ( team, parts ) => {
 
-        // Empty ones are skipped and identical texts are kept once, in member order
-        const suggestions = team.members.map(( member ) => member.promptSuggestion === undefined || member.promptSuggestion === null ? "" : member.promptSuggestion);
-        const texts = [...new Set(suggestions.filter(( text ) => text !== ""))];
+        // Empty ones are skipped and identical texts are kept once, in member order, with the names of the members who suggested it
+        const suggestions = [];
+        for( const member of team.members ) {
+            const text = member.promptSuggestion === undefined || member.promptSuggestion === null ? "" : member.promptSuggestion;
+            if( text === "" ) {
+                continue;
+            }
+            const existing = suggestions.find(( suggestion ) => suggestion.text === text);
+            if( existing === undefined ) {
+                suggestions.push({
+                    text: text,
+                    names: [member.name]
+                });
+            } else {
+                existing.names.push(member.name);
+            }
+        }
 
-        if( !hasChanged(parts, "suggestions", texts) ) {
+        if( !hasChanged(parts, "suggestions", suggestions) ) {
             return;
         }
         bertilComponents.clearChildren(parts.suggestions);
-        parts.suggestions.style.display = texts.length === 0 ? "none" : "";
-        for( const text of texts ) {
+        parts.suggestions.style.display = suggestions.length === 0 ? "none" : "";
+        for( const suggestion of suggestions ) {
             bertilComponents.appendButton(parts.suggestions, {
-                label: text,
-                onclick: () => parts.sendText(text)
+                label: "Suggestion from " + suggestion.names.join(" and ") + ": " + suggestion.text,
+                onclick: () => parts.sendText(suggestion.text)
             });
         }
     };
