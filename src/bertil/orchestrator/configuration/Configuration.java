@@ -27,9 +27,6 @@ public class Configuration {
     // The most turns a team takes without the user before it pauses, a pass included; the user's next message starts the count over
     private final int teamMaxTurns;
 
-    // The default for how many of a team's members may work at the same time; every team sets its own when it is created
-    private final int teamMaxConcurrentWorkers;
-
     // What reads new messages aloud on the team page (text-to-speech); "none" for no speech, "browser", the browser's own speech, or "elevenlabs"
     private final String ttsEngine;
 
@@ -58,7 +55,6 @@ public class Configuration {
             int agentMaxTurns,
             int agentMaxBudgetUSD,
             int teamMaxTurns,
-            int teamMaxConcurrentWorkers,
             String ttsEngine,
             int ttsSpeed,
             String userName,
@@ -74,7 +70,6 @@ public class Configuration {
         this.agentMaxTurns = agentMaxTurns;
         this.agentMaxBudgetUSD = agentMaxBudgetUSD;
         this.teamMaxTurns = teamMaxTurns;
-        this.teamMaxConcurrentWorkers = teamMaxConcurrentWorkers;
         this.ttsEngine = ttsEngine;
         this.ttsSpeed = ttsSpeed;
         this.userName = userName;
@@ -121,11 +116,6 @@ public class Configuration {
     // The most turns a team takes without the user before it pauses.
     public int getTeamMaxTurns() {
         return this.teamMaxTurns;
-    }
-
-    // The default for how many of a team's members may work at the same time.
-    public int getTeamMaxConcurrentWorkers() {
-        return this.teamMaxConcurrentWorkers;
     }
 
     // What reads new messages aloud on the team page, such as "browser".

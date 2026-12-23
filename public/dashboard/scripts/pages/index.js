@@ -201,6 +201,8 @@
         });
         const maxConcurrentWorkersInput = bertilComponents.appendInputNumber(parent);
         maxConcurrentWorkersInput.min = "1";
+        // An empty team starts with a fixed number, which the user can change; a template has its own
+        maxConcurrentWorkersInput.value = "4";
 
         const errorParagraph = bertilComponents.appendParagraph(parent, {
             className: "error"
@@ -210,9 +212,6 @@
         bertilAPI.getSettings().then(( settings ) => {
             if( workingDirectoryInput.value === "" ) {
                 workingDirectoryInput.value = settings.defaultWorkingDirectory;
-            }
-            if( maxConcurrentWorkersInput.value === "" ) {
-                maxConcurrentWorkersInput.value = String(settings.defaultMaxConcurrentWorkers);
             }
         }).catch(( error ) => {
             errorParagraph.innerText = `Could not get the settings: ${error.message}`;

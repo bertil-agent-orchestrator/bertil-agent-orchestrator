@@ -57,7 +57,6 @@ Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `
 | `agent.maxTurns` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
 | `agent.maxBudgetUSD` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
 | `team.maxTurns` | `240000` | The most turns a team takes without you before it pauses; your next message resumes it |
-| `team.maxConcurrentWorkers` | `3` | The default for how many members of a new team may work at the same time. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago |
 | `tts.engine` | `browser` | What reads new messages aloud on the team page; `none` to read nothing aloud, `browser`, the browser's own text-to-speech, or `elevenlabs` |
 | `tts.speed` | `100` | How fast messages are read aloud, in percent; a whole number from `50` to `200`, where `100` is normal speed |
 | `tts.elevenlabs.key` | empty | Your ElevenLabs API key, which `get-settings` sends to the web pages; never commit a real one |
@@ -73,7 +72,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | Endpoint | Body | Answer |
 | --- | --- | --- |
 | `uptime` | | The plain text `ok` |
-| `get-settings` | | `defaultWorkingDirectory`, `defaultMaxConcurrentWorkers` (from `team.maxConcurrentWorkers`), `ttsEngine` (from `tts.engine`), `ttsSpeed` (a whole number in percent, from `tts.speed`) and `userName` (from `user.name`, which the pages send your messages under), `elevenlabsKey` and `elevenlabsVoiceID` (from `tts.elevenlabs.key` and `tts.elevenlabs.voiceID`, `""` for none) |
+| `get-settings` | | `defaultWorkingDirectory`, `ttsEngine` (from `tts.engine`), `ttsSpeed` (a whole number in percent, from `tts.speed`) and `userName` (from `user.name`, which the pages send your messages under), `elevenlabsKey` and `elevenlabsVoiceID` (from `tts.elevenlabs.key` and `tts.elevenlabs.voiceID`, `""` for none) |
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |

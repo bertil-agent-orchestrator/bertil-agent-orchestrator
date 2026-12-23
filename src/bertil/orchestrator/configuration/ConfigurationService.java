@@ -55,7 +55,6 @@ public class ConfigurationService {
                 checkPositiveInteger(agent.maxTurns, "agent.maxTurns"),
                 checkPositiveInteger(agent.maxBudgetUSD, "agent.maxBudgetUSD"),
                 checkPositiveInteger(team.maxTurns, "team.maxTurns"),
-                checkPositiveInteger(team.maxConcurrentWorkers, "team.maxConcurrentWorkers"),
                 checkTTSEngine(tts.engine, "tts.engine"),
                 checkTTSSpeed(tts.speed, "tts.speed"),
                 checkText(user.name, "user.name", false),
@@ -72,7 +71,7 @@ public class ConfigurationService {
                 + ", public folder \"" + configuration.getWebserverPublicFolder() + "\", CORS origin \"" + configuration.getWebserverCORSAllowedOrigin()
                 + "\", authentication token " + (configuration.getWebserverAuthenticationToken().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", agent max turns " + configuration.getAgentMaxTurns() + ", agent max budget " + configuration.getAgentMaxBudgetUSD()
-                + " USD, team max turns " + configuration.getTeamMaxTurns() + ", team max concurrent workers " + configuration.getTeamMaxConcurrentWorkers()
+                + " USD, team max turns " + configuration.getTeamMaxTurns()
                 + ", tts engine \"" + configuration.getTTSEngine() + "\", tts speed " + configuration.getTTSSpeed() + " percent, user name \"" + configuration.getUserName()
                 + "\", ElevenLabs key " + (configuration.getTTSElevenLabsKey().isEmpty() ? "not set" : "set [REDACTED]")
                 + ", ElevenLabs voice ID \"" + configuration.getTTSElevenLabsVoiceID() + "\".");

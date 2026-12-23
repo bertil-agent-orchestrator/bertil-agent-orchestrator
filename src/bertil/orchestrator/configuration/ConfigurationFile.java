@@ -57,9 +57,6 @@ public class ConfigurationFile {
         // The most turns a team takes without the user before it pauses, at least 1; required
         public Integer maxTurns;
 
-        // The default for how many members of a team may work at the same time, at least 1; required
-        public Integer maxConcurrentWorkers;
-
     }
 
     // The settings for text-to-speech

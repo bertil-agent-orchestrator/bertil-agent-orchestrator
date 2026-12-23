@@ -24,15 +24,12 @@ agent:
 team:
   # The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over. A whole number of at least 1.
   maxTurns: 240000
-  # The default for how many of a team's members may work at the same time; every team sets its own when it is created. A whole number of at least 1.
-  # When that many are working, a member with something to answer is WAITING; a free place goes to the one whose last turn ended longest ago.
-  maxConcurrentWorkers: 3
 
 tts:
   # What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
   engine: "elevenlabs"
   # How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
-  speed: "100"
+  speed: 100
   elevenlabs:
     # Your ElevenLabs API key, which get-settings sends to the web pages. May be empty, the default, for none. Keep a real key out of git.
     key: ""
