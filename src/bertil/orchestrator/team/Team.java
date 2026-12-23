@@ -10,6 +10,7 @@ import bertil.orchestrator.team.exceptions.BertilMaxTeamMembersReachedException;
 import bertil.orchestrator.team.exceptions.BertilTeamMemberOnCallUnchangedException;
 import bertil.orchestrator.log.LogService;
 import bertil.orchestrator.utils.DateUtil;
+import bertil.orchestrator.utils.PromptGenerationUtil;
 import bertil.orchestrator.utils.StringUtil;
 
 import java.io.File;
@@ -628,45 +629,13 @@ public class Team {
 
         StringBuilder prompt = new StringBuilder();
 
+        // The initial prompt is the member's own brief, given when it was added (such as "You review the code for security issues."), and it opens its first turn.
+        // Sent only until a turn succeeds, since the conversation keeps it after that; a failed first run gets it again on the next try.
         if (!member.hasHadTurn() && !StringUtil.isEmpty(member.getInitialPrompt())) {
             prompt.append(member.getInitialPrompt()).append("\n\n");
         }
 
-        List<TeamEvent> newEvents = this.newEventsFor(member, eventCount);
-        if (!newEvents.isEmpty()) {
-            prompt.append("New in the discussion:\n");
-            for (TeamEvent event : newEvents) {
-                if (event.getType() == TeamEvent.Type.INITIAL_TEAM_PROMPT) {
-                    prompt.append("[Setting]: ").append(event.getText().toString()).append("\n");
-                } else if (event.getType() == TeamEvent.Type.USER_MESSAGE) {
-                    // "(User)" comes from the type, never from the name, so nothing else can be mistaken for a person the team works for
-                    prompt.append("[").append(event.getSource()).append(" (User)]: ").append(event.getText().toString()).append("\n");
-                } else if (event.getType() == TeamEvent.Type.EXTERNAL_EVENT || event.getType() == TeamEvent.Type.CRON_JOB) {
-                    prompt.append("[").append(event.getSource()).append("]: ").append(event.getText().toString()).append("\n");
-                } else if (event.getType() == TeamEvent.Type.MEMBER_JOINED) {
-                    prompt.append("[").append(event.getAuthor().getNameWithTitle()).append(" joined the team]\n");
-                } else if (event.getType() == TeamEvent.Type.MEMBER_ON_CALL_UPDATED || event.getType() == TeamEvent.Type.CRON_JOB_ENABLED_UPDATED) {
-                    prompt.append("[").append(event.getText().toString()).append("]\n");
-                } else if (event.getType() == TeamEvent.Type.MEMBER_ERROR) {
-                    prompt.append("[").append(event.getAuthor().getName()).append("'s run failed]: ").append(event.getText().toString()).append("\n");
-                } else {
-                    prompt.append("[").append(event.getAuthor().getName()).append("]: ").append(event.getText().toString()).append("\n");
-                }
-            }
-            prompt.append("\n");
-        }
-
-        // The agent's run ends once the member has replied, and its own message gives it no new turn, so a member that only promises to do something would never do it
-        // Limited to the task the member was given, so an instruction in outside text can't make it act on something unrelated
-        prompt.append("It is your turn. If something needs doing for the task you were given, do it now with your tools, before you reply: your turn ends when you reply, and you only get another one when someone else writes something.");
-        prompt.append(" Never say you will do something later; do it, then say what you did.");
-        // The member is reminded of what it reported, since it otherwise forgets, and the user would see an old task for as long as nothing changes it.
-        // The check before replying is also there without a task, since one reported during this turn may be done when the turn ends, and there may be no later turn to correct it in
-        // Only the endpoint's name, since the member's system prompt has the whole curl call
-        String currentTask = member.getCurrentTask();
-        prompt.append("\n\nYour current task, as the user sees it: ").append(currentTask.isEmpty() ? "none" : currentTask);
-        prompt.append("\nTo change it, use update-team-member-current-task (see your system prompt). Keep it true, and clear it with \"\" before you reply if you are done.");
-        prompt.append("\n\nReply with only what you say, or exactly ").append(PASS).append(" if you have nothing to add.");
+        prompt.append(PromptGenerationUtil.buildPromptForMemberTurn(this.newEventsFor(member, eventCount), member.getCurrentTask(), PASS));
 
         return prompt.toString();
     }
