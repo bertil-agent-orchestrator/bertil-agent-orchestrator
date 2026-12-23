@@ -44,7 +44,7 @@ public abstract class PromptGenerationUtil {
         // The server's address, since a team template can't know the port: a template whose members call the rest of the team API (such as example_software_team.yaml) documents those endpoints itself
         String serverURL = "http://127.0.0.1:" + configuration.getWebserverPort() + "/";
         prompt.append("The Bertil Agent Orchestrator server that runs your team is at ").append(serverURL).append(".\n");
-        prompt.append("The server's token is in the file \"").append(tokenFilePath).append("\". Send it in every call to the server with the Authorization header in the curl calls below, which reads it from that file.\n");
+        prompt.append("The server's token is in the file \"").append(tokenFilePath).append("\" (there may be no such file when no token is needed). Send it in every call to the server with the Authorization header in the curl calls below, which reads it from that file.\n");
 
         // The start of every curl call; the Bash command reads the token from its file, so the token itself never goes into a prompt or a log
         String curlStart = "curl -s -X POST -H \"Content-Type: application/json\" -H \"Authorization: Bearer $(sed -n 's/^ *authenticationToken: \"\\(.*\\)\"$/\\1/p' \"" + tokenFilePath + "\")\"";

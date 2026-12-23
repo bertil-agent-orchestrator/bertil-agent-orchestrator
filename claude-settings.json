@@ -20,7 +20,10 @@
             "Edit(/claude-settings.json)",
             "Write(/claude-settings.json)",
             "Edit(/.claude/**)",
-            "Write(/.claude/**)"
+            "Write(/.claude/**)",
+            "Read(/config/secrets.yaml)",
+            "Edit(/config/secrets.yaml)",
+            "Write(/config/secrets.yaml)"
         ]
     }
 }

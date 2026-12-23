@@ -97,16 +97,17 @@ public class Main {
         logService.info(Main.class, "Starting Bertil Agent Orchestrator \"" + Version.VERSION + "\".");
         logService.info(Main.class, "Session ID is \"" + SESSION_ID + "\".");
 
-        ConfigurationService configurationService = new ConfigurationService(
-                logService
-        );
-
-        Configuration configuration = configurationService.create();
-
         // Reads and writes files for the other services, such as the team templates
         FileService fileService = new FileService(
                 logService
         );
+
+        ConfigurationService configurationService = new ConfigurationService(
+                logService,
+                fileService
+        );
+
+        Configuration configuration = configurationService.create();
 
         // The predefined teams in team_templates/; a missing folder stops the server
         TeamTemplateService teamTemplateService = new TeamTemplateService(

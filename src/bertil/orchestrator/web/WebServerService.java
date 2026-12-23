@@ -79,7 +79,7 @@ public class WebServerService implements HttpHandler {
 
         // Without a token, everyone who can reach a network address can run agents on this machine
         if (!bindIP.startsWith("127.") && this.configuration.getWebserverAuthenticationToken().isEmpty()) {
-            this.logService.warning(WebServerService.class, "The server listens on \"" + bindIP + "\" without an authentication token, so anyone on the network can use it. Set webserver.authenticationToken in config/base.yaml.");
+            this.logService.warning(WebServerService.class, "The server listens on \"" + bindIP + "\" without an authentication token, so anyone on the network can use it. Set authenticationToken in " + this.configuration.getTokenFile() + ".");
         }
 
         this.logService.info(WebServerService.class, "Web server is now running on port \"" + port + "\", on 127.0.0.1 and the bind IP \"" + bindIP + "\".");

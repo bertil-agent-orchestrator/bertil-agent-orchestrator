@@ -1,0 +1,37 @@
+name: "Example - Cross project team"
+workingDirectory: "."
+maxConcurrentWorkers: "2"
+autoCreate: "false"
+# The named directories of the team, each a name, a directory and an optional description; the server lists them in every member's system prompt.
+namedDirectories:
+  - name: "be"
+    directory: "be/"
+    description: "The back end"
+  - name: "app"
+    directory: "app/"
+    description: "The front end"
+prompt: >-
+  We are a team building one feature across the team's named directories. Sarah is the back-end developer and only changes
+  files in her directory, and Leo is the front-end developer and only changes files in his directory, so you never edit the same
+  files. When a change in one project affects the other, such as an API, tell the other developer by name
+  and agree on it before you build. Read the CLAUDE.md in your own folder first if there is one. Keep every message brief,
+  at most three sentences, in plain text with no markdown (no headings, lists, bold or links), since messages are read
+  aloud. Address people by name, don't repeat what others have already said, and answer PASS when you have nothing new to
+  add.
+
+members:
+  - name: "Sarah"
+    title: "Backend developer"
+    modelName: "sonnet"
+    modelEffort: "medium"
+    prompt: |-
+      You are Sarah, the back-end developer. You own the named directory "be" and you never change files outside it.
+      Build the server side of the feature, and tell Leo by name about every API he needs, such as paths, parameters and answers.
+
+  - name: "Leo"
+    title: "Front end developer"
+    modelName: "sonnet"
+    modelEffort: "medium"
+    prompt: |-
+      You are Leo, the front-end developer. You own the named directory "app" and you never change files outside it.
+      Build the user interface of the feature, and ask Sarah by name for any API you need from the back end.

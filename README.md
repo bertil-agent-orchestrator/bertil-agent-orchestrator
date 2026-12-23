@@ -15,7 +15,7 @@ Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/)
 
 - **Members are general coding agents.** `claude-settings.json` lets them read and edit files, search and fetch from the web, and run **any shell command** in the team's working directory, without asking. Only `git push` is denied, and that rule is not a security boundary (the same command in another form is not matched). Only give a team a working directory you are fine with an agent changing.
 - **Every turn uses your Claude plan.** Each member's turn is a real `claude` run with your login, and all members share your plan's usage limits. The limits are set in `config/` and are very high by default, so don't count on them to stop a costly team: a team stops after 240,000 turns, and each turn is capped at 10,000 Claude turns and $100 (Claude Code's own estimate). Lower them in `team.maxTurns`, `agent.maxTurns` and `agent.maxBudgetUSD` in `config/base.yaml`, for example to 100, 20 and 2.
-- **The server is for this machine only, unless you change `webserver.bindIP`.** It always listens on `127.0.0.1`, by default only there, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that can reach it can call it. If you let others on the network reach it, set `webserver.authenticationToken` first: whoever can call the server can run commands on your machine. The connection is plain http, so the token is sent unencrypted; only do this on a network you trust. The dashboard works on `localhost`, `127.0.0.1` or https, but not over plain http on a network IP, where browsers lack `crypto.randomUUID()`, so its calls fail; other programs, such as curl, still work there. The server itself only speaks http.
+- **The server is for this machine only, unless you change `webserver.bindIP`.** It always listens on `127.0.0.1`, by default only there, refuses requests that name another host, and refuses endpoint calls from other web pages. There is no login, so anything that can reach it can call it. If you let others on the network reach it, set a token first (`config/secrets.yaml`, see Configuration): whoever can call the server can run commands on your machine. The connection is plain http, so the token is sent unencrypted; only do this on a network you trust. The dashboard works on `localhost`, `127.0.0.1` or https, but not over plain http on a network IP, where browsers lack `crypto.randomUUID()`, so its calls fail; other programs, such as curl, still work there. The server itself only speaks http.
 
 ## Requirements
 
@@ -45,14 +45,23 @@ To try it out, create a team from the **Example - Trip planning** template, with
 
 ## Configuration
 
-Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `agent`, `team`, `tts`, `user`), with a comment above each. A missing or invalid setting stops the server at startup, with a message that names it.
+The settings are in one YAML file, `config/base.yaml`, as a flat list of names such as `webserver.port: 8085`, with a comment above each. A missing or invalid setting stops the server at startup, with a message that names it.
+
+The secrets are kept out of the repository, in `config/secrets.yaml` next to `base.yaml` (git-ignored), a flat list like `base.yaml`. The file and every setting in it are optional, and a file that is not valid YAML stops the server with its path. It may also set any setting of `config/base.yaml` again, such as `user.name`, and then its value is used.
+
+Members read the server's token from this file, so write it on one line, with the double quotes and no comment after it:
+
+```yaml
+authenticationToken: "a long random value"
+tts.elevenlabs.key: "your API key"
+tts.elevenlabs.voiceID: "the voice ID"
+```
 
 | Setting | Default | What it is |
 | --- | --- | --- |
 | `webserver.port` | `8085` | The port the server listens on |
 | `webserver.bindIP` | `127.0.0.1` | The IPv4 address the server binds to besides `127.0.0.1`, which it always listens on: `127.0.0.1` for this machine only, a network address of this machine, or `0.0.0.0` for all |
 | `webserver.publicFolder` | `public` | The folder the web files are served from; the dashboard is in its `dashboard/` folder |
-| `webserver.authenticationToken` | empty | The token every endpoint call must send as `Authorization: Bearer <token>`; empty (the default) turns the check off, so set a long random value on that one line to require it, and never commit `config/base.yaml` with a token in it |
 | `webserver.corsAllowedOrigin` | `http://localhost:8085` | The one other origin allowed to call the endpoints from a browser; change it along with the port |
 | `agent.maxTurns` | `10000` | The most Claude turns a member may take per turn in the discussion; every tool call is one |
 | `agent.maxBudgetUSD` | `100` | The most a member's turn may cost, in whole US dollars (Claude Code's own estimate) |
@@ -60,8 +69,9 @@ Every setting is in one YAML file, `config/base.yaml`, in groups (`webserver`, `
 | `tts.engine` | `browser` | What reads new messages aloud on the team page; `none` to read nothing aloud, `browser`, the browser's own text-to-speech, or `elevenlabs` |
 | `tts.speed` | `100` | How fast messages are read aloud, in percent; a whole number from `50` to `200`, where `100` is normal speed |
 | `tts.volume` | `100` | How loud messages are read aloud, in percent; a whole number from `10` to `100`, where `100` is full volume |
-| `tts.elevenlabs.key` | empty | Your ElevenLabs API key, which `get-settings` sends to the web pages; never commit a real one |
-| `tts.elevenlabs.voiceID` | empty | The ID of the ElevenLabs voice to speak with |
+| `authenticationToken` (in `config/secrets.yaml`) | empty | The token every endpoint call must send as `Authorization: Bearer <token>`; empty (the default) turns the check off |
+| `tts.elevenlabs.key` (in `config/secrets.yaml`) | empty | Your ElevenLabs API key, which `get-settings` sends to the web pages |
+| `tts.elevenlabs.voiceID` (in `config/secrets.yaml`) | empty | The ID of the ElevenLabs voice to speak with |
 | `user.name` | `Christoffer` | Your name, which every member is told; change it to your own |
 
 The members' permissions are in `claude-settings.json`. Teams live only in the server's memory, so they are gone after a restart. Every run writes a log to `logs/`, with every prompt and answer. Each team's chat is also saved on its own, in `logs/teams/<teamID>/chat_events.txt` (with the team's name at the top), which is kept after a restart.
@@ -128,19 +138,19 @@ Only one member of a team works at a time, so `"IDLE"` doesn't mean that a membe
 For example, to get every team:
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/secrets.yaml 2>/dev/null)" -d '{}' "http://localhost:8085/?method=get-all-teams&rid=3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
 ```
 
 To add a member called John with the title "senior backend developer" to a team, running sonnet with medium effort (both are required; the server has no default):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/secrets.yaml 2>/dev/null)" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
 To show what a member is working on, which every member is told how to do for itself (send `""` to clear it; it is only shown on the team page, not in the discussion):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/base.yaml)" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Reviewing WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $(sed -n 's/^ *authenticationToken: "\(.*\)"$/\1/p' config/secrets.yaml 2>/dev/null)" -d '{"teamID":"<teamID>","memberID":"<memberID>","currentTask":"Reviewing WebServerService for security issues"}' "http://localhost:8085/?method=update-team-member-current-task&rid=c4a1f7e2-8b3d-4f6a-9e05-1d2b3c4d5e6f"
 ```
 
 The server runs every agent through the interface `bertil.agentinstance.AgentInstance`, so other agents can be added; Claude Code is the only one for now. `src/bertil/claudewrapper/` is a copy of [Bertil Claude Wrapper](https://github.com/bertil-agents/bertil-claude-wrapper), which runs `claude` and reads its answers. [CLAUDE.md](CLAUDE.md) describes the architecture in detail.

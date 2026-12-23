@@ -43,7 +43,7 @@ public class TeamService {
     // The members' permissions (claude-settings.json): the tools of a general coding agent, all of Bash included (curl for the team API), but no git push
     private final String claudeSettingsFilePath;
 
-    // The file with the server's token, absolute and with forward slashes, so it can be read from a Bash command in any folder (the same file ConfigurationService reads)
+    // The file with the server's token, absolute and with forward slashes, so it can be read from a Bash command in any folder (the same file ConfigurationService reads, in the user's home folder; it need not exist when no token is needed)
     private final String tokenFilePath;
 
     // Takes the settings (the limits and the server's port), the log, the pool every team is added to, and the process service every member runs claude through.
@@ -55,7 +55,7 @@ public class TeamService {
         // Absolute, so claude finds the file whatever folder it runs in
         this.claudeSettingsFilePath = Path.of("claude-settings.json").toAbsolutePath().toString();
         // Forward slashes, since the path goes into a Bash command, where a backslash would be an escape
-        this.tokenFilePath = Path.of("config", "base.yaml").toAbsolutePath().toString().replace('\\', '/');
+        this.tokenFilePath = configuration.getTokenFile().toString().replace('\\', '/');
     }
 
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.

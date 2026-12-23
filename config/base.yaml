@@ -1,43 +1,37 @@
 # The settings of the server. A missing, empty or invalid setting stops the server at startup.
+# config/secrets.yaml may set any of them again, and then its value is used.
 
-webserver:
-  # The port the server listens on. A number from 1 to 65535.
-  port: 8085
-  # The IPv4 address the server binds to, besides 127.0.0.1, which it always listens on. 127.0.0.1, the default, is this machine only; a network address of this machine, or 0.0.0.0 for all, lets others reach it.
-  # Anyone who can reach the server can run agents on this machine, so set authenticationToken before you change this. The connection is plain http, without encryption.
-  bindIP: "127.0.0.1"
-  # The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
-  publicFolder: "public/"
-  # The token every endpoint call must send, as the header "Authorization: Bearer <token>"; without it the server answers 401.
-  # Empty, the default, means no token is needed. To require one, set a long random value on this one line, and keep this file out of git.
-  authenticationToken: ""
-  # The one other origin allowed to call the endpoints from a browser. Change it along with the port.
-  # One exact origin: no * and no slash at the end.
-  corsAllowedOrigin: "http://localhost:8085"
+# The port the server listens on. A number from 1 to 65535.
+webserver.port: 8085
+# The IPv4 address the server binds to, besides 127.0.0.1, which it always listens on. 127.0.0.1, the default, is this machine only; a network address of this machine, or 0.0.0.0 for all, lets others reach it.
+# Anyone who can reach the server can run agents on this machine, so set a token (see below) before you change this. The connection is plain http, without encryption.
+webserver.bindIP: "127.0.0.1"
+# The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
+webserver.publicFolder: "public/"
+# The token every endpoint call must send is not set here, so it stays out of git: put it in config/secrets.yaml,
+# as the one line authenticationToken: "value". Without that file, the default, no token is needed.
+# The one other origin allowed to call the endpoints from a browser. Change it along with the port.
+# One exact origin: no * and no slash at the end.
+webserver.corsAllowedOrigin: "http://localhost:8085"
 
-agent:
-  # The most Claude turns a member may take in one turn of the discussion; every tool call is one. A whole number of at least 1.
-  maxTurns: 10000
-  # The most one turn of a member may cost, in whole US dollars, as Claude Code estimates it. A whole number of at least 1.
-  maxBudgetUSD: 100
+# The most Claude turns a member may take in one turn of the discussion; every tool call is one. A whole number of at least 1.
+agent.maxTurns: 10000
+# The most one turn of a member may cost, in whole US dollars, as Claude Code estimates it. A whole number of at least 1.
+agent.maxBudgetUSD: 100
 
-team:
-  # The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over. A whole number of at least 1.
-  maxTurns: 240000
+# The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over. A whole number of at least 1.
+team.maxTurns: 240000
 
-tts:
-  # What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
-  engine: "elevenlabs"
-  # How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
-  speed: 125
-  # How loud messages are read aloud, in percent. 100 is full volume, the default, and 80 a little quieter. A whole number from 10 to 100.
-  volume: 100
-  elevenlabs:
-    # Your ElevenLabs API key, which get-settings sends to the web pages. May be empty, the default, for none. Keep a real key out of git.
-    key: ""
-    # The ID of the ElevenLabs voice to speak with. May be empty, the default, for none.
-    voiceID: ""
+# What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
+tts.engine: "browser"
+# How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
+tts.speed: 100
+# How loud messages are read aloud, in percent. 100 is full volume, the default, and 80 a little quieter. A whole number from 10 to 100.
+tts.volume: 100
+# The ElevenLabs API key and voice ID, which get-settings sends to the web pages. Leave them empty here, so they stay out of git:
+# put your own in config/secrets.yaml.
+tts.elevenlabs.key: ""
+tts.elevenlabs.voiceID: ""
 
-user:
-  # Your name, which every member is told. Change it to your own.
-  name: "Ducky McDuckface"
+# Your name, which every member is told. Change it to your own.
+user.name: "Ducky McDuckface"

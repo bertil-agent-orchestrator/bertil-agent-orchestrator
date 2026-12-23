@@ -5,6 +5,7 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.introspector.BeanAccess;
 import org.yaml.snakeyaml.introspector.Property;
 import org.yaml.snakeyaml.introspector.PropertyUtils;
@@ -12,7 +13,9 @@ import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 // Converts data models (classes with public fields, such as TeamTemplate) to YAML and back, like JSONUtil does for JSON.
@@ -43,6 +46,27 @@ public abstract class YAMLUtil {
         } catch (Exception exception) {
             throw new BertilException(exception);
         }
+    }
+
+    // Parses a YAML list of keys and values into a map, in the order of the file; empty for an empty text. Throws a BertilException for invalid YAML, the same key twice or anything but keys and values.
+    public static Map<String, Object> parseMap(String yaml) throws BertilException {
+        LoaderOptions options = new LoaderOptions();
+        options.setAllowDuplicateKeys(false);
+        Object document;
+        // SafeConstructor only makes plain values, lists and maps
+        try {
+            document = new Yaml(new SafeConstructor(options)).load(yaml);
+        } catch (Exception exception) {
+            throw new BertilException(exception);
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        // Only a map has keys; a list or a lone value is a mistake
+        if (document instanceof Map<?, ?> map) {
+            map.forEach((key, value) -> values.put(String.valueOf(key), value));
+        } else if (document != null) {
+            throw new BertilException("Expected lines of the form key: value.");
+        }
+        return values;
     }
 
     // Writes data models the way JSONUtil does: without the fields that are null.

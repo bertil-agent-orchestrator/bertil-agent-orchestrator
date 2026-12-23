@@ -1,6 +1,8 @@
 package bertil.orchestrator.configuration;
 
-// Every setting of the server, created once at startup by ConfigurationService from the files in config/.
+import java.nio.file.Path;
+
+// Every setting of the server, created once at startup by ConfigurationService from config/base.yaml and config/secrets.yaml.
 public class Configuration {
 
     // The port the web server listens on, such as 8085
@@ -17,6 +19,9 @@ public class Configuration {
 
     // The token every endpoint call must send as "Authorization: Bearer <token>"; never sent back to a client
     private final String webserverAuthenticationToken;
+
+    // Where the token is read from, which members are told so they can read it too
+    private final Path tokenFile;
 
     // The most Claude turns an agent may take per prompt, such as 20; every tool call is a turn
     private final int agentMaxTurns;
@@ -55,6 +60,7 @@ public class Configuration {
             String webserverCORSAllowedOrigin,
             String webserverPublicFolder,
             String webserverAuthenticationToken,
+            Path tokenFile,
             int agentMaxTurns,
             int agentMaxBudgetUSD,
             int teamMaxTurns,
@@ -71,6 +77,7 @@ public class Configuration {
         this.webserverCORSAllowedOrigin = webserverCORSAllowedOrigin;
         this.webserverPublicFolder = webserverPublicFolder;
         this.webserverAuthenticationToken = webserverAuthenticationToken;
+        this.tokenFile = tokenFile;
         this.agentMaxTurns = agentMaxTurns;
         this.agentMaxBudgetUSD = agentMaxBudgetUSD;
         this.teamMaxTurns = teamMaxTurns;
@@ -106,6 +113,11 @@ public class Configuration {
     // The token every endpoint call must send as "Authorization: Bearer <token>".
     public String getWebserverAuthenticationToken() {
         return this.webserverAuthenticationToken;
+    }
+
+    // The absolute path of the file the token is read from, which may not exist
+    public Path getTokenFile() {
+        return this.tokenFile;
     }
 
     // The most Claude turns an agent may take per prompt.
