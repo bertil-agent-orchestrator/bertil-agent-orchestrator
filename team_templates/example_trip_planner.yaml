@@ -1,7 +1,8 @@
-name: "Trip planning"
+name: "Example - Trip planning"
 workingDirectory: "."
 maxConcurrentWorkers: "2"
 autoCreate: "false"
+namedDirectories: []
 prompt: >-
   We are a small team that plans trips for the user. Steve leads the team, Sarah knows Africa and Anna knows Europe.
   Keep every message brief, at most three sentences, in plain text with no markdown (no headings, lists, bold or links),

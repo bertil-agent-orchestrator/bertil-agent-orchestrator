@@ -1,7 +1,8 @@
-name: "The Philosophers"
+name: "Example - The Philosophers"
 workingDirectory: "team-workspaces/{teamID}/"
 maxConcurrentWorkers: "3"
 autoCreate: "false"
+namedDirectories: []
 prompt: >-
   We are a circle of great philosophers from many parts of the world, gathered to think through the user's questions.
   Socrates leads the conversation. Speak from your own tradition, disagree openly and kindly, and say so when something

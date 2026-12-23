@@ -9,6 +9,12 @@
         return `$${costUSD.toFixed(4)}`;
     };
 
+    // One named directory as "name: directory (description)", leaving out the description when it has none
+    const formatNamedDirectory = ( namedDirectory ) => {
+        const hasDescription = namedDirectory.description !== undefined && namedDirectory.description !== null && namedDirectory.description !== "";
+        return `${namedDirectory.name}: ${namedDirectory.directory}${hasDescription ? ` (${namedDirectory.description})` : ""}`;
+    };
+
     // Fills the container with a table of every team, each label linking to the team's page; shows the error instead when the request fails.
     const updateTeams = async ( container, errorParagraph ) => {
 
@@ -35,7 +41,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Team", "ID", "Status", "Needs you", "Current task", "Members", "Turns", "Cost"] ) {
+        for( const label of ["Team", "ID", "Status", "Needs you", "Current task", "Named directories", "Members", "Turns", "Cost"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -65,6 +71,11 @@
                 label: team.currentTask === "" ? "None" : team.currentTask,
                 className: "current-task"
             });
+            // The team's named directories, one per line as "name: directory (description)", or "None"; a summary without the field counts as none
+            const teamNamedDirectories = team.namedDirectories === undefined || team.namedDirectories === null ? [] : team.namedDirectories;
+            bertilComponents.appendTableCell(row, {
+                label: teamNamedDirectories.length === 0 ? "None" : teamNamedDirectories.map(formatNamedDirectory).join("\n")
+            });
             bertilComponents.appendTableCell(row, {
                 label: String(team.memberCount)
             });
@@ -75,6 +86,88 @@
                 label: formatCost(team.totalCostUSD)
             });
         }
+    };
+
+    // Adds an editor for named directories (a name, a directory and an optional description each, as many as wanted) and returns { getNamedDirectories }.
+    // initial is an array of { name, directory, description } to start with; getNamedDirectories gives { error, namedDirectories }, skipping rows left blank and giving an error text when a row has only one of name and directory.
+    const appendNamedDirectories = ( parent, initial = [] ) => {
+
+        const container = bertilComponents.appendDiv(parent);
+        const rowsContainer = bertilComponents.appendDiv(container);
+        // The rows' inputs, kept so their values can be read back
+        const rows = [];
+
+        // Adds one row of inputs with a Remove button, filled in with the values given
+        const addRow = ( name, directory, description ) => {
+            const rowDiv = bertilComponents.appendDiv(rowsContainer);
+            const nameInput = bertilComponents.appendInputText(rowDiv);
+            nameInput.placeholder = "Name, such as \"app\"";
+            nameInput.value = name;
+            // The server refuses a name over 64 characters, so the input stops it first
+            nameInput.maxLength = 64;
+            const directoryInput = bertilComponents.appendInputText(rowDiv);
+            directoryInput.placeholder = "Directory, such as \"git_repos/app1\"";
+            directoryInput.value = directory;
+            const descriptionInput = bertilComponents.appendInputText(rowDiv);
+            descriptionInput.placeholder = "Description (optional)";
+            descriptionInput.value = description;
+            // The server refuses a description over 256 characters, so the input stops it first
+            descriptionInput.maxLength = 256;
+            const row = {
+                nameInput: nameInput,
+                directoryInput: directoryInput,
+                descriptionInput: descriptionInput
+            };
+            rows.push(row);
+            bertilComponents.appendButton(rowDiv, {
+                label: "Remove",
+                onclick: () => {
+                    rows.splice(rows.indexOf(row), 1);
+                    rowDiv.remove();
+                }
+            });
+        };
+
+        for( const namedDirectory of initial ) {
+            addRow(namedDirectory.name, namedDirectory.directory, namedDirectory.description === undefined || namedDirectory.description === null ? "" : namedDirectory.description);
+        }
+
+        bertilComponents.appendButton(container, {
+            label: "Add named directory",
+            onclick: () => addRow("", "", "")
+        });
+
+        // Reads the rows; the description is "" when left out, since the server never takes a missing value
+        const getNamedDirectories = () => {
+            const namedDirectories = [];
+            for( const row of rows ) {
+                const name = row.nameInput.value.trim();
+                const directory = row.directoryInput.value.trim();
+                const description = row.descriptionInput.value.trim();
+                if( name === "" && directory === "" && description === "" ) {
+                    continue;
+                }
+                if( name === "" || directory === "" ) {
+                    return {
+                        error: "Every named directory needs a name and a directory.",
+                        namedDirectories: []
+                    };
+                }
+                namedDirectories.push({
+                    name: name,
+                    directory: directory,
+                    description: description
+                });
+            }
+            return {
+                error: "",
+                namedDirectories: namedDirectories
+            };
+        };
+
+        return {
+            getNamedDirectories
+        };
     };
 
     // Adds the form that creates a team, either empty or from a team template, then opens the new team's page.
@@ -90,11 +183,17 @@
         });
 
         const nameInput = bertilComponents.appendInputText(parent);
-        nameInput.placeholder = "What the team is called, such as \"Trip planning\"";
+        nameInput.placeholder = "What the team is called, such as \"Kenya in March\"";
 
         // The folder every member works in: where they read files, and what "ls" lists
         const workingDirectoryInput = bertilComponents.appendInputText(parent);
         workingDirectoryInput.placeholder = "Working directory on this machine, such as \"C:\\code\\my-repo\"";
+
+        // Named directories: short labels the members are told about, each pointing at a directory they may also work in; none is fine
+        bertilComponents.appendParagraph(parent, {
+            label: "Named directories (optional): a name for each extra directory the members should know about."
+        });
+        const namedDirectoriesEditor = appendNamedDirectories(parent);
 
         // With a text above it rather than a placeholder, which wouldn't show once the default is filled in
         bertilComponents.appendParagraph(parent, {
@@ -125,20 +224,20 @@
         // Creates the team, posts the user's first message (if any), then adds one member per template member (none for an empty team), and goes to its page.
         // The message goes in before the members, so every member's first turn answers it instead of starting without it.
         // The label, working directory and max concurrent workers are required by the server, so empty ones are stopped here first.
-        const createTeam = async ( template, firstMessage = "", workingDirectoryOverride = undefined, maxConcurrentWorkersOverride = undefined ) => {
+        const createTeam = async ( template, firstMessage = "", workingDirectoryOverride = undefined, maxConcurrentWorkersOverride = undefined, namedDirectoriesEditorOverride = undefined ) => {
             if( creating ) {
                 return;
             }
             creating = true;
             try {
-                await createTeamOnce(template, firstMessage, workingDirectoryOverride, maxConcurrentWorkersOverride);
+                await createTeamOnce(template, firstMessage, workingDirectoryOverride, maxConcurrentWorkersOverride, namedDirectoriesEditorOverride);
             } finally {
                 creating = false;
             }
         };
 
         // Does the work of createTeam, once.
-        const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride, maxConcurrentWorkersOverride ) => {
+        const createTeamOnce = async ( template, firstMessage, workingDirectoryOverride, maxConcurrentWorkersOverride, namedDirectoriesEditorOverride ) => {
             let teamName = nameInput.value.trim();
             // A team from a template is called after the template unless the user typed a name, so the name field can be left empty for templates
             if( teamName === "" && template !== undefined && template.name !== undefined && template.name !== null ) {
@@ -158,6 +257,12 @@
             // A number input gives "" for anything that isn't a number; the server checks the rest, such as 0
             if( maxConcurrentWorkers === "" ) {
                 errorParagraph.innerText = "Give the team a number of max concurrent workers.";
+                return;
+            }
+            // A template row passes its own editor of named directories; the empty team uses the form's
+            const namedDirectoriesResult = (namedDirectoriesEditorOverride === undefined ? namedDirectoriesEditor : namedDirectoriesEditorOverride).getNamedDirectories();
+            if( namedDirectoriesResult.error !== "" ) {
+                errorParagraph.innerText = namedDirectoriesResult.error;
                 return;
             }
             const members = template === undefined ? [] : template.members;
@@ -191,6 +296,16 @@
             } catch( error ) {
                 errorParagraph.innerText = `Could not create the team: ${error.message}`;
                 return;
+            }
+            // The named directories, one call each, before the members, since a member's system prompt lists them when it joins
+            for( const namedDirectory of namedDirectoriesResult.namedDirectories ) {
+                try {
+                    await bertilAPI.createTeamNamedDirectory(team.id, namedDirectory.name, namedDirectory.directory, namedDirectory.description);
+                } catch( error ) {
+                    // The team exists by now, so the error says so instead of leaving the user to find a half-built team
+                    errorParagraph.innerText = `The team "${teamName}" was created, but adding the named directory "${namedDirectory.name}" failed: ${error.message}`;
+                    return;
+                }
             }
             // A user message under the user's name, as if typed on the team's page; the name comes from the server's settings
             if( firstMessage !== "" ) {
@@ -282,7 +397,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Template", "Members", "Working directory", "Max concurrent workers", "Your first message", ""] ) {
+        for( const label of ["Template", "Members", "Working directory", "Named directories", "Max concurrent workers", "Your first message", ""] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -303,6 +418,9 @@
             const templateWorkingDirectoryInput = bertilComponents.appendInputText(workingDirectoryCell);
             templateWorkingDirectoryInput.placeholder = "Working directory";
             templateWorkingDirectoryInput.value = template.workingDirectory === undefined || template.workingDirectory === null || template.workingDirectory.trim() === "" ? defaultWorkingDirectory : template.workingDirectory;
+            // The template's named directories, which can be changed, added to or removed before the team is created; a template without any starts empty
+            const namedDirectoriesCell = bertilComponents.appendTableCell(row);
+            const templateNamedDirectoriesEditor = appendNamedDirectories(namedDirectoriesCell, template.namedDirectories === undefined || template.namedDirectories === null ? [] : template.namedDirectories);
             // How many of the team's members may work at the same time, prefilled from the template, which always has it
             const maxConcurrentWorkersCell = bertilComponents.appendTableCell(row);
             const templateMaxConcurrentWorkersInput = bertilComponents.appendInputNumber(maxConcurrentWorkersCell);
@@ -320,7 +438,7 @@
                     errorParagraph.innerText = "Write your first message to the team.";
                     return;
                 }
-                createTeam(template, firstMessage, templateWorkingDirectoryInput.value.trim(), templateMaxConcurrentWorkersInput.value.trim());
+                createTeam(template, firstMessage, templateWorkingDirectoryInput.value.trim(), templateMaxConcurrentWorkersInput.value.trim(), templateNamedDirectoriesEditor);
             };
 
             const buttonCell = bertilComponents.appendTableCell(row);

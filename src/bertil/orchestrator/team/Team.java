@@ -28,6 +28,9 @@ public class Team {
     // What a member answers to stay silent on its turn; an agent rarely answers with nothing at all, so an agreed word is more reliable than an empty answer
     private static final String PASS = "PASS";
 
+    // The most named directories a team may have, so every member's system prompt and command line stay a sensible size
+    private static final int MAX_NAMED_DIRECTORIES = 24;
+
     // Who a cron job's prompt is from, as the members see it: "[Cron job]: ..."
     private static final TeamEvent.EventSource CRON_JOB_SOURCE = new TeamEvent.EventSource("Cron job");
 
@@ -39,6 +42,9 @@ public class Team {
 
     // The folder every member works in, absolute, such as the repository the team reviews; every member's agent runs there
     private final String workingDirectory;
+
+    // The other directories every member may work in, each with a name the prompts use; empty until some are added (before the first member), never null
+    private final List<TeamNamedDirectory> namedDirectories;
 
     // The setting every member shares, such as "Two casters do the pre-game talk before a League of Legends match."; "" for none, never null.
     // Added as the first event, so every member is sent it on its first turn.
@@ -133,6 +139,7 @@ public class Team {
         this.name = name;
         // Absolute, so it means the same folder whatever folder the server runs from; normalized, so "." or "..\other-repo" become a clean path
         this.workingDirectory = Path.of(workingDirectory).toAbsolutePath().normalize().toString();
+        this.namedDirectories = new CopyOnWriteArrayList<>();
         this.initialTeamPrompt = initialTeamPrompt;
         this.logService = logService;
         this.maxMembers = maxMembers;
@@ -190,6 +197,31 @@ public class Team {
     // The folder every member works in, absolute.
     public String getWorkingDirectory() {
         return this.workingDirectory;
+    }
+
+    // The other directories the members work in, each with its name; empty when there are none, and unmodifiable.
+    public List<TeamNamedDirectory> getNamedDirectories() {
+        return List.copyOf(this.namedDirectories);
+    }
+
+    // Adds a named directory (already checked and made absolute by TeamService). Only before the first member joins, since each member's agent gets its directories (--add-dir) and system prompt when it is created.
+    // Throws a BertilBadRequestException when the team has members, has a directory with the same name (ignoring case), or already has the most named directories.
+    public synchronized void addNamedDirectory(TeamNamedDirectory namedDirectory) throws BertilBadRequestException {
+        // A member's agent can't learn about a directory afterwards, so a late one would be silently ignored by the members
+        if (!this.members.isEmpty()) {
+            throw new BertilBadRequestException("Named directories must be added before the first member, since the members get them when they are created.");
+        }
+        if (this.namedDirectories.size() >= MAX_NAMED_DIRECTORIES) {
+            throw new BertilBadRequestException("A team may have at most " + MAX_NAMED_DIRECTORIES + " named directories.");
+        }
+        // Names are how the prompts refer to a directory, so two the same would be ambiguous
+        for (TeamNamedDirectory existing : this.namedDirectories) {
+            if (existing.getName().equalsIgnoreCase(namedDirectory.getName())) {
+                throw new BertilBadRequestException("The team already has a named directory called \"" + existing.getName() + "\"; the names must differ, ignoring case.");
+            }
+        }
+        this.namedDirectories.add(namedDirectory);
+        this.logService.info(Team.class, this.named("Added the named directory \"" + namedDirectory.getName() + "\": " + namedDirectory.getDirectory()));
     }
 
     // The setting every member shares; "" when there is none.

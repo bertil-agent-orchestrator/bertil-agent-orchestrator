@@ -41,7 +41,7 @@ When the server is up, it logs "Bertil Agent Orchestrator is started" with the d
 
 Always start the server from the project folder, since it reads `assets/`, `config/`, `public/` and `team_templates/` from there.
 
-To try it out, create a team from the **Trip planning** template, with a first message such as "Plan two weeks in Kenya in March".
+To try it out, create a team from the **Example - Trip planning** template, with a first message such as "Plan two weeks in Kenya in March".
 
 ## Configuration
 
@@ -81,6 +81,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
 | `create-team-event` | `teamID`, `type`, `author`, `text`. `type` `"USER_MESSAGE"` is a message from a person the team works for, with their name as `author` (such as `"Christoffer"`), shown as `"Christoffer (User)"`; it answers what the team needs you for, resets the turns without the user and resumes a paused team. `type` `"EXTERNAL_EVENT"` is from a script or feed, such as `author` `"Game feed"` (3 to 128 characters; a shorter or longer one, or one ending in `"(User)"`, is a 400). Any other type is a 400. | The team summary |
 | `create-team-cron-job` | `teamID`, `name`, `pattern` (five-field cron), `prompt` | The team summary |
+| `create-team-named-directory` | `teamID`, `name` (the short label the prompts use, such as `app`), `directory` (must exist; a relative one is read from the working directory), `description` (optional) | The named directory: `name`, `directory` (absolute), `description` |
 | `update-team-cron-job-enabled` | `teamID`, `cronJobID`, `enabled` (`"true"` or `"false"`) | The cron job |
 | `get-team-by-name` | `name`, such as an auto-created team's template name (ignoring case); no team with that name is a 400 | `teamID` |
 | `update-team-name` | `teamID`, `name` (3 to 128 characters, and not another team's name) | The team summary |
@@ -90,6 +91,8 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
 
 `create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. The exception is a path with `{teamID}` in it, such as `team-workspaces/{teamID}`: the server fills in the new team's ID and creates the folder, which stays after the team is deleted. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
+
+`create-team-named-directory` adds a named directory to a team: a short name the prompts use (such as `app`) for a directory the team works in besides its working directory, such as `git_repos/app1`. Add them before the first member, since a member gets them when it is created: every member's system prompt lists them, and each directory is passed to `claude` with `--add-dir`. A 400 when the team already has members, when the directory does not exist, when the name is taken (ignoring case), or when the team has 24 already. A team made from a team template gets the template's `namedDirectories` this way, before its members.
 
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` on a machine without a screen.
 

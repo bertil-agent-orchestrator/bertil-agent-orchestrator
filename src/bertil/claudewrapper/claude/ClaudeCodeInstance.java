@@ -42,6 +42,8 @@ public class ClaudeCodeInstance {
     private final double maxBudgetUSD;
     private final String settingsFilePath;
     private final String initialSystemPrompt;
+    // Extra folders claude may work in besides the working directory, each passed with --add-dir; absolute, may be empty, never null
+    private final List<String> additionalDirectories;
 
     // Null until the first prompt has been answered.
     // Volatile, so other threads can read it without waiting for the lock prompt() holds while claude runs; only prompt() writes it
@@ -74,6 +76,7 @@ public class ClaudeCodeInstance {
     // maxTurns and maxBudgetUSD: limits per prompt; the budget is Claude Code's own estimate.
     // settingsFilePath: a Claude Code settings JSON file with the permissions, used instead of the user's own settings.
     // initialSystemPrompt: text added to the end of Claude Code's own system prompt, such as who the agent is ("Your name is George"); null or blank for none.
+    // additionalDirectories: extra folders claude may read and change besides the working directory, each passed with --add-dir; an empty list for none, never null.
     public ClaudeCodeInstance(
             LogServiceInterface logService,
             ProcessService processService,
@@ -84,7 +87,8 @@ public class ClaudeCodeInstance {
             int maxTurns,
             double maxBudgetUSD,
             String settingsFilePath,
-            String initialSystemPrompt
+            String initialSystemPrompt,
+            List<String> additionalDirectories
     ) {
         // Fail fast: without a label, the log can't tell this instance from the others
         if (StringUtil.isEmpty(label)) {
@@ -109,6 +113,11 @@ public class ClaudeCodeInstance {
         this.maxBudgetUSD = maxBudgetUSD;
         this.settingsFilePath = settingsFilePath;
         this.initialSystemPrompt = initialSystemPrompt;
+        // Fail fast: a null list is a mistake in the caller; the copy keeps it from changing later
+        if (additionalDirectories == null) {
+            throw new IllegalArgumentException("Claude Code instance \"" + label + "\" needs a list of additional directories; use an empty list for none.");
+        }
+        this.additionalDirectories = List.copyOf(additionalDirectories);
         this.sessionID = null;
         this.killed = false;
         this.runningProcess = null;
@@ -240,6 +249,11 @@ public class ClaudeCodeInstance {
         if (!StringUtil.isEmpty(this.initialSystemPrompt)) {
             command.add("--append-system-prompt");
             command.add(this.initialSystemPrompt);
+        }
+        // One --add-dir per extra folder, so claude may work in them too
+        for (String additionalDirectory : this.additionalDirectories) {
+            command.add("--add-dir");
+            command.add(additionalDirectory);
         }
         if (resumeSessionID != null) {
             command.add("--resume");

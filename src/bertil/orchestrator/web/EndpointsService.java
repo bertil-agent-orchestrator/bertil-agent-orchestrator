@@ -13,6 +13,7 @@ import bertil.orchestrator.web.endpoints.team.CreateTeamCronJobEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamEventEndpoint;
 import bertil.orchestrator.web.endpoints.team.CreateTeamMemberEndpoint;
+import bertil.orchestrator.web.endpoints.team.CreateTeamNamedDirectoryEndpoint;
 import bertil.orchestrator.web.endpoints.team.DeleteTeamEndpoint;
 import bertil.orchestrator.web.endpoints.team.GetAllTeamsEndpoint;
 import bertil.orchestrator.web.endpoints.team.GetTeamByNameEndpoint;
@@ -46,6 +47,7 @@ public class EndpointsService {
 
         // Team lifecycle: create, get, rename and delete teams in the pool
         this.endpoints.put("create-team", new CreateTeamEndpoint(pool, teamService));
+        this.endpoints.put("create-team-named-directory", new CreateTeamNamedDirectoryEndpoint(pool, teamService));
         this.endpoints.put("get-all-teams", new GetAllTeamsEndpoint(pool));
         this.endpoints.put("get-team", new GetTeamEndpoint(pool));
         this.endpoints.put("get-team-by-name", new GetTeamByNameEndpoint(pool));

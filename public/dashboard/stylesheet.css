@@ -146,7 +146,7 @@ video {
 
 /* Commands as a block of their own, set apart by a black background, in a monospace font so they read exactly as typed */
 code {
-    display: block;
+    /*display: block;*/
     padding: 1em;
     background: #000000;
     font-family: monospace;

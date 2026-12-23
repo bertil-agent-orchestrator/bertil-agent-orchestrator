@@ -38,6 +38,16 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("id", team.getID());
         json.put("name", team.getName().toString());
         json.put("workingDirectory", team.getWorkingDirectory());
+        // Written by hand like the rest, since the domain objects are never serialized
+        List<Map<String, Object>> namedDirectories = new ArrayList<>();
+        for (TeamNamedDirectory namedDirectory : team.getNamedDirectories()) {
+            Map<String, Object> namedDirectoryJSON = new LinkedHashMap<>();
+            namedDirectoryJSON.put("name", namedDirectory.getName());
+            namedDirectoryJSON.put("directory", namedDirectory.getDirectory());
+            namedDirectoryJSON.put("description", namedDirectory.getDescription());
+            namedDirectories.add(namedDirectoryJSON);
+        }
+        json.put("namedDirectories", namedDirectories);
         json.put("status", team.getStatus());
         json.put("currentTask", team.getCurrentTask());
         json.put("needsUser", team.getNeedsUser());

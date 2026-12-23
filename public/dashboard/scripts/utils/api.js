@@ -164,6 +164,19 @@ window.bertilAPI = (() => {
         });
     };
 
+    // Adds a named directory to a team: name is the short label (such as "app"), directory the path it stands for, description what it is, "" for none (never undefined or null).
+    // Add them before the members, since a member's system prompt lists the team's named directories when it joins.
+    const createTeamNamedDirectory = async ( teamID, name, directory, description ) => {
+        return await request("create-team-named-directory", {
+            body: {
+                teamID: teamID,
+                name: name,
+                directory: directory,
+                description: description
+            }
+        });
+    };
+
     // Sets what a team needs the user for; "" clears it. Resolves to the team's summary.
     const updateTeamNeedsUser = async ( teamID, needsUser ) => {
         return await request("update-team-needs-user", {
@@ -207,6 +220,7 @@ window.bertilAPI = (() => {
         updateTeamMemberOnCall,
         createUserMessage,
         createTeamCronJob,
+        createTeamNamedDirectory,
         updateTeamCronJobEnabled,
         deleteTeam,
         updateTeamNeedsUser

@@ -69,7 +69,8 @@ public class MainTests {
                 5,
                 1.0,
                 Path.of("claude-settings.json").toAbsolutePath().toString(),
-                null
+                null,
+                java.util.List.of()
         );
 
         ClaudeCodeResult first = claudeCodeInstance.prompt("Remember the word banana. Reply with just ok.");

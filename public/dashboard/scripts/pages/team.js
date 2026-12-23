@@ -154,6 +154,12 @@
             `Working directory: ${team.workingDirectory}`,
             `Max concurrent workers: ${team.maxConcurrentWorkers}`
         ];
+        // One line per named directory, with its description if it has one; a team without any shows nothing extra
+        const namedDirectories = team.namedDirectories === undefined || team.namedDirectories === null ? [] : team.namedDirectories;
+        for( const namedDirectory of namedDirectories ) {
+            const description = namedDirectory.description === undefined || namedDirectory.description === null || namedDirectory.description === "" ? "" : ` (${namedDirectory.description})`;
+            summaryLines.push(`Named directory ${namedDirectory.name}: ${namedDirectory.directory}${description}`);
+        }
         if( hasChanged(parts, "summary", summaryLines) ) {
             bertilComponents.clearChildren(parts.summary);
             for( const line of summaryLines ) {

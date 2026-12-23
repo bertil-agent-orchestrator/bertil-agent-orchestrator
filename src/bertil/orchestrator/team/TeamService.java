@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 // Creates teams and members with Bertil Agent Orchestrator's standard settings, so the endpoints only say what to create, not how.
 // Every team it creates is added to the pool, and every member starts working as soon as it is added.
@@ -106,26 +108,59 @@ public class TeamService {
         // Checked like create-team does; TeamTemplateService has checked it at startup already
         teamName.validate();
         Team team = this.createTeam(teamName, workingDirectory, template.prompt, template.maxConcurrentWorkers);
-        for (TeamTemplate.Member member : template.members) {
-            TeamMember.TeamMemberName name = new TeamMember.TeamMemberName(member.name);
-            // Checked like create-team-member does, so a template can't add a name that is too long
-            name.validate();
-            this.createTeamMember(team, name, member.title, member.modelName, member.modelEffort, member.prompt);
-        }
-        for (TeamTemplate.CronJob cronJob : template.cronJobs) {
-            team.addCronJob(new TeamCronJob(cronJob.name, new CronPattern(cronJob.pattern), cronJob.prompt));
+        // A team that fails halfway (such as a missing named directory) is deleted again, so no half-built team stays in the pool
+        try {
+            // Before the members, since each member gets the team's named directories when it is created
+            for (TeamTemplate.NamedDirectory namedDirectory : template.namedDirectories) {
+                this.createTeamNamedDirectory(team, namedDirectory.name, namedDirectory.directory, namedDirectory.description);
+            }
+            for (TeamTemplate.Member member : template.members) {
+                TeamMember.TeamMemberName name = new TeamMember.TeamMemberName(member.name);
+                // Checked like create-team-member does, so a template can't add a name that is too long
+                name.validate();
+                this.createTeamMember(team, name, member.title, member.modelName, member.modelEffort, member.prompt);
+            }
+            for (TeamTemplate.CronJob cronJob : template.cronJobs) {
+                team.addCronJob(new TeamCronJob(cronJob.name, new CronPattern(cronJob.pattern), cronJob.prompt));
+            }
+        } catch (BertilException | RuntimeException exception) {
+            this.pool.deleteTeam(team);
+            throw exception;
         }
         this.logService.info(TeamService.class, "Created the team \"" + team.getName() + "\" (" + team.getID() + ") from its team template, with " + template.members.size() + " members and " + template.cronJobs.size() + " cron jobs.");
         return team;
+    }
+
+    // Adds a named directory to the team: name is the short label the prompts use, such as "app"; directory is the directory it stands for, which must exist (a relative one is read from the team's working directory);
+    // description is what it is for, "" for none, never null. Only before the team's first member, and the names must differ ignoring case, at most 24; or a BertilBadRequestException says so.
+    public TeamNamedDirectory createTeamNamedDirectory(Team team, String name, String directory, String description) throws BertilBadRequestException {
+        // The name and description go into every member's system prompt, so their limits are checked first
+        TeamNamedDirectory.validate(name, description);
+        Path path;
+        try {
+            path = Path.of(team.getWorkingDirectory()).resolve(directory).toAbsolutePath().normalize();
+        } catch (InvalidPathException exception) {
+            throw new BertilBadRequestException("The directory \"" + directory + "\" of the named directory \"" + name + "\" is not a valid path.");
+        }
+        // Checked here, since the directory usually comes from the user, so a wrong one is a 400 with a message
+        if (!path.toFile().isDirectory()) {
+            throw new BertilBadRequestException("The directory \"" + path + "\" of the named directory \"" + name + "\" is not an existing directory on this machine.");
+        }
+        TeamNamedDirectory namedDirectory = new TeamNamedDirectory(name, path.toString(), description);
+        team.addNamedDirectory(namedDirectory);
+        return namedDirectory;
     }
 
     // Adds a member called name to the team, running modelName with modelEffort (such as "opus" and "high"); title ("" for none, never null) is what it does in the team, such as "Back-end developer".
     // initialPrompt ("" for none, never null) is its brief for its first turn, such as "You review the code for security issues.".
     // It joins with the whole discussion so far, which it gets on its first turn. Throws when the team already has its maximum of members, or a member with the same name (ignoring case).
     public TeamMember createTeamMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, String initialPrompt) throws BertilMaxTeamMembersReachedException, BertilDuplicateTeamMemberNameException {
-        TeamMember member = this.newMember(team, name, title, modelName, modelEffort, initialPrompt);
-        team.addMember(member);
-        return member;
+        // Under the team's lock (Team's own methods use the same one), so a named directory can't be added between reading the list for the member and the member joining
+        synchronized (team) {
+            TeamMember member = this.newMember(team, name, title, modelName, modelEffort, initialPrompt);
+            team.addMember(member);
+            return member;
+        }
     }
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
@@ -134,12 +169,17 @@ public class TeamService {
         // Made before the agent, since the system prompt tells the member its own ID
         String memberID = TeamMember.generateID();
         String systemPrompt = PromptGenerationUtil.buildInitialSystemPromptForNewTeamMembers(this.configuration, team, name, memberID, this.tokenFilePath);
-        AgentInstance agentInstance = this.newAgentInstance(name.toString(), team.getWorkingDirectory(), modelName, modelEffort, systemPrompt);
+        // Each named directory is passed to claude with --add-dir, so the member may work in it too
+        List<String> additionalDirectories = new ArrayList<>();
+        for (TeamNamedDirectory namedDirectory : team.getNamedDirectories()) {
+            additionalDirectories.add(namedDirectory.getDirectory());
+        }
+        AgentInstance agentInstance = this.newAgentInstance(name.toString(), team.getWorkingDirectory(), additionalDirectories, modelName, modelEffort, systemPrompt);
         return new TeamMember(memberID, name, title, agentInstance, initialPrompt);
     }
 
     // The agent of a new member, with the standard settings; it works in its team's folder. The only place that decides which agent runs: Claude Code, for now the only one.
-    private AgentInstance newAgentInstance(String label, String workingDirectory, String modelName, String modelEffort, String initialSystemPrompt) {
+    private AgentInstance newAgentInstance(String label, String workingDirectory, List<String> additionalDirectories, String modelName, String modelEffort, String initialSystemPrompt) {
         return new ClaudeAgentInstance(
                 this.logService,
                 this.claudeProcessService,
@@ -150,7 +190,8 @@ public class TeamService {
                 this.configuration.getAgentMaxTurns(),
                 this.configuration.getAgentMaxBudgetUSD(),
                 this.claudeSettingsFilePath,
-                initialSystemPrompt
+                initialSystemPrompt,
+                additionalDirectories
         );
     }
 

@@ -6,6 +6,7 @@ import bertil.orchestrator.cron.CronUtil;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.file.FileService;
 import bertil.orchestrator.team.Team;
+import bertil.orchestrator.team.TeamNamedDirectory;
 import bertil.orchestrator.teamtemplate.exceptions.BertilDuplicateTeamTemplateNameException;
 import bertil.orchestrator.utils.StringUtil;
 import bertil.orchestrator.utils.YAMLUtil;
@@ -15,7 +16,9 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 // Team templates: predefined teams kept in the project as YAML files in team_templates/, such as team_templates/example_trip_planner.yaml,
 // so a team can be created from a template instead of adding every member by hand. They are read once, at startup.
@@ -85,6 +88,33 @@ public class TeamTemplateService {
         // Required, so every template says whether the server starts it by itself rather than leaving it to a default
         if (template.autoCreate == null) {
             throw new BertilException("The team template \"" + file.getPath() + "\" needs autoCreate: \"true\" to create a team from it at startup, or \"false\" to leave it to the start page.");
+        }
+        // Required, like create-team's, so every template says whether it has named directories; an empty list means none
+        if (template.namedDirectories == null) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" needs namedDirectories: a list of the team's named directories, or [] for none.");
+        }
+        for (TeamTemplate.NamedDirectory namedDirectory : template.namedDirectories) {
+            // The server refuses a named directory without a name or a directory, so the template would make no team at all
+            if (namedDirectory == null || StringUtil.isEmpty(namedDirectory.name) || StringUtil.isEmpty(namedDirectory.directory)) {
+                throw new BertilException("A named directory in the team template \"" + file.getPath() + "\" needs a name and a directory.");
+            }
+            namedDirectory.description = StringUtil.coalesce(namedDirectory.description, "");
+        }
+        // The same limits as create-team-named-directory, so a mistake stops the server at startup with the file's name instead of failing when a team is made
+        if (template.namedDirectories.size() > 24) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" has " + template.namedDirectories.size() + " named directories, but at most 24 are allowed.");
+        }
+        Set<String> namedDirectoryNames = new HashSet<>();
+        for (TeamTemplate.NamedDirectory namedDirectory : template.namedDirectories) {
+            try {
+                TeamNamedDirectory.validate(namedDirectory.name, namedDirectory.description);
+            } catch (BertilException exception) {
+                throw new BertilException("The named directory \"" + namedDirectory.name + "\" in the team template \"" + file.getPath() + "\" is invalid: " + exception.getMessage());
+            }
+            // Names are how the prompts refer to a directory, so two the same would be ambiguous
+            if (!namedDirectoryNames.add(namedDirectory.name.trim().toLowerCase())) {
+                throw new BertilException("The team template \"" + file.getPath() + "\" has two named directories called \"" + namedDirectory.name + "\"; the names must differ, ignoring case.");
+            }
         }
         template.prompt = StringUtil.coalesce(template.prompt, "");
         // Optional: a missing folder stays "" for the start page to fill in with the project folder

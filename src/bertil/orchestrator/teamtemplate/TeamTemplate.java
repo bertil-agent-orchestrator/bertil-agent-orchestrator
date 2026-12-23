@@ -22,11 +22,28 @@ public class TeamTemplate {
     // Whether the server creates a team from the template by itself at startup, such as for a team that only runs cron jobs; required. A Boolean, so a missing one is null rather than false
     public Boolean autoCreate;
 
+    // The other directories every member of a team made from the template works in, each with a name the prompts use; required, and an empty list (`[]`) for none
+    public List<NamedDirectory> namedDirectories;
+
     // The members a team made from the template starts with, in the order they join; missing in the file means none (an empty list)
     public List<Member> members;
 
     // The prompts a team made from the template gets on a schedule; missing in the file means none (an empty list)
     public List<CronJob> cronJobs;
+
+    // One named directory of the template: its name, directory and description
+    public static class NamedDirectory {
+
+        // The short label the prompts use, such as "app"; required
+        public String name;
+
+        // The directory it stands for, such as "app/" (read from the team's working directory) or "C:\git_repos\app1"; required
+        public String directory;
+
+        // What the directory is for, such as "The front end"; missing in the file means none ("")
+        public String description;
+
+    }
 
     // One member of the template: its name, title, model, effort and prompt
     public static class Member {
