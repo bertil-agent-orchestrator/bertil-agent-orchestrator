@@ -119,19 +119,20 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         return json;
     }
 
-    // An event with its ID; "author" is the member's name for a member's message, the source for an external event, "Setting" for the initial team prompt, and null for an on call or cron job update.
+    // An event with its ID; "author" is the member's name for a member's message, join or failed run, else the source ("Setting" for the initial team prompt, the script or feed, the person who wrote, or "Cron job"), and null for on call and cron job enabled updates.
     private static Map<String, Object> toJSON(TeamEvent event) {
         Map<String, Object> json = new LinkedHashMap<>();
-        json.put("id", event.getID());
+        json.put("id", event.getID().toString());
         json.put("type", event.getType().name());
         json.put("time", DateUtil.toISO8601UTC(event.getTime()));
         if (event.getAuthor() != null) {
             json.put("author", event.getAuthor().getName().toString());
         } else {
-            json.put("author", event.getSource());
+            json.put("author", event.getSource() == null ? null : event.getSource().toString());
         }
         json.put("text", event.getText().toString());
         json.put("shouldBeActedOn", event.shouldBeActedOn());
+        json.put("visibleForAgents", event.isVisibleForAgents());
         return json;
     }
 

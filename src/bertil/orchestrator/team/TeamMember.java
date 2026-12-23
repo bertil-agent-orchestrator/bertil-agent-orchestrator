@@ -122,8 +122,8 @@ public class TeamMember {
         return this.currentTask;
     }
 
-    // Sets what the member says it is working on; "" clears it, never null. Adds no event, so the discussion isn't filled with reports.
-    public void setCurrentTask(String currentTask) {
+    // Sets what the member says it is working on; "" clears it, never null. Only called by Team.setMemberCurrentTask, which adds the event.
+    void setCurrentTask(String currentTask) {
         this.currentTask = currentTask;
     }
 

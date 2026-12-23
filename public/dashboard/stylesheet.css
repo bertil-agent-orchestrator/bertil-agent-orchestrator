@@ -368,13 +368,30 @@ td.member-activity {
     color: #ff6b6b;
 }
 
-/* The setting, joins, on call updates and cron job updates are notes about the discussion, not something said, so they are gray and italic */
+/* The setting, joins, on call updates, cron job updates and task updates are notes about the discussion, not something said, so they are gray and italic */
 .event-initial_team_prompt,
 .event-member_joined,
 .event-member_on_call_updated,
-.event-cron_job_enabled_updated {
+.event-cron_job_enabled_updated,
+.event-member_task_updated {
     color: #aaaaaa;
     font-style: italic;
+}
+
+/* An event the members never get is dimmed, with a small tag saying so */
+.event-hidden-from-agents {
+    opacity: 0.6;
+}
+
+.event-hidden-label {
+    margin-right: 12px;
+    padding: 0 6px;
+    border: 1px solid #888888;
+    border-radius: 3px;
+    color: #aaaaaa;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: normal;
 }
 
 /* The Talk button while it listens: a red border, so it's clear the microphone is on */

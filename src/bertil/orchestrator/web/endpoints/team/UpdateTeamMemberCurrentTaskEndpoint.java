@@ -9,7 +9,7 @@ import bertil.orchestrator.web.ConnectionData;
 import bertil.orchestrator.web.ExchangeOutput;
 import bertil.orchestrator.web.RequestData;
 
-// "update-team-member-current-task": how a member reports what it is working on, or clears it. Only shown on the team page: it adds no event and gives nobody a turn, and work is given out in the discussion.
+// "update-team-member-current-task": how a member reports what it is working on, or clears it. It adds an event that agents are never told about and that gives nobody a turn; work is given out in the discussion.
 public class UpdateTeamMemberCurrentTaskEndpoint extends AbstractTeamEndpoint {
 
     // Takes the pool every team lives in.
@@ -34,7 +34,7 @@ public class UpdateTeamMemberCurrentTaskEndpoint extends AbstractTeamEndpoint {
             throw new BertilBadRequestException("Team \"" + team.getName() + "\" has no member with the ID \"" + memberID + "\".");
         }
 
-        member.setCurrentTask(currentTask);
+        team.setMemberCurrentTask(member, currentTask);
 
         output.send200JSON(toJSON(member));
 

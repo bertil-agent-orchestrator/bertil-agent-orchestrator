@@ -24,7 +24,7 @@
     const FEMALE_VOICE_NAMES = ["Samantha", "Allison", "Ava", "Susan", "Victoria", "Zoe", "Nicky", "Joelle", "Kathy", "Shelley", "Sandy", "Flo", "Zira", "Aria", "Jenny", "Michelle", "Google US English"];
 
     // The events that are notes about the team rather than something said; their text says it all, so they are shown and spoken without an author
-    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED", "CRON_JOB_ENABLED_UPDATED"];
+    const NOTE_EVENT_TYPES = ["MEMBER_JOINED", "MEMBER_ON_CALL_UPDATED", "CRON_JOB_ENABLED_UPDATED", "MEMBER_TASK_UPDATED"];
 
     // The cost in dollars with 4 decimals, such as "$0.1234", since the server's numbers can carry float noise such as 0.30000000000000004
     const formatCost = ( costUSD ) => {
@@ -55,6 +55,15 @@
             label: formatTime(event.time),
             className: "event-time"
         });
+
+        // An event the members never get is dimmed and labeled, so the user knows they haven't read it; compared with false, so an event without the flag counts as visible
+        if( event.visibleForAgents === false ) {
+            line.classList.add("event-hidden-from-agents");
+            bertilComponents.appendSpan(line, {
+                label: "Hidden from agents",
+                className: "event-hidden-label"
+            });
+        }
 
         // A note, such as a member joining or a cron job being disabled, is, not something said, so it has no author in front
         if( NOTE_EVENT_TYPES.includes(event.type) ) {
@@ -297,6 +306,10 @@
             // The user's own messages are not read back, since the user just wrote or said them; they are still added to the list, so they are never spoken later.
             // Recognized by their type and this page's user name, so messages from other people in the team are still spoken
             if( event.type === "USER_MESSAGE" && event.author === parts.userName ) {
+                continue;
+            }
+            // Task notes are only for reading: members report often, so they would talk over everything else
+            if( event.type === "MEMBER_TASK_UPDATED" ) {
                 continue;
             }
             latest = event;

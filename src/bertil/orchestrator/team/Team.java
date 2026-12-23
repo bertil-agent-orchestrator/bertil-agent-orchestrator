@@ -29,7 +29,7 @@ public class Team {
     private static final String PASS = "PASS";
 
     // Who a cron job's prompt is from, as the members see it: "[Cron job]: ..."
-    private static final String CRON_JOB_SOURCE = "Cron job";
+    private static final TeamEvent.EventSource CRON_JOB_SOURCE = new TeamEvent.EventSource("Cron job");
 
     // A random UUID, so every team has its own unique ID, such as "3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
     private final String id;
@@ -154,7 +154,7 @@ public class Team {
         // The setting is the first event, so it reaches every member on its first turn
         if (!StringUtil.isEmpty(initialTeamPrompt)) {
             // The source gives the event an author in the web API ("Setting"), the same label the members see it under
-            this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, "Setting", new TeamEvent.EventText(initialTeamPrompt), true));
+            this.addEvent(new TeamEvent(TeamEvent.Type.INITIAL_TEAM_PROMPT, null, new TeamEvent.EventSource("Setting"), new TeamEvent.EventText(initialTeamPrompt)));
         }
 
         this.logService.info(Team.class, this.named("Team \"" + this.id + "\" started."));
@@ -236,7 +236,7 @@ public class Team {
 
         // An event, so the others and the UI see who joined; the new member leaves it out of its own prompts, like its own messages.
         // Not to be acted on: otherwise everyone would take a turn just to say hello
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, new TeamEvent.EventText(member.getNameWithTitle() + " joined the team."), false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_JOINED, member, null, new TeamEvent.EventText(member.getNameWithTitle() + " joined the team.")));
 
         this.logService.info(Team.class, this.named("Added member \"" + member.getName() + "\" (" + member.getID() + ")."));
 
@@ -251,7 +251,7 @@ public class Team {
     // The text is a TeamEvent.EventText, so its length is checked by its own type before it gets here; the event keeps that type.
     // Gives the members something to answer, so external systems can trigger them, and resumes a paused one.
     // Synchronized with the pause in failTurn, so an event that arrives while a run fails can't be followed by a pause that ignores it.
-    public synchronized void addExternalEvent(String source, TeamEvent.EventText text) {
+    public synchronized void addExternalEvent(TeamEvent.EventSource source, TeamEvent.EventText text) {
 
         // Someone from outside spoke, so the members get to try again
         if (this.paused) {
@@ -260,7 +260,7 @@ public class Team {
             this.logService.info(Team.class, this.named("The discussion resumes, since an external event came from \"" + source + "\"."));
         }
 
-        this.addEvent(new TeamEvent(TeamEvent.Type.EXTERNAL_EVENT, null, source, text, true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.EXTERNAL_EVENT, null, source, text));
         this.logService.info(Team.class, this.named("[" + source + "]: " + text.toString()));
     }
 
@@ -278,7 +278,7 @@ public class Team {
             this.logService.info(Team.class, this.named("The discussion resumes, since " + userName + " wrote."));
         }
 
-        this.addEvent(new TeamEvent(TeamEvent.Type.USER_MESSAGE, null, userName.toString(), text, true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.USER_MESSAGE, null, new TeamEvent.EventSource(userName.toString()), text));
         this.logService.info(Team.class, this.named("[" + userName + " (User)]: " + text.toString()));
     }
 
@@ -298,7 +298,7 @@ public class Team {
     }
 
     // Enables or disables one of the team's cron jobs; a disabled one is skipped until it is enabled again, and the times it missed are not made up for.
-    // Adds an event, so the members know and the UI shows it; not to be acted on, so it gives nobody a turn. Throws when the job already has that value, so the caller knows nothing changed.
+    // Adds an event, so the UI shows it; not visible for agents, since cron jobs are not the members' concern. Throws when the job already has that value, so the caller knows nothing changed.
     public synchronized void setCronJobEnabled(TeamCronJob cronJob, boolean enabled) throws BertilBadRequestException {
         // Fail fast: a job of another team is a mistake in the caller
         if (!this.cronJobs.contains(cronJob)) {
@@ -309,7 +309,7 @@ public class Team {
         }
         cronJob.setEnabled(enabled);
         String text = "The cron job \"" + cronJob.getName() + "\" is now " + (enabled ? "enabled" : "disabled") + ".";
-        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, new TeamEvent.EventText(text), false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB_ENABLED_UPDATED, null, null, new TeamEvent.EventText(text)));
         this.logService.info(Team.class, this.named(text));
     }
 
@@ -317,7 +317,7 @@ public class Team {
     // Unlike an external event it doesn't resume a paused team, so a job that runs every minute can't retry a failing run (such as on a rate limit) over and over.
     public synchronized void addCronJobEvent(TeamCronJob cronJob) {
         cronJob.setLastRun(DateUtil.nowUTC());
-        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, new TeamEvent.EventText(cronJob.getPrompt()), true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.CRON_JOB, null, CRON_JOB_SOURCE, new TeamEvent.EventText(cronJob.getPrompt())));
         this.logService.info(Team.class, this.named("[" + CRON_JOB_SOURCE + " \"" + cronJob.getName() + "\" " + cronJob.getCronPattern().getPattern() + "]: " + cronJob.getPrompt()));
     }
 
@@ -333,7 +333,7 @@ public class Team {
 
     // Puts one of the team's members on call or takes it off call: a member that is off call gets no turns (one already running finishes).
     // Throws a BertilTeamMemberOnCallUnchangedException when the member already is on call or off call, so the caller knows nothing changed.
-    // Adds an event, so the others know who answers and the UI shows it; not to be acted on, like a join, so it gives nobody a turn.
+    // Adds an event, so the UI shows it; not visible for agents, so it is never part of their prompts.
     // A member put on call again gets its turn on its next tick if it missed something.
     public synchronized void setMemberOnCall(TeamMember member, boolean onCall) throws BertilTeamMemberOnCallUnchangedException {
         // Fail fast: a member of another team is a mistake in the caller
@@ -345,7 +345,23 @@ public class Team {
         }
         member.setOnCall(onCall);
         String text = member.getName() + " is now " + (onCall ? "on call" : "off call") + ".";
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, new TeamEvent.EventText(text), false));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ON_CALL_UPDATED, null, null, new TeamEvent.EventText(text)));
+        this.logService.info(Team.class, this.named(text));
+    }
+
+    // Sets what one of the team's members says it is working on, "" to clear it, and adds an event so people can follow it; agents are never told, and nobody gets a turn.
+    // Reporting the same task again changes nothing, so the discussion isn't filled with repeats.
+    public synchronized void setMemberCurrentTask(TeamMember member, String currentTask) {
+        // Fail fast: a member of another team is a mistake in the caller
+        if (!this.members.contains(member)) {
+            throw new IllegalArgumentException("\"" + member.getName() + "\" is not a member of team \"" + this.name + "\".");
+        }
+        if (member.getCurrentTask().equals(currentTask)) {
+            return;
+        }
+        member.setCurrentTask(currentTask);
+        String text = currentTask.isEmpty() ? member.getName() + " cleared its current task." : member.getName() + "'s current task is now: " + currentTask;
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_TASK_UPDATED, null, null, new TeamEvent.EventText(text)));
         this.logService.info(Team.class, this.named(text));
     }
 
@@ -359,7 +375,7 @@ public class Team {
         } else if (event.getType() == TeamEvent.Type.USER_MESSAGE) {
             author = event.getSource() + " (User)";
         } else if (event.getSource() != null) {
-            author = event.getSource();
+            author = event.getSource().toString();
         }
         this.logService.appendTeamChat(this.id, event.getTime(), event.getType().name(), author, event.getText().toString());
     }
@@ -534,12 +550,12 @@ public class Team {
         return "there are only notes it needn't answer (" + String.join(", ", types) + ")";
     }
 
-    // The events among the team's first eventCount that the member has not been sent yet, leaving out its own messages, which it already knows.
+    // The events among the team's first eventCount that the member has not been sent yet, leaving out its own messages, which it already knows, and those not visible for agents.
     private List<TeamEvent> newEventsFor(TeamMember member, int eventCount) {
         List<TeamEvent> newEvents = new ArrayList<>();
         for (int i = member.getReadEvents(); i < eventCount; i++) {
             TeamEvent event = this.events.get(i);
-            if (event.getAuthor() != member) {
+            if (event.getAuthor() != member && event.isVisibleForAgents()) {
                 newEvents.add(event);
             }
         }
@@ -585,7 +601,7 @@ public class Team {
         }
 
         member.clearRest();
-        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, new TeamEvent.EventText(text), true));
+        this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_MESSAGE, member, null, new TeamEvent.EventText(text)));
         this.logService.info(Team.class, this.named("[" + member.getName() + "]: " + text));
     }
 
@@ -601,7 +617,7 @@ public class Team {
         }
 
         if (!StringUtil.isEmpty(reason)) {
-            this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, new TeamEvent.EventText(reason.trim()), false));
+            this.addEvent(new TeamEvent(TeamEvent.Type.MEMBER_ERROR, member, null, new TeamEvent.EventText(reason.trim())));
         }
 
         for (int i = eventCount; i < this.events.size(); i++) {

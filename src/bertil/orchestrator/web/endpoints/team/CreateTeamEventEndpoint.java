@@ -20,7 +20,7 @@ public class CreateTeamEventEndpoint extends AbstractTeamEndpoint {
 
     // Takes the JSON body { "teamID", "type", "author", "text" } and answers the team's summary. All four are required; a missing value gives a 400.
     // type "USER_MESSAGE": author is the person's name, such as "Christoffer"; it answers what the team needed the user for, gives the members new turns and resumes a paused team.
-    // type "EXTERNAL_EVENT": author is the script or feed, such as "Game feed"; one that ends with "(User)" gives a 400, so it can't pass itself off as a person.
+    // type "EXTERNAL_EVENT": author is the script or feed, such as "Game feed", 3 to 128 characters; one that ends with "(User)" gives a 400, so it can't pass itself off as a person.
     // Any other type, or a name or text that is too long, gives a 400.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
@@ -41,11 +41,14 @@ public class CreateTeamEventEndpoint extends AbstractTeamEndpoint {
             userName.validate();
             team.addUserMessage(userName, text);
         } else if (type.equals(TeamEvent.Type.EXTERNAL_EVENT.name())) {
+            // The source has its own limits, checked by its type
+            TeamEvent.EventSource source = new TeamEvent.EventSource(author);
+            source.validate();
             // The members are told that only messages marked (User) are from the people they work for, so no outside source may look like one
             if (author.trim().toLowerCase().endsWith("(user)")) {
                 throw new BertilBadRequestException("The author \"" + author + "\" of an EXTERNAL_EVENT can't end with \"(User)\": a person the team works for writes a USER_MESSAGE.");
             }
-            team.addExternalEvent(author, text);
+            team.addExternalEvent(source, text);
         } else {
             throw new BertilBadRequestException("The type must be \"USER_MESSAGE\" or \"EXTERNAL_EVENT\", not \"" + type + "\".");
         }
