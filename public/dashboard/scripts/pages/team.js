@@ -218,7 +218,7 @@
         speakText(toSpokenText(latest), parts);
     };
 
-    // Reads the text aloud with the engine of the server's tts.engine setting. The browser voice is the fallback when the ElevenLabs key or voice ID is empty, or the call fails, which is shown on the page
+    // Reads the text aloud with the engine of the server's BERTIL_TTS_ENGINE setting. The browser voice is the fallback when the ElevenLabs key or voice ID is empty, or the call fails, which is shown on the page
     const speakText = async ( text, parts ) => {
         // The engine "none" turns text-to-speech off, so nothing is read aloud
         if( parts.ttsEngine === "none" ) {
@@ -932,7 +932,7 @@
         elevenlabsVoiceID: ""
     };
 
-    // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (user.name in config/base.yaml)
+    // The user's name, which this page sends its messages under and recognizes them by; only the server knows it (BERTIL_USER_NAME in config/base.yaml)
     bertilAPI.getSettings().then(( settings ) => {
         parts.userName = settings.userName;
         parts.ttsEngine = settings.ttsEngine;

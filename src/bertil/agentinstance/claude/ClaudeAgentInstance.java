@@ -12,6 +12,7 @@ import bertil.claudewrapper.process.ProcessService;
 import bertil.claudewrapper.utils.StringUtil;
 
 import java.util.List;
+import java.util.Map;
 
 // Claude Code as an AgentInstance: passes every call on to a ClaudeCodeInstance and turns its results, statuses and exceptions into the agent-neutral ones.
 // An adapter rather than ClaudeCodeInstance implementing the interface itself, since the wrapper is a copy of its own project and must not depend on this one.
@@ -38,7 +39,8 @@ public class ClaudeAgentInstance implements AgentInstance {
             double maxBudgetUSD,
             String settingsFilePath,
             String initialSystemPrompt,
-            List<String> additionalDirectories
+            List<String> additionalDirectories,
+            Map<String, String> environmentVariables
     ) {
         this.modelName = modelName;
         this.modelEffort = modelEffort;
@@ -53,7 +55,8 @@ public class ClaudeAgentInstance implements AgentInstance {
                 maxBudgetUSD,
                 settingsFilePath,
                 initialSystemPrompt,
-                additionalDirectories
+                additionalDirectories,
+                environmentVariables
         );
     }
 

@@ -1,37 +1,38 @@
-# The settings of the server. A missing, empty or invalid setting stops the server at startup.
-# config/secrets.yaml may set any of them again, and then its value is used.
+# The settings of the server, every one there is. A missing, unknown or invalid setting stops the server at startup, and so does an empty one, except where a comment says it may be empty.
+# config/secrets.yaml may set any of them again, and then its value is used; it may not have any other name.
 
 # The port the server listens on. A number from 1 to 65535.
-webserver.port: 8085
+BERTIL_WEBSERVER_PORT: 8085
 # The IPv4 address the server binds to, besides 127.0.0.1, which it always listens on. 127.0.0.1, the default, is this machine only; a network address of this machine, or 0.0.0.0 for all, lets others reach it.
 # Anyone who can reach the server can run agents on this machine, so set a token (see below) before you change this. The connection is plain http, without encryption.
-webserver.bindIP: "127.0.0.1"
+BERTIL_WEBSERVER_BIND_IP: "127.0.0.1"
 # The folder the web files are served from, relative to the project folder; the dashboard is in its dashboard/ folder.
-webserver.publicFolder: "public/"
-# The token every endpoint call must send is not set here, so it stays out of git: put it in config/secrets.yaml,
-# as the one line authenticationToken: "value". Without that file, the default, no token is needed.
+BERTIL_WEBSERVER_PUBLIC_FOLDER: "public/"
+# The bearer token every endpoint call must send, in the header "Authorization: Bearer <token>". Empty means it is ignored: no token is needed.
+# Leave it empty here, so it stays out of git: put your own in config/secrets.yaml, as the one line BERTIL_WEBSERVER_AUTHENTICATION_TOKEN: "value", which overrides this one.
+BERTIL_WEBSERVER_AUTHENTICATION_TOKEN: ""
 # The one other origin allowed to call the endpoints from a browser. Change it along with the port.
 # One exact origin: no * and no slash at the end.
-webserver.corsAllowedOrigin: "http://localhost:8085"
+BERTIL_WEBSERVER_CORS_ALLOWED_ORIGIN: "http://localhost:8085"
 
 # The most Claude turns a member may take in one turn of the discussion; every tool call is one. A whole number of at least 1.
-agent.maxTurns: 10000
+BERTIL_AGENT_MAX_TURNS: 10000
 # The most one turn of a member may cost, in whole US dollars, as Claude Code estimates it. A whole number of at least 1.
-agent.maxBudgetUSD: 100
+BERTIL_AGENT_MAX_BUDGET_USD: 100
 
 # The most turns a team takes without the user before it pauses; the user's next message resumes it and starts the count over. A whole number of at least 1.
-team.maxTurns: 240000
+BERTIL_TEAM_MAX_TURNS: 240000
 
 # What reads new messages aloud on the team page. "none" to read nothing aloud, "browser" for the browser's own text-to-speech, or "elevenlabs", which uses the settings below.
-tts.engine: "browser"
+BERTIL_TTS_ENGINE: "browser"
 # How fast messages are read aloud, with either engine, in percent. 100 is normal speed, the default, and 110 a little faster. A whole number from 50 to 200.
-tts.speed: 100
+BERTIL_TTS_SPEED: 100
 # How loud messages are read aloud, in percent. 100 is full volume, the default, and 80 a little quieter. A whole number from 10 to 100.
-tts.volume: 100
+BERTIL_TTS_VOLUME: 100
 # The ElevenLabs API key and voice ID, which get-settings sends to the web pages. Leave them empty here, so they stay out of git:
 # put your own in config/secrets.yaml.
-tts.elevenlabs.key: ""
-tts.elevenlabs.voiceID: ""
+BERTIL_TTS_ELEVENLABS_KEY: ""
+BERTIL_TTS_ELEVENLABS_VOICE_ID: ""
 
 # Your name, which every member is told. Change it to your own.
-user.name: "Ducky McDuckface"
+BERTIL_USER_NAME: "Ducky McDuckface"

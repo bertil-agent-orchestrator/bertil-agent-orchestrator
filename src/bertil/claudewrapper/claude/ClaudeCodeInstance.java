@@ -15,6 +15,7 @@ import bertil.claudewrapper.utils.StringUtil;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // Wraps the "claude" command line tool, which is expected to be on the PATH.
 // Every prompt runs "claude --print" with JSON output; the session ID from the first response is
@@ -44,6 +45,8 @@ public class ClaudeCodeInstance {
     private final String initialSystemPrompt;
     // Extra folders claude may work in besides the working directory, each passed with --add-dir; absolute, may be empty, never null
     private final List<String> additionalDirectories;
+    // Extra environment variables every claude process gets, so the commands claude runs can read them; may be empty, never null. Never logged, since they may hold secrets
+    private final Map<String, String> environmentVariables;
 
     // Null until the first prompt has been answered.
     // Volatile, so other threads can read it without waiting for the lock prompt() holds while claude runs; only prompt() writes it
@@ -77,6 +80,7 @@ public class ClaudeCodeInstance {
     // settingsFilePath: a Claude Code settings JSON file with the permissions, used instead of the user's own settings.
     // initialSystemPrompt: text added to the end of Claude Code's own system prompt, such as who the agent is ("Your name is George"); null or blank for none.
     // additionalDirectories: extra folders claude may read and change besides the working directory, each passed with --add-dir; an empty list for none, never null.
+    // environmentVariables: extra environment variables for claude and every command it runs, such as a token; an empty map for none, never null.
     public ClaudeCodeInstance(
             LogServiceInterface logService,
             ProcessService processService,
@@ -88,7 +92,8 @@ public class ClaudeCodeInstance {
             double maxBudgetUSD,
             String settingsFilePath,
             String initialSystemPrompt,
-            List<String> additionalDirectories
+            List<String> additionalDirectories,
+            Map<String, String> environmentVariables
     ) {
         // Fail fast: without a label, the log can't tell this instance from the others
         if (StringUtil.isEmpty(label)) {
@@ -118,6 +123,11 @@ public class ClaudeCodeInstance {
             throw new IllegalArgumentException("Claude Code instance \"" + label + "\" needs a list of additional directories; use an empty list for none.");
         }
         this.additionalDirectories = List.copyOf(additionalDirectories);
+        // The same for the variables
+        if (environmentVariables == null) {
+            throw new IllegalArgumentException("Claude Code instance \"" + label + "\" needs a map of environment variables; use an empty map for none.");
+        }
+        this.environmentVariables = Map.copyOf(environmentVariables);
         this.sessionID = null;
         this.killed = false;
         this.runningProcess = null;
@@ -272,7 +282,7 @@ public class ClaudeCodeInstance {
         // The process is kept while it runs, so kill() can end it; if kill() came just before the process started, it is killed right away
         String output;
         try {
-            output = this.processService.exec(this.workingDirectory, command, prompt, process -> {
+            output = this.processService.exec(this.workingDirectory, this.environmentVariables, command, prompt, process -> {
                 this.runningProcess = process;
                 if (this.killed) {
                     ProcessService.destroyTree(process);

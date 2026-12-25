@@ -20,7 +20,7 @@ public class Configuration {
     // The token every endpoint call must send as "Authorization: Bearer <token>"; never sent back to a client
     private final String webserverAuthenticationToken;
 
-    // Where the token is read from, which members are told so they can read it too
+    // The secrets file the token is read from, which the warning about a missing token names
     private final Path tokenFile;
 
     // The most Claude turns an agent may take per prompt, such as 20; every tool call is a turn

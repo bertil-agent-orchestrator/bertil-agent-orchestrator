@@ -22,6 +22,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // Creates teams and members with Bertil Agent Orchestrator's standard settings, so the endpoints only say what to create, not how.
 // Every team it creates is added to the pool, and every member starts working as soon as it is added.
@@ -43,9 +44,6 @@ public class TeamService {
     // The members' permissions (claude-settings.json): the tools of a general coding agent, all of Bash included (curl for the team API), but no git push
     private final String claudeSettingsFilePath;
 
-    // The file with the server's token, absolute and with forward slashes, so it can be read from a Bash command in any folder (the same file ConfigurationService reads, in the user's home folder; it need not exist when no token is needed)
-    private final String tokenFilePath;
-
     // Takes the settings (the limits and the server's port), the log, the pool every team is added to, and the process service every member runs claude through.
     public TeamService(Configuration configuration, LogService logService, TeamPool pool, ProcessService claudeProcessService) {
         this.configuration = configuration;
@@ -54,8 +52,6 @@ public class TeamService {
         this.claudeProcessService = claudeProcessService;
         // Absolute, so claude finds the file whatever folder it runs in
         this.claudeSettingsFilePath = Path.of("claude-settings.json").toAbsolutePath().toString();
-        // Forward slashes, since the path goes into a Bash command, where a backslash would be an escape
-        this.tokenFilePath = configuration.getTokenFile().toString().replace('\\', '/');
     }
 
     // Creates a team with no members, and adds it to the pool; members are added afterwards, such as from a team template, and until then the team is idle.
@@ -168,7 +164,7 @@ public class TeamService {
     private TeamMember newMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, String initialPrompt) {
         // Made before the agent, since the system prompt tells the member its own ID
         String memberID = TeamMember.generateID();
-        String systemPrompt = PromptGenerationUtil.buildInitialSystemPromptForNewTeamMembers(this.configuration, team, name, memberID, this.tokenFilePath);
+        String systemPrompt = PromptGenerationUtil.buildInitialSystemPromptForNewTeamMembers(this.configuration, team, name, memberID);
         // Each named directory is passed to claude with --add-dir, so the member may work in it too
         List<String> additionalDirectories = new ArrayList<>();
         for (TeamNamedDirectory namedDirectory : team.getNamedDirectories()) {
@@ -180,6 +176,9 @@ public class TeamService {
 
     // The agent of a new member, with the standard settings; it works in its team's folder. The only place that decides which agent runs: Claude Code, for now the only one.
     private AgentInstance newAgentInstance(String label, String workingDirectory, List<String> additionalDirectories, String modelName, String modelEffort, String initialSystemPrompt) {
+        // The token in the environment, which the curl calls read it from.
+        // Set even when empty, so a variable of the same name that the server inherited is never used
+        Map<String, String> environmentVariables = Map.of(PromptGenerationUtil.TOKEN_VARIABLE, this.configuration.getWebserverAuthenticationToken());
         return new ClaudeAgentInstance(
                 this.logService,
                 this.claudeProcessService,
@@ -191,7 +190,8 @@ public class TeamService {
                 this.configuration.getAgentMaxBudgetUSD(),
                 this.claudeSettingsFilePath,
                 initialSystemPrompt,
-                additionalDirectories
+                additionalDirectories,
+                environmentVariables
         );
     }
 

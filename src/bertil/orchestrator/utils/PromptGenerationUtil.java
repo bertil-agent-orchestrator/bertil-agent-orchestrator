@@ -10,9 +10,12 @@ import java.util.List;
 // Writes the text the server itself puts into a prompt, so what a member is told can be read in one place.
 public abstract class PromptGenerationUtil {
 
+    // The environment variable every member's agent gets the server's token in, which the curl calls send
+    public static final String TOKEN_VARIABLE = "BERTIL_WEBSERVER_AUTHENTICATION_TOKEN";
+
     // Everything the server appends to a new member's system prompt: its name and team, the user's rules, how the turns work and how to call the server, so it always knows which team it is in (the user who adds a member never sees the ID).
     // In the system prompt rather than the first prompt, since it is sent on every run and survives the agent compacting the conversation.
-    public static String buildInitialSystemPromptForNewTeamMembers(Configuration configuration, Team team, TeamMember.TeamMemberName name, String memberID, String tokenFilePath) {
+    public static String buildInitialSystemPromptForNewTeamMembers(Configuration configuration, Team team, TeamMember.TeamMemberName name, String memberID) {
         StringBuilder prompt = new StringBuilder();
         String userName = configuration.getUserName();
 
@@ -44,10 +47,10 @@ public abstract class PromptGenerationUtil {
         // The server's address, since a team template can't know the port: a template whose members call the rest of the team API (such as example_software_team.yaml) documents those endpoints itself
         String serverURL = "http://127.0.0.1:" + configuration.getWebserverPort() + "/";
         prompt.append("The Bertil Agent Orchestrator server that runs your team is at ").append(serverURL).append(".\n");
-        prompt.append("The server's token is in the file \"").append(tokenFilePath).append("\" (there may be no such file when no token is needed). Send it in every call to the server with the Authorization header in the curl calls below, which reads it from that file.\n");
+        prompt.append("The server's token is in the environment variable ").append(TOKEN_VARIABLE).append(" (empty when no token is needed). Send it in every call to the server with the Authorization header in the curl calls below, and never print it or read it from a file.\n");
 
-        // The start of every curl call; the Bash command reads the token from its file, so the token itself never goes into a prompt or a log
-        String curlStart = "curl -s -X POST -H \"Content-Type: application/json\" -H \"Authorization: Bearer $(sed -n 's/^ *authenticationToken: \"\\(.*\\)\"$/\\1/p' \"" + tokenFilePath + "\")\"";
+        // The start of every curl call; Bash fills in the token from the variable, so the token itself never goes into a prompt or a log
+        String curlStart = "curl -s -X POST -H \"Content-Type: application/json\" -H \"Authorization: Bearer $" + TOKEN_VARIABLE + "\"";
 
         // Here rather than in the templates, since every member may report, also one the user or another member adds, and only the server knows its ID
         prompt.append("If you want, you can show the user what you are working on, in a few words, when you start on something that takes a while: ");

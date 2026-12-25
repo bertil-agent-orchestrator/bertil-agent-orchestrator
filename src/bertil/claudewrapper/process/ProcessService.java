@@ -10,6 +10,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 // Runs external commands (such as the "claude" CLI). It logs nothing itself: the caller logs the command line (see toCommandLine), since only the caller knows who it runs the command for.
@@ -17,12 +18,13 @@ public class ProcessService {
 
     // Runs a command in workingDirectory with every argument given separately, so arguments may contain spaces, quotes and colons.
     // workingDirectory is required and must exist: it is the folder the process starts in, so it decides what a relative path (or "ls") means to the program.
+    // environmentVariables are set for the process (and so for everything it starts) on top of those it inherits from this one, replacing any with the same name; an empty map for none, never null.
     // First writes the input (if any) to the process's stdin, which is always closed so the program does not wait forever.
     // onStarted (may be null) gets the process as soon as it has started, before anything is written to it, so the caller can kill it from another thread.
     // onOutputLine (may be null) gets every line of stdout, without its line break, as soon as the program has printed it, so the caller can follow a long run.
     // It runs on the calling thread and must not throw, since that would end the run.
     // Returns all of stdout whatever the exit code, since programs such as "claude" report a failed run there.
-    public String exec(File workingDirectory, List<String> command, String input, Consumer<Process> onStarted, Consumer<String> onOutputLine) throws BertilException {
+    public String exec(File workingDirectory, Map<String, String> environmentVariables, List<String> command, String input, Consumer<Process> onStarted, Consumer<String> onOutputLine) throws BertilException {
 
         // Fail fast: without it, the process would quietly start in the Java process's own folder instead
         if (workingDirectory == null) {
@@ -36,6 +38,8 @@ public class ProcessService {
             ProcessBuilder processBuilder = new ProcessBuilder(toProcessArguments(command));
             // The folder the process starts in; not an argument of the program, but something every process gets from the operating system
             processBuilder.directory(workingDirectory);
+            // Starts out as a copy of this process's environment, so only the process started here gets the extra variables
+            processBuilder.environment().putAll(environmentVariables);
             // Stderr is thrown away: nothing reads it, so it must not be a pipe that can fill up and block the process
             processBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);
             process = processBuilder.start();
