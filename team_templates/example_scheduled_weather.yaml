@@ -1,3 +1,4 @@
+id: "1a69b57d-e1d0-4c6e-8510-6ff218058b89"
 name: "Example - Scheduled weather report"
 workingDirectory: "."
 maxConcurrentWorkers: "1"

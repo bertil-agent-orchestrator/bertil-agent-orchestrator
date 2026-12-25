@@ -157,7 +157,7 @@ The server runs every agent through the interface `bertil.agentinstance.AgentIns
 
 ## Team templates
 
-See [team_templates/README.md](team_templates/README.md) for the format. Three examples ship with the project:
+See [team_templates/README.md](team_templates/README.md) for the format. Every template has its own `id`, a UUID, so give a copied template a new one. Three examples ship with the project:
 
 - `example_trip_planner.yaml`: a leader and two travel experts.
 - `example_scheduled_weather.yaml`: a weather reporter with a cron job.

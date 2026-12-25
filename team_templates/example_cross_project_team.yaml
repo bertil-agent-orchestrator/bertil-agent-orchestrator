@@ -1,3 +1,4 @@
+id: "358f3bca-a8de-4dc0-98c5-c28e470a6e8d"
 name: "Example - Cross project team"
 workingDirectory: "."
 maxConcurrentWorkers: "2"

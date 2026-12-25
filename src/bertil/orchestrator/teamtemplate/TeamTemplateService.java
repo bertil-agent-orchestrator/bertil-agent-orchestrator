@@ -1,12 +1,14 @@
 package bertil.orchestrator.teamtemplate;
 
 import bertil.claudewrapper.log.LogServiceInterface;
+import bertil.orchestrator.atomic.AtomicUUIDString;
 import bertil.orchestrator.cron.CronPattern;
 import bertil.orchestrator.cron.CronUtil;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.file.FileService;
 import bertil.orchestrator.team.Team;
 import bertil.orchestrator.team.TeamNamedDirectory;
+import bertil.orchestrator.teamtemplate.exceptions.BertilDuplicateTeamTemplateIDException;
 import bertil.orchestrator.teamtemplate.exceptions.BertilDuplicateTeamTemplateNameException;
 import bertil.orchestrator.utils.StringUtil;
 import bertil.orchestrator.utils.YAMLUtil;
@@ -32,7 +34,7 @@ public class TeamTemplateService {
     // Every template read from the templates folder and its subfolders, in path order
     private final List<TeamTemplate> templates;
 
-    // The file each template was read from, in the same order as templates, so an error can name both files of a duplicate name
+    // The file each template was read from, in the same order as templates, so an error can name both files of a duplicate ID or name
     private final List<File> files;
 
     // Takes the log and the file service, and reads every template; a missing templates folder or a broken template stops the server, like a broken config file.
@@ -43,6 +45,12 @@ public class TeamTemplateService {
         for (File file : fileService.listFiles(TEMPLATES_DIRECTORY, "yaml")) {
 
             TeamTemplate template = this.readTemplate(fileService, file);
+
+            // IDs are unique, ignoring case since a UUID may be written in either, so a copied template file needs an ID of its own
+            File sameID = this.getFileByTemplateID(template.id);
+            if (sameID != null) {
+                throw new BertilDuplicateTeamTemplateIDException("The team templates \"" + sameID.getPath() + "\" and \"" + file.getPath() + "\" both have the id \"" + template.id + "\"; every template needs a UUID of its own.");
+            }
 
             // Template names are unique, ignoring case, like team names, so two templates with the same name stop the server and the user knows at startup which files to fix
             File existing = this.getFileByTemplateName(template.name);
@@ -70,6 +78,18 @@ public class TeamTemplateService {
         if (template == null) {
             throw new BertilException("The team template \"" + file.getPath() + "\" is empty.");
         }
+
+        // Required, so every template can be told apart even when it is renamed
+        if (StringUtil.isEmpty(template.id)) {
+            throw new BertilException("The team template \"" + file.getPath() + "\" has no id: a UUID of its own, such as \"3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11\".");
+        }
+        // Checked here so a mistake stops the server at startup with the file's name
+        try {
+            new TeamTemplateID(template.id).validate();
+        } catch (BertilException exception) {
+            throw new BertilException("The id of the team template \"" + file.getPath() + "\" is not valid: " + exception.getMessage());
+        }
+        template.id = template.id.trim();
 
         // The start page shows the name, and uses it as the name of a team made from the template
         if (StringUtil.isEmpty(template.name)) {
@@ -174,6 +194,16 @@ public class TeamTemplateService {
         }
     }
 
+    // The file of the template already read with the ID, ignoring case, or null when there is none.
+    private File getFileByTemplateID(String id) {
+        for (int i = 0; i < this.templates.size(); i++) {
+            if (this.templates.get(i).id.equalsIgnoreCase(id)) {
+                return this.files.get(i);
+            }
+        }
+        return null;
+    }
+
     // The file of the template already read with the name, ignoring case and spaces around it, or null when there is none.
     private File getFileByTemplateName(String name) {
         for (int i = 0; i < this.templates.size(); i++) {
@@ -197,6 +227,16 @@ public class TeamTemplateService {
     // Every team template, read-only, since they only change when the server restarts.
     public List<TeamTemplate> getTemplates() {
         return Collections.unmodifiableList(this.templates);
+    }
+
+    // The ID of a team template, a UUID, so it can't be passed as another kind of ID.
+    public static class TeamTemplateID extends AtomicUUIDString {
+
+        // Takes the ID as the template file has it.
+        public TeamTemplateID(String value) {
+            super(value);
+        }
+
     }
 
 }

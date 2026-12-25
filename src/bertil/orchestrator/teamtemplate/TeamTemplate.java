@@ -6,6 +6,9 @@ import java.util.List;
 // A data model only: public fields that YAMLUtil fills in from the YAML, and no methods.
 public class TeamTemplate {
 
+    // A UUID that tells the template apart from every other one, even when it is renamed; required. TeamTemplateService checks that it is a UUID no other template has
+    public String id;
+
     // What the template is called, such as "Trip planning"; required. Shown on the start page, and the name of a team made from it when the user gives none
     public String name;
 

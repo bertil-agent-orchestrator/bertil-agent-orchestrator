@@ -6,6 +6,7 @@ The server reads every `.yaml` file in this folder and its subfolders once, at s
 
 A template has:
 
+- `id` (required): a UUID, such as `"3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"`, that tells the template apart even if you rename it. Give every new or copied template a new random one (such as from `uuidgen`, or `[guid]::NewGuid()` in PowerShell); a missing one, one that isn't a UUID, or two templates with the same one (ignoring case) stop the server, with a message that names the file or files.
 - `name` (required): shown on the start page (the examples are all named `Example - ...`), and the name of a team made from it when you don't give one. It must be different from every other template's name, ignoring case; two templates with the same name stop the server, with a message that names both files.
 - `prompt` (optional): the setting every member shares; it becomes the team's first event.
 - `workingDirectory` (optional): the folder every member works in, such as `'C:\code\my-repo'`, or `"."` for the folder the server runs from (the project folder). A relative folder is relative to that folder too. When it is missing, the start page fills in the project folder, and you can change it there before creating the team. It isn't checked at startup, so a folder that doesn't exist gives an error only when a team is made from the template. To give every team a folder of its own, put `{teamID}` in the path, such as `"team-workspaces/{teamID}"`: the server fills in the new team's ID and creates the folder, which stays after the team is deleted. Only a path with `{teamID}` is created for you. A folder inside the project folder also makes the members read the project's `CLAUDE.md`. See `example_philosophers.yaml`.
@@ -16,6 +17,7 @@ A template has:
 - `cronJobs` (optional): prompts the team gets on a schedule, each with a short `name` (such as `"Report weather"`), a five-field cron `pattern` (such as `"0 * * * *"` for every hour, in the server's local time) and a `prompt`, all required. See `example_scheduled_weather.yaml`.
 
 ```yaml
+id: "3f0c6a8e-1d1b-4c5e-9a0e-2b7c1f0d9a11"
 name: "Example - Trip planning"
 maxConcurrentWorkers: "3"
 autoCreate: "false"

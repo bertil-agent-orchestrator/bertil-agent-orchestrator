@@ -1,3 +1,4 @@
+id: "32f25cfb-9b2d-43b8-bc25-967c6356d45d"
 name: "Example - The Philosophers"
 workingDirectory: "team-workspaces/{teamID}/"
 maxConcurrentWorkers: "3"
