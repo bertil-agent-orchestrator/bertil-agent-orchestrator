@@ -113,6 +113,19 @@ window.bertilAPI = (() => {
         });
     };
 
+    // Creates and starts a team from the template with the id teamTemplateID, with its members, named directories and cron jobs, all built by the server.
+    // userMessage is the user's first message, posted before the members join. name may be "" to use the template's, and userMessage "" for none.
+    // Resolves to the new team's summary, with its id.
+    const createTeamFromTemplate = async ( teamTemplateID, name, userMessage ) => {
+        return await request("create-team-from-template", {
+            body: {
+                teamTemplateID: teamTemplateID,
+                name: name,
+                userMessage: userMessage
+            }
+        });
+    };
+
     // Adds a member called name, with the title it is known by (such as "Senior Engineer"), to the team; initialPrompt is its brief for its first turn, "" for none (never undefined or null).
     // title, modelName (such as "opus") and modelEffort (such as "high") are required and never blank; the server refuses the call without them.
     const createTeamMember = async ( teamID, name, title, initialPrompt, modelName, modelEffort ) => {
@@ -216,6 +229,7 @@ window.bertilAPI = (() => {
         getSettings,
         getAllTeamTemplates,
         createTeam,
+        createTeamFromTemplate,
         createTeamMember,
         updateTeamMemberOnCall,
         createUserMessage,

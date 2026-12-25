@@ -1,5 +1,6 @@
 id: "358f3bca-a8de-4dc0-98c5-c28e470a6e8d"
 name: "Example - Cross project team"
+# Before you use this template, set this to a folder that has be/ and app/ in it, and restart the server
 workingDirectory: "."
 maxConcurrentWorkers: "2"
 autoCreate: "false"

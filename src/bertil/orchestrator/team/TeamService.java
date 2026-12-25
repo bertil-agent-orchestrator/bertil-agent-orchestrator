@@ -60,7 +60,7 @@ public class TeamService {
     // The exception is a path with "{teamID}" in it, such as "team-workspaces/{teamID}": the new team's ID is filled in and the folder is created.
     // initialTeamPrompt is the setting every member shares, which gives each member a turn as soon as it joins; "" for none, never null.
     // maxConcurrentWorkers is how many members may work at the same time, at least 1, or a BertilBadRequestException says so.
-    public Team createTeam(Team.TeamName name, String workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
+    public Team createTeam(Team.TeamName name, Team.WorkingDirectory workingDirectory, String initialTeamPrompt, int maxConcurrentWorkers) throws BertilBadRequestException {
         // Checked here too, since the number usually comes from the user
         if (maxConcurrentWorkers < 1) {
             throw new BertilBadRequestException("\"maxConcurrentWorkers\" must be at least 1, not " + maxConcurrentWorkers + ".");
@@ -70,7 +70,7 @@ public class TeamService {
         // Made here rather than by the team, since the working directory may be named after it
         String teamID = UUIDUtil.generate();
         // Last of the checks, since it may create a folder, which a refused team must not leave behind
-        String folder = this.prepareWorkingDirectory(workingDirectory, teamID);
+        String folder = this.prepareWorkingDirectory(workingDirectory.toString(), teamID);
         Team team = new Team(this.logService, teamID, name, folder, initialTeamPrompt, MAX_MEMBERS, this.configuration.getTeamMaxTurns(), maxConcurrentWorkers);
         this.pool.addTeam(team);
         return team;
@@ -95,26 +95,44 @@ public class TeamService {
         return folder;
     }
 
-    // Creates a team from a team template, the same way the start page does: the template's name as its name, its working directory (or the project folder when it has none),
-    // its prompt as the setting, and its members and cron jobs, in the template's order. Used at startup for the templates with autoCreate; there is no first message from the user.
-    // Throws when the team, a member or a cron job can't be created, such as when the working directory doesn't exist.
+    // Creates a team from a team template with the template's own values and no first message; used at startup for the templates with autoCreate.
     public Team createTeamFromTemplate(TeamTemplate template) throws BertilException {
-        String workingDirectory = StringUtil.isEmpty(template.workingDirectory) ? this.configuration.getDefaultWorkingDirectory() : template.workingDirectory;
-        Team.TeamName teamName = new Team.TeamName(template.name);
-        // Checked like create-team does; TeamTemplateService has checked it at startup already
+        return this.createTeamFromTemplate(template, null, "");
+    }
+
+    // Creates a team from a team template: its name, working directory (or the project folder when it has none), max concurrent workers, named directories, prompt as the setting,
+    // and its members and cron jobs, in the template's order. name replaces the template's, null to keep it.
+    // userMessage is the user's first message ("" for none, never null), posted under the configured user name before any member joins, so their first turns answer it.
+    // Throws when the team, the message, a member or a cron job can't be created, such as when the working directory doesn't exist, and then no team is left behind.
+    public Team createTeamFromTemplate(TeamTemplate template, Team.TeamName name, String userMessage) throws BertilException {
+        Team.TeamName teamName = name == null ? new Team.TeamName(template.name) : name;
+        // Checked like create-team does
         teamName.validate();
-        Team team = this.createTeam(teamName, workingDirectory, template.prompt, template.maxConcurrentWorkers);
+        Team.WorkingDirectory folder = new Team.WorkingDirectory(StringUtil.isEmpty(template.workingDirectory) ? this.configuration.getDefaultWorkingDirectory() : template.workingDirectory);
+        folder.validate();
+        // The message and its author are checked before the team exists, so a bad one leaves nothing behind
+        TeamEvent.UserName userName = new TeamEvent.UserName(this.configuration.getUserName());
+        TeamEvent.EventText firstMessage = new TeamEvent.EventText(userMessage);
+        if (!userMessage.isEmpty()) {
+            userName.validate();
+            firstMessage.validate();
+        }
+        Team team = this.createTeam(teamName, folder, template.prompt, template.maxConcurrentWorkers);
         // A team that fails halfway (such as a missing named directory) is deleted again, so no half-built team stays in the pool
         try {
             // Before the members, since each member gets the team's named directories when it is created
             for (TeamTemplate.NamedDirectory namedDirectory : template.namedDirectories) {
                 this.createTeamNamedDirectory(team, namedDirectory.name, namedDirectory.directory, namedDirectory.description);
             }
+            // Before the members, so the message is part of what each one reads on its first turn
+            if (!userMessage.isEmpty()) {
+                team.addUserMessage(userName, firstMessage);
+            }
             for (TeamTemplate.Member member : template.members) {
-                TeamMember.TeamMemberName name = new TeamMember.TeamMemberName(member.name);
+                TeamMember.TeamMemberName memberName = new TeamMember.TeamMemberName(member.name);
                 // Checked like create-team-member does, so a template can't add a name that is too long
-                name.validate();
-                this.createTeamMember(team, name, member.title, member.modelName, member.modelEffort, member.prompt);
+                memberName.validate();
+                this.createTeamMember(team, memberName, member.title, member.modelName, member.modelEffort, member.prompt);
             }
             for (TeamTemplate.CronJob cronJob : template.cronJobs) {
                 team.addCronJob(new TeamCronJob(cronJob.name, new CronPattern(cronJob.pattern), cronJob.prompt));

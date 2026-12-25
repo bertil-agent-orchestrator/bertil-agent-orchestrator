@@ -5,7 +5,7 @@ Bertil Agent Orchestrator runs **teams of Claude Code agents** on your own machi
 Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
 - **Teams** have a name, a working directory that every member works in, and an optional shared setting.
-- **Team templates** (`team_templates/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message.
+- **Team templates** (`team_templates/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message; you can give it a name of its own, and everything else comes from the template.
 - **"Needs you"**: when a team can't go on without you, a member asks in the discussion and you get a toast with the question. The start page and the team page highlight the team until you answer or dismiss it, and the team isn't paused meanwhile.
 - **Cron jobs** give a team a prompt on a schedule, such as a weather update every 10 minutes. You can add them on the team page, and disable and enable them.
 - **Members can manage their own team** through the server's API with `curl`: look up the team, add members and put them on call or take them off call. Every member is told the server's address and its team ID; a team template explains the calls, such as the software development team, whose lead developer hires specialists, hands out tasks and reports back.
@@ -87,6 +87,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `get-all-teams` | | `teams`, a list of team summaries |
 | `get-team` | `teamID` | The team summary, plus `initialTeamPrompt`, `members`, `events` and `cronJobs` |
 | `create-team` | `name` (3 to 128 characters, and not another team's name, ignoring case), `workingDirectory`, `maxConcurrentWorkers`, `initialTeamPrompt` (optional) | The team summary |
+| `create-team-from-template` | `teamTemplateID` (the template's `id`), and optional `name` and `userMessage` (your first message). A missing or `""` value means the template's own (no message for `userMessage`) | The team summary |
 | `update-team-current-task` | `teamID`, `currentTask` (`""` clears it) | The team summary |
 | `update-team-needs-user` | `teamID`, `needsUser` (`""` clears it); a new question also shows a toast | The team summary |
 | `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
@@ -101,11 +102,13 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `delete-team` | `teamID`; kills every member's `claude` and thread and removes the team from the server (its log files stay) | The team's last summary |
 | `get-all-team-templates` | | `teamTemplates`, a list of templates as in [team_templates/README.md](team_templates/README.md) |
 | `get-team-template-by-name` | `name` (ignoring case); no template with that name is a 400 | The template, as in [team_templates/README.md](team_templates/README.md) |
-| `create-toast` | `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
+| `create-toast` | `teamID` (the team it is from, whose name the toast shows above the title), `title`, `text`, `silent` (optional, `"true"` for no sound, `"false"` by default), `persistent` (optional, `"true"` to stay until clicked, `"false"` by default) | The plain text `ok` |
 
 `create-team` requires `workingDirectory`: the folder every member of the team works in, such as `C:\code\my-repo`. It must be an existing folder on this machine; a missing, blank or non-existing one gets a 400 that says so, and no team is created. The exception is a path with `{teamID}` in it, such as `team-workspaces/{teamID}`: the server fills in the new team's ID and creates the folder, which stays after the team is deleted. It also requires `maxConcurrentWorkers`: how many members may work at the same time, a whole number of at least 1, sent as a string such as `"3"`. When that many are working, a member with something to answer is `WAITING`; a free place goes to the one whose last turn ended longest ago.
 
 `create-team-named-directory` adds a named directory to a team: a short name the prompts use (such as `app`) for a directory the team works in besides its working directory, such as `git_repos/app1`. Add them before the first member, since a member gets them when it is created: every member's system prompt lists them, and each directory is passed to `claude` with `--add-dir`. A 400 when the team already has members, when the directory does not exist, when the name is taken (ignoring case), or when the team has 24 already. A team made from a team template gets the template's `namedDirectories` this way, before its members.
+
+`create-team-from-template` makes a whole team from a team template in one call: the team, its named directories, your first message (posted under `BERTIL_USER_NAME` before any member joins), its members and its cron jobs. Apart from the message, only `name` can replace a value of the template: for another working directory, number of workers or named directories, make your own template. A template ID that isn't a UUID or is unknown, or a bad value, gets a 400, and no team is left behind.
 
 Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake in the request, such as an unknown team ID, gets a 400 with the reason as plain text, and so does `create-toast` on a machine without a screen.
 
@@ -159,10 +162,12 @@ The server runs every agent through the interface `bertil.agentinstance.AgentIns
 
 ## Team templates
 
-See [team_templates/README.md](team_templates/README.md) for the format. Every template has its own `id`, a UUID, so give a copied template a new one. Three examples ship with the project:
+See [team_templates/README.md](team_templates/README.md) for the format. Every template has its own `id`, a UUID, so give a copied template a new one. These examples ship with the project:
 
 - `example_trip_planner.yaml`: a leader and two travel experts.
 - `example_scheduled_weather.yaml`: a weather reporter with a cron job.
+- `example_philosophers.yaml`: a discussion between philosophers, where every team gets a workspace folder of its own.
+- `example_cross_project_team.yaml`: a back-end and a front-end developer, each in a named directory. Before you use it, set its `workingDirectory` to a folder that has `be/` and `app/` in it, and restart the server.
 - `example_software_team.yaml`: a single lead developer who doesn't code, but hires a specialist per domain (such as a back-end developer, a front-end developer or a test engineer) through the team API, puts them on call and takes them off call, hands out tasks in the discussion, follows up and reports back to you, with a toast when the work is done or you are needed. Its prompt documents the API calls, so copy it for your own self-managing teams. Every member shows what it is working on before it starts on a task, so you can follow the work in the "Current task" column on the team page. The lead also keeps the whole team's current task up to date, which is shown at the top of the team page and on the start page. The specialists it hires change files and run commands in the team's working directory.
 
 ## Contributing and license

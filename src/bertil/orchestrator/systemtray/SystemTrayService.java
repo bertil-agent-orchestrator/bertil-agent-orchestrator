@@ -6,6 +6,7 @@ import bertil.orchestrator.desktopnotification.DesktopNotificationService;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.exceptions.BertilException;
 import bertil.orchestrator.log.LogService;
+import bertil.orchestrator.team.Team;
 import bertil.orchestrator.utils.DesktopUtil;
 import bertil.orchestrator.web.WebServerService;
 
@@ -82,8 +83,8 @@ public class SystemTrayService {
 
     // Shows a toast in the bottom right corner of the screen, with the system's alert sound unless it is silent; a persistent one stays until the user clicks it, any other closes by itself after a few seconds.
     // A BertilBadRequestException (a 400) when the title or text is too long, or the machine has no screen.
-    public void showToast(DesktopNotificationService.ToastTitle title, DesktopNotificationService.ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
-        this.desktopNotificationService.showToast(title, text, silent, persistent);
+    public void showToast(Team.TeamName teamName, DesktopNotificationService.ToastTitle title, DesktopNotificationService.ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
+        this.desktopNotificationService.showToast(teamName, title, text, silent, persistent);
     }
 
     // The icon's menu (right click on Windows, any click on macOS): Open dashboard, a divider, then Exit, which stops the server through the shutdown hook in Main, so every team is deleted too.

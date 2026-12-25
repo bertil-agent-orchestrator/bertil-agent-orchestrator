@@ -1,5 +1,6 @@
 package bertil.orchestrator.team;
 
+import bertil.orchestrator.atomic.AtomicDirectoryString;
 import bertil.orchestrator.atomic.AtomicString;
 import bertil.agentinstance.AgentResult;
 import bertil.claudewrapper.utils.NumberUtil;
@@ -798,6 +799,16 @@ public class Team {
         public int getMaxLength() {
             // The most characters a team's name may have, so a name can't fill a log line, a toast or every member's system prompt
             return 128;
+        }
+
+    }
+
+    // The working directory of a team as a request or a template gives it, which may hold "{teamID}"; validate() checks that it is written like a path.
+    public static class WorkingDirectory extends AtomicDirectoryString {
+
+        // Takes the path, as the request or the team template gave it.
+        public WorkingDirectory(String value) {
+            super(value);
         }
 
     }

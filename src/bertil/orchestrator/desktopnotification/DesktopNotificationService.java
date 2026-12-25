@@ -3,6 +3,7 @@ package bertil.orchestrator.desktopnotification;
 import bertil.orchestrator.atomic.AtomicString;
 import bertil.orchestrator.exceptions.BertilBadRequestException;
 import bertil.orchestrator.log.LogService;
+import bertil.orchestrator.team.Team;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -36,8 +37,9 @@ public class DesktopNotificationService {
     // How long a toast that isn't persistent stays, in milliseconds
     private static final int NON_PERSISTENT_DURATION_MS = 8000;
 
-    // The font of the title and body; Java falls back to its own when Arial isn't installed
+    // The font of the team name, title and body; Java falls back to its own when Arial isn't installed
     private static final String FONT_NAME = "Arial";
+    private static final int TEAM_FONT_SIZE = 12;
     private static final int TITLE_FONT_SIZE = 16;
     private static final int BODY_FONT_SIZE = 14;
 
@@ -50,6 +52,7 @@ public class DesktopNotificationService {
     // The colors, light mode: a light background with dark text
     private static final Color BACKGROUND_COLOR = new Color(250, 250, 252);
     private static final Color BORDER_COLOR = new Color(200, 200, 208);
+    private static final Color TEAM_COLOR = new Color(110, 110, 122);
     private static final Color TITLE_COLOR = new Color(20, 20, 24);
     private static final Color BODY_COLOR = new Color(60, 60, 68);
 
@@ -63,18 +66,18 @@ public class DesktopNotificationService {
         this.logService = logService;
     }
 
-    // Shows a toast with the title and text above the ones already shown, with a ping unless it is silent; a persistent one stays until it is clicked.
+    // Shows a toast with three lines, the name of the team it is from, the title and the text, above the ones already shown, with a ping unless it is silent; a persistent one stays until it is clicked.
     // Returns at once, since Swing builds it on its own thread. A BertilBadRequestException (a 400) on a machine without a screen, such as a server reached over SSH, where Swing can't open windows.
-    // The title and text are checked first, so one that is too long gives a 400 and no toast.
-    public void showToast(ToastTitle title, ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
+    // The title and text are checked first, so one that is too long gives a 400 and no toast; the team name was checked when the team got it.
+    public void showToast(Team.TeamName teamName, ToastTitle title, ToastText text, boolean silent, boolean persistent) throws BertilBadRequestException {
         title.validate();
         text.validate();
         if (GraphicsEnvironment.isHeadless()) {
             throw new BertilBadRequestException("The toast can't be shown, since this machine has no screen.");
         }
-        this.logService.info(DesktopNotificationService.class, "Showing a " + (silent ? "silent" : "sounding") + ", " + (persistent ? "persistent" : "non-persistent") + " toast: " + title + ": " + text);
+        this.logService.info(DesktopNotificationService.class, "Showing a " + (silent ? "silent" : "sounding") + ", " + (persistent ? "persistent" : "non-persistent") + " toast from \"" + teamName + "\": " + title + ": " + text);
         SwingUtilities.invokeLater(() -> {
-            this.addFrame(title.toString(), text.toString(), persistent);
+            this.addFrame(teamName.toString(), title.toString(), text.toString(), persistent);
             // Played when the toast appears. Not Toolkit.beep(), which macOS doesn't play for a background app
             if (!silent) {
                 this.playPing();
@@ -83,8 +86,8 @@ public class DesktopNotificationService {
     }
 
     // Creates the toast's window, adds it at the top of the stack, and closes it on a click, or after a while when it isn't persistent. Runs on the event dispatch thread.
-    private void addFrame(String title, String body, boolean persistent) {
-        JFrame frame = createFrame(title, body);
+    private void addFrame(String teamName, String title, String body, boolean persistent) {
+        JFrame frame = createFrame(teamName, title, body);
         this.frames.add(frame);
 
         // A click anywhere on the toast closes it; the listener goes on every component, since the text areas take their own mouse events
@@ -162,8 +165,8 @@ public class DesktopNotificationService {
         }
     }
 
-    // A window without a title bar, always on top, that never takes the focus from what the user is typing in, with the title in bold and the body wrapped under it.
-    private static JFrame createFrame(String title, String body) {
+    // A window without a title bar, always on top, that never takes the focus from what the user is typing in, with the team's name on top, the title in bold under it and then the body, each wrapped.
+    private static JFrame createFrame(String teamName, String title, String body) {
 
         JFrame frame = new JFrame(title);
         frame.setUndecorated(true);
@@ -185,9 +188,15 @@ public class DesktopNotificationService {
         panel.setBorder(border);
 
         // Text areas rather than labels, since a label reads text that starts with "<html>" as HTML, and the text comes from the team
+        JTextArea teamArea = createTextArea(teamName, TEAM_COLOR, Font.PLAIN, TEAM_FONT_SIZE, textWidth);
         JTextArea titleArea = createTextArea(title, TITLE_COLOR, Font.BOLD, TITLE_FONT_SIZE, textWidth);
         JTextArea bodyArea = createTextArea(body, BODY_COLOR, Font.PLAIN, BODY_FONT_SIZE, textWidth);
-        panel.add(titleArea, BorderLayout.NORTH);
+        // The team name and the title share the top, since the layout has only one place there
+        JPanel header = new JPanel(new BorderLayout(0, 4));
+        header.setOpaque(false);
+        header.add(teamArea, BorderLayout.NORTH);
+        header.add(titleArea, BorderLayout.CENTER);
+        panel.add(header, BorderLayout.NORTH);
         panel.add(bodyArea, BorderLayout.CENTER);
 
         frame.setContentPane(panel);

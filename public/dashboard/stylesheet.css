@@ -71,6 +71,7 @@ textarea {
     transition: all 0.24s ease;
 }
 
+
 button {
     cursor: pointer;
 }
@@ -104,7 +105,7 @@ textarea:focus {
 }
 
 textarea {
-    min-height: 10vh;
+    min-height: 10em;
 }
 
 /* A text area in a table cell has no space below it, so it sits evenly inside the cell */

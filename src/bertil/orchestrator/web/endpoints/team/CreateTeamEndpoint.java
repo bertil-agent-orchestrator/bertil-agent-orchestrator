@@ -9,7 +9,7 @@ import bertil.orchestrator.web.ConnectionData;
 import bertil.orchestrator.web.ExchangeOutput;
 import bertil.orchestrator.web.RequestData;
 
-// "create-team": creates and starts a team with no members; they are added with create-team-member, such as one per member of a team template.
+// "create-team": creates and starts a team with no members; they are added with create-team-member, a team from a team template is made with create-team-from-template instead.
 public class CreateTeamEndpoint extends AbstractTeamEndpoint {
 
     private final TeamService teamService;
@@ -30,7 +30,9 @@ public class CreateTeamEndpoint extends AbstractTeamEndpoint {
         // The name's own limits are checked by its type; one that is too long is a BertilIllegalArgumentException, which is a 400
         name.validate();
         // Required: a blank one counts as missing, and the message says what to send, since the front-end's input may be empty
-        String workingDirectory = requestData.getPostData("workingDirectory", "The working directory is missing: send the folder every member works in, such as \"C:\\code\\my-repo\".");
+        Team.WorkingDirectory workingDirectory = new Team.WorkingDirectory(requestData.getPostData("workingDirectory", "The working directory is missing: send the folder every member works in, such as \"C:\\code\\my-repo\"."));
+        // Only the syntax; createTeam checks that the folder exists
+        workingDirectory.validate();
         // Required, so whoever creates a team decides it; get-settings has the default
         int maxConcurrentWorkers = requestData.getPostDataAsInteger("maxConcurrentWorkers", "\"maxConcurrentWorkers\" is missing: send how many members may work at the same time, such as \"3\".");
         // Optional: missing or blank comes back as null, and a prompt is never null, so it becomes "" (no shared setting)
