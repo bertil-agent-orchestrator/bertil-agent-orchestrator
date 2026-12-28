@@ -45,7 +45,7 @@ To try it out, create a team from the **Example - Trip planning** template, with
 
 ## Configuration
 
-The settings are in one YAML file, `config/base.yaml`, as a flat list of names such as `BERTIL_WEBSERVER_PORT: 8085`, with a comment above each. Every setting there is is listed in that file. A missing or invalid setting, or a name that is no setting (in `base.yaml` or `secrets.yaml`), stops the server at startup, with a message that names it. If you have a `secrets.yaml` with the old names, rename them: `authenticationToken` is now `BERTIL_WEBSERVER_AUTHENTICATION_TOKEN`, `tts.elevenlabs.key` is `BERTIL_TTS_ELEVENLABS_KEY` and `tts.elevenlabs.voiceID` is `BERTIL_TTS_ELEVENLABS_VOICE_ID`.
+The settings are in one YAML file, `config/base.yaml`, as a flat list of names such as `BERTIL_WEBSERVER_PORT: 8085`, with a comment above each. Every setting there is is listed in that file. A missing or invalid setting, or a name that is no setting (in `base.yaml` or `secrets.yaml`), stops the server at startup, with a message that names it.
 
 The secrets are kept out of the repository, in `config/secrets.yaml` next to `base.yaml` (git-ignored), a flat list like `base.yaml`. The file and every setting in it are optional, and a file that is not valid YAML stops the server with its path. It may also set any setting of `config/base.yaml` again, such as `BERTIL_USER_NAME`, and then its value is used.
 

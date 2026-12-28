@@ -30,24 +30,6 @@ public class ConfigurationService {
     private static final int TTS_VOLUME_MIN = 10;
     private static final int TTS_VOLUME_MAX = 100;
 
-    // The names settings had before every one got the BERTIL_ prefix, each with its new name
-    private static final Map<String, String> RENAMED_SETTINGS = Map.ofEntries(
-            Map.entry("webserver.port", "BERTIL_WEBSERVER_PORT"),
-            Map.entry("webserver.bindIP", "BERTIL_WEBSERVER_BIND_IP"),
-            Map.entry("webserver.publicFolder", "BERTIL_WEBSERVER_PUBLIC_FOLDER"),
-            Map.entry("webserver.corsAllowedOrigin", "BERTIL_WEBSERVER_CORS_ALLOWED_ORIGIN"),
-            Map.entry("authenticationToken", "BERTIL_WEBSERVER_AUTHENTICATION_TOKEN"),
-            Map.entry("agent.maxTurns", "BERTIL_AGENT_MAX_TURNS"),
-            Map.entry("agent.maxBudgetUSD", "BERTIL_AGENT_MAX_BUDGET_USD"),
-            Map.entry("team.maxTurns", "BERTIL_TEAM_MAX_TURNS"),
-            Map.entry("tts.engine", "BERTIL_TTS_ENGINE"),
-            Map.entry("tts.speed", "BERTIL_TTS_SPEED"),
-            Map.entry("tts.volume", "BERTIL_TTS_VOLUME"),
-            Map.entry("tts.elevenlabs.key", "BERTIL_TTS_ELEVENLABS_KEY"),
-            Map.entry("tts.elevenlabs.voiceID", "BERTIL_TTS_ELEVENLABS_VOICE_ID"),
-            Map.entry("user.name", "BERTIL_USER_NAME")
-    );
-
     // Every setting there is: config/base.yaml must list each one, and neither file may have any other
     private static final List<String> SETTINGS = List.of(
             "BERTIL_WEBSERVER_PORT",
@@ -76,7 +58,7 @@ public class ConfigurationService {
         this.fileService = fileService;
     }
 
-    // Reads and checks every setting and returns a complete Configuration; throws if config/base.yaml is missing, empty or invalid or lacks a setting, secrets.yaml is there but invalid, or either has an unknown or old name, so the server never starts half configured.
+    // Reads and checks every setting and returns a complete Configuration; throws if config/base.yaml is missing, empty or invalid or lacks a setting, secrets.yaml is there but invalid, or either has an unknown name, so the server never starts half configured.
     public Configuration create() throws BertilException {
 
         // Each file is read into a map of its own first, so its names are checked and an error can name the file
@@ -163,12 +145,9 @@ public class ConfigurationService {
     }
 
     // Throws when the file has a name that is no setting, such as a typo, which would otherwise quietly drop its value, such as the token, turning the check off.
-    // An old name is answered with the new one. Only the name is in the message, never the value, since it may be a secret.
+    // Only the name is in the message, never the value, since it may be a secret.
     private void checkNames(Map<String, Object> values, Path file) throws BertilException {
         for (String name : values.keySet()) {
-            if (RENAMED_SETTINGS.containsKey(name)) {
-                throw new BertilException("The setting \"" + name + "\" in \"" + file + "\" is now called \"" + RENAMED_SETTINGS.get(name) + "\"; rename it.");
-            }
             if (!SETTINGS.contains(name)) {
                 throw new BertilException("The file \"" + file + "\" has an unknown setting \"" + name + "\".");
             }
