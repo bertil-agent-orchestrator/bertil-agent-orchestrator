@@ -128,7 +128,8 @@ window.bertilAPI = (() => {
 
     // Adds a member called name, with the title it is known by (such as "Senior Engineer"), to the team; initialPrompt is its brief for its first turn, "" for none (never undefined or null).
     // title, modelName (such as "opus") and modelEffort (such as "high") are required and never blank; the server refuses the call without them.
-    const createTeamMember = async ( teamID, name, title, initialPrompt, modelName, modelEffort ) => {
+    // ttsEnabled (true or false) is whether the member's messages are read aloud.
+    const createTeamMember = async ( teamID, name, title, initialPrompt, modelName, modelEffort, ttsEnabled ) => {
         return await request("create-team-member", {
             body: {
                 teamID: teamID,
@@ -136,7 +137,8 @@ window.bertilAPI = (() => {
                 title: title,
                 initialPrompt: initialPrompt,
                 modelName: modelName,
-                modelEffort: modelEffort
+                modelEffort: modelEffort,
+                ttsEnabled: ttsEnabled ? "true" : "false"
             }
         });
     };

@@ -122,6 +122,7 @@ public abstract class AbstractTeamEndpoint extends AbstractEndpoint {
         json.put("lastTurnEnded", lastTurnEnded == null ? "" : DateUtil.toISO8601UTC(lastTurnEnded));
         json.put("modelName", member.getModelName());
         json.put("modelEffort", member.getModelEffort());
+        json.put("ttsEnabled", member.isTTSEnabled());
         json.put("agentInstanceSessionID", member.getAgentInstanceSessionID());
         // The next prompt its agent predicts the user will write; "" for none, never null (the agent's contract)
         json.put("promptSuggestion", member.getPromptSuggestion());

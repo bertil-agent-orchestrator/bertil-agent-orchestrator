@@ -36,6 +36,9 @@ public class TeamMember {
     // A private brief sent only on the member's first turn, such as "Open the show."; "" for none, never null
     private final String initialPrompt;
 
+    // Whether the team page reads the member's messages aloud; chosen when it was added, and nothing to the agent
+    private final boolean ttsEnabled;
+
     // How many of the team's events the member has been sent; the events from here on are new to it.
     // Only read and changed by the member's own thread.
     private int readEvents;
@@ -144,8 +147,8 @@ public class TeamMember {
 
     // Takes the agent the member is and its initial prompt; nothing runs until the team gives the member a turn.
     // id is its unique ID, from generateID(). name is a TeamMemberName, such as "Max"; toString() gives the plain text, which the agent instance should have as its label, so both log with the same "[Max]".
-    // title is what it does in the team; "" for none, never null. initialPrompt is its private brief for its first turn; "" for none, never null.
-    public TeamMember(String id, TeamMemberName name, String title, AgentInstance agentInstance, String initialPrompt) {
+    // title is what it does in the team; "" for none, never null. ttsEnabled says whether its messages are read aloud. initialPrompt is its private brief for its first turn; "" for none, never null.
+    public TeamMember(String id, TeamMemberName name, String title, AgentInstance agentInstance, boolean ttsEnabled, String initialPrompt) {
         // A prompt is never null: "" means none, so every prompt can be read as a string without a null check
         if (initialPrompt == null) {
             throw new IllegalArgumentException("The initial prompt must not be null; use \"\" for none.");
@@ -158,6 +161,7 @@ public class TeamMember {
         this.name = name;
         this.title = title;
         this.agentInstance = agentInstance;
+        this.ttsEnabled = ttsEnabled;
         this.initialPrompt = initialPrompt;
         this.readEvents = 0;
         this.hasHadTurn = false;
@@ -181,6 +185,11 @@ public class TeamMember {
     // What the member does in the team, such as "Back-end developer"; "" when there is none.
     public String getTitle() {
         return this.title;
+    }
+
+    // Whether the team page reads the member's messages aloud.
+    public boolean isTTSEnabled() {
+        return this.ttsEnabled;
     }
 
     // The model the member's agent runs, such as "opus".

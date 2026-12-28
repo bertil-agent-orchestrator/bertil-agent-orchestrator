@@ -151,6 +151,21 @@ window.bertilComponents = (() => {
         return input;
     };
 
+    // Creates an <input type="checkbox">, checked, inside a <label> so a click on the text toggles it too, appends it to the parent and returns the input, so the caller can read checked later; options.label is the text.
+    const appendInputCheckbox = ( parent, options = {} ) => {
+        const label = createElement("label", parent);
+        label.className = "checkbox";
+        const input = createElement("input", label);
+        input.type = "checkbox";
+        input.checked = true;
+        if( options.label !== undefined ) {
+            appendSpan(label, {
+                label: options.label
+            });
+        }
+        return input;
+    };
+
     // Creates a <textarea>, appends it to the parent and returns it, for text that spans several lines; there are no options yet.
     const appendTextArea = ( parent, options = {} ) => {
         return createElement("textarea", parent);
@@ -187,6 +202,7 @@ window.bertilComponents = (() => {
         appendTableCell,
         appendInputText,
         appendInputNumber,
+        appendInputCheckbox,
         appendTextArea,
         appendButton
     };

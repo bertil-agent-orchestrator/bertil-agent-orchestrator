@@ -132,7 +132,7 @@ public class TeamService {
                 TeamMember.TeamMemberName memberName = new TeamMember.TeamMemberName(member.name);
                 // Checked like create-team-member does, so a template can't add a name that is too long
                 memberName.validate();
-                this.createTeamMember(team, memberName, member.title, member.modelName, member.modelEffort, member.prompt);
+                this.createTeamMember(team, memberName, member.title, member.modelName, member.modelEffort, member.ttsEnabled, member.prompt);
             }
             for (TeamTemplate.CronJob cronJob : template.cronJobs) {
                 team.addCronJob(new TeamCronJob(cronJob.name, new CronPattern(cronJob.pattern), cronJob.prompt));
@@ -165,13 +165,13 @@ public class TeamService {
         return namedDirectory;
     }
 
-    // Adds a member called name to the team, running modelName with modelEffort (such as "opus" and "high"); title ("" for none, never null) is what it does in the team, such as "Back-end developer".
+    // Adds a member called name to the team, running modelName with modelEffort (such as "opus" and "high"); title ("" for none, never null) is what it does in the team, such as "Back-end developer". ttsEnabled says whether its messages are read aloud.
     // initialPrompt ("" for none, never null) is its brief for its first turn, such as "You review the code for security issues.".
     // It joins with the whole discussion so far, which it gets on its first turn. Throws when the team already has its maximum of members, or a member with the same name (ignoring case).
-    public TeamMember createTeamMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, String initialPrompt) throws BertilMaxTeamMembersReachedException, BertilDuplicateTeamMemberNameException {
+    public TeamMember createTeamMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, boolean ttsEnabled, String initialPrompt) throws BertilMaxTeamMembersReachedException, BertilDuplicateTeamMemberNameException {
         // Under the team's lock (Team's own methods use the same one), so a named directory can't be added between reading the list for the member and the member joining
         synchronized (team) {
-            TeamMember member = this.newMember(team, name, title, modelName, modelEffort, initialPrompt);
+            TeamMember member = this.newMember(team, name, title, modelName, modelEffort, ttsEnabled, initialPrompt);
             team.addMember(member);
             return member;
         }
@@ -179,7 +179,7 @@ public class TeamService {
 
     // A member of the team with the standard settings; nothing runs until its team gives it a turn.
     // The model and effort are the member's own, given by the caller, so each member can run a different one.
-    private TeamMember newMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, String initialPrompt) {
+    private TeamMember newMember(Team team, TeamMember.TeamMemberName name, String title, String modelName, String modelEffort, boolean ttsEnabled, String initialPrompt) {
         // Made before the agent, since the system prompt tells the member its own ID
         String memberID = TeamMember.generateID();
         String systemPrompt = PromptGenerationUtil.buildInitialSystemPromptForNewTeamMembers(this.configuration, team, name, memberID);
@@ -189,7 +189,7 @@ public class TeamService {
             additionalDirectories.add(namedDirectory.getDirectory());
         }
         AgentInstance agentInstance = this.newAgentInstance(name.toString(), team.getWorkingDirectory(), additionalDirectories, modelName, modelEffort, systemPrompt);
-        return new TeamMember(memberID, name, title, agentInstance, initialPrompt);
+        return new TeamMember(memberID, name, title, agentInstance, ttsEnabled, initialPrompt);
     }
 
     // The agent of a new member, with the standard settings; it works in its team's folder. The only place that decides which agent runs: Claude Code, for now the only one.

@@ -26,6 +26,7 @@ members:
     title: "Backend developer"
     modelName: "sonnet"
     modelEffort: "medium"
+    ttsEnabled: "true"
     prompt: |-
       You are Sarah, the back-end developer. You own the named directory "be" and you never change files outside it.
       Build the server side of the feature, and tell Leo by name about every API he needs, such as paths, parameters and answers.
@@ -34,6 +35,7 @@ members:
     title: "Front end developer"
     modelName: "sonnet"
     modelEffort: "medium"
+    ttsEnabled: "true"
     prompt: |-
       You are Leo, the front-end developer. You own the named directory "app" and you never change files outside it.
       Build the user interface of the feature, and ask Sarah by name for any API you need from the back end.

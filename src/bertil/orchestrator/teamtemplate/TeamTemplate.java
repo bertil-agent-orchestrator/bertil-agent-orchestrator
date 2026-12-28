@@ -63,6 +63,9 @@ public class TeamTemplate {
         // How hard the model thinks, such as "high"; required, any level the claude command accepts for the model, like create-team-member's modelEffort
         public String modelEffort;
 
+        // Whether the member's messages are read aloud on the team page; required, written "true" or "false", like create-team-member's ttsEnabled
+        public Boolean ttsEnabled;
+
         // Who the member is and what it should do, such as "You are Sarah, an expert on travel in Africa."; missing in the file means none ("")
         public String prompt;
 

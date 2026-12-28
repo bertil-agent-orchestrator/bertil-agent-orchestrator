@@ -20,8 +20,8 @@ public class GetAllTeamTemplatesEndpoint extends AbstractEndpoint {
         this.teamTemplateService = teamTemplateService;
     }
 
-    // Answers { "teamTemplates": [ { "id", "name", "prompt", "workingDirectory", "maxConcurrentWorkers", "namedDirectories": [ { "name", "directory", "description" }, ... ], "members": [ { "name", "title", "modelName", "modelEffort", "prompt" }, ... ], "cronJobs": [ { "name", "pattern", "prompt" }, ... ] }, ... ] }.
-    // A TeamTemplate is a plain data model of strings, so Gson can write it as it is, unlike the teams.
+    // Answers { "teamTemplates": [ { "id", "name", "prompt", "workingDirectory", "maxConcurrentWorkers", "namedDirectories": [ { "name", "directory", "description" }, ... ], "members": [ { "name", "title", "modelName", "modelEffort", "ttsEnabled", "prompt" }, ... ], "cronJobs": [ { "name", "pattern", "prompt" }, ... ] }, ... ] }.
+    // A TeamTemplate is a plain data model, so Gson can write it as it is, unlike the teams.
     @Override
     public void perform(ConnectionData connectionData, RequestData requestData, ExchangeOutput output) throws BertilException {
         Map<String, Object> json = new LinkedHashMap<>();

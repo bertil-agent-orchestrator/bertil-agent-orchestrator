@@ -445,3 +445,11 @@ button:disabled {
 .suggestions button:hover {
     background-color: #277a3b;
 }
+
+/* A checkbox and its text on a line of their own, spaced like the inputs */
+label.checkbox {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 1em;
+}

@@ -2,7 +2,7 @@
 
 Bertil Agent Orchestrator runs **teams of Claude Code agents** on your own machine and lets you follow and join their discussion in the browser.
 
-Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser, and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
+Each team member (a "Bertil") is its own [Claude Code](https://code.claude.com/) conversation, run through the `claude` command line tool with your own login. The members work at the same time: each one gets what is new in the discussion since its last turn, and answers or passes. You join in by writing (or talking) to the team. New messages can be read aloud in the browser (each member has a `ttsEnabled` setting that turns this on or off), and the team page shows what each member is doing, such as `Working: Editing team.js`, and the model and effort it runs with.
 
 - **Teams** have a name, a working directory that every member works in, and an optional shared setting.
 - **Team templates** (`team_templates/*.yaml`) are predefined teams, such as a trip planning team with a leader and two experts, each member with its own model and effort. The start page creates a team from one with your first message; you can give it a name of its own, and everything else comes from the template.
@@ -90,7 +90,7 @@ The server is a small Java web server (Undertow) with no framework. It serves th
 | `create-team-from-template` | `teamTemplateID` (the template's `id`), and optional `name` and `userMessage` (your first message). A missing or `""` value means the template's own (no message for `userMessage`) | The team summary |
 | `update-team-current-task` | `teamID`, `currentTask` (`""` clears it) | The team summary |
 | `update-team-needs-user` | `teamID`, `needsUser` (`""` clears it); a new question also shows a toast | The team summary |
-| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `initialPrompt` (optional) | The team summary |
+| `create-team-member` | `teamID`, `name`, `title`, `modelName`, `modelEffort`, `ttsEnabled` (`"true"` or `"false"`), `initialPrompt` (optional) | The team summary |
 | `update-team-member-on-call` | `teamID`, `memberID`, `onCall` (`"true"` or `"false"`) | The member |
 | `update-team-member-current-task` | `teamID`, `memberID`, `currentTask` (`""` clears it) | The member |
 | `create-team-event` | `teamID`, `type`, `author`, `text`. `type` `"USER_MESSAGE"` is a message from a person the team works for, with their name as `author` (such as `"Christoffer"`), shown as `"Christoffer (User)"`; it answers what the team needs you for, resets the turns without the user and resumes a paused team. `type` `"EXTERNAL_EVENT"` is from a script or feed, such as `author` `"Game feed"` (3 to 128 characters; a shorter or longer one, or one ending in `"(User)"`, is a 400). Any other type is a 400. | The team summary |
@@ -128,6 +128,7 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion; a change adds a hidden `"MEMBER_TASK_UPDATED"` event |
 | `modelName` | The model it runs with, chosen when it was added, such as `"sonnet"` |
 | `modelEffort` | The effort level it runs with, chosen when it was added, such as `"medium"` |
+| `ttsEnabled` | Whether the team page reads its messages aloud, `true` or `false`, chosen when it was added |
 | `restingSecondsLeft` | How many seconds it still rests when its `status` is `"RESTING"`; `0` otherwise |
 | `lastTurnEnded` | When its last turn ended, whether it answered, passed or failed (ISO 8601, UTC); `""` before its first turn has ended |
 | `agentInstanceSessionID` | The Claude Code session ID of its conversation, which `claude --resume` takes when run in the team's working directory; `""` before its first answer, and it can change later |
@@ -149,7 +150,7 @@ curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $B
 To add a member called John with the title "senior backend developer" to a team, running sonnet with medium effort (both are required; the server has no default):
 
 ```sh
-curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $BERTIL_WEBSERVER_AUTHENTICATION_TOKEN" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
+curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $BERTIL_WEBSERVER_AUTHENTICATION_TOKEN" -d '{"teamID":"<teamID>","name":"john","title":"senior backend developer","modelName":"sonnet","modelEffort":"medium","ttsEnabled":"true"}' "http://localhost:8085/?method=create-team-member&rid=7b2e9d4a-5c1f-4e8b-a3d6-9f0c2b1e8d47"
 ```
 
 To show what a member is working on, which every member is told how to do for itself (send `""` to clear it; it is only shown on the team page, not in the discussion):

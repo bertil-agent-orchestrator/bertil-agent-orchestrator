@@ -159,6 +159,9 @@ public class TeamTemplateService {
             if (StringUtil.isEmpty(member.modelEffort)) {
                 throw new BertilException("The member \"" + member.name + "\" in the team template \"" + file.getPath() + "\" has no modelEffort, such as \"high\".");
             }
+            if (member.ttsEnabled == null) {
+                throw new BertilException("The member \"" + member.name + "\" in the team template \"" + file.getPath() + "\" needs ttsEnabled: \"true\" to read its messages aloud, or \"false\" not to.");
+            }
             member.modelName = member.modelName.trim();
             member.modelEffort = member.modelEffort.trim();
             member.prompt = StringUtil.coalesce(member.prompt, "");

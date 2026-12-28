@@ -182,10 +182,19 @@
         return `${event.author} says: ${event.text}`;
     };
 
+    // Whether the event may be read aloud: everything except what a member with ttsEnabled false says
+    const isSpeakable = ( event, members ) => {
+        if( event.type !== "MEMBER_MESSAGE" ) {
+            return true;
+        }
+        const member = members.find(( candidate ) => candidate.name === event.author);
+        return member === undefined || member.ttsEnabled !== false;
+    };
+
     // Speaks the most recent new event (one whose ID is not in the list yet) and adds every new event to the list, so none is spoken later.
     // A new event cuts off whatever is being spoken, so the page always reads the latest message instead of falling behind a long queue.
     // On the first load the list is null: every event already there is only added, not spoken, so opening the page doesn't read out the whole history.
-    const speakNewEvents = ( events, parts ) => {
+    const speakNewEvents = ( events, members, parts ) => {
 
         if( parts.spokenEventIDs === null ) {
             parts.spokenEventIDs = events.map(( event ) => event.id);
@@ -206,6 +215,10 @@
             }
             // Task notes are only for reading: members report often, so they would talk over everything else
             if( event.type === "MEMBER_TASK_UPDATED" ) {
+                continue;
+            }
+            // A member without TTS stays silent, and doesn't cut off what is being spoken
+            if( !isSpeakable(event, members) ) {
                 continue;
             }
             latest = event;
@@ -313,7 +326,7 @@
 
         // The header row, styled by the stylesheet as the first row of the table
         const header = bertilComponents.appendTableRow(table);
-        for( const label of ["Name", "Title", "On call", "Current task", "Activity", "Last turn ended", "Model", "Effort", "Initial prompt"] ) {
+        for( const label of ["Name", "Title", "On call", "Current task", "Activity", "Last turn ended", "Model", "Effort", "TTS", "Initial prompt"] ) {
             bertilComponents.appendTableCell(header, {
                 label: label
             });
@@ -372,6 +385,11 @@
             });
             bertilComponents.appendTableCell(row, {
                 label: member.modelEffort
+            });
+
+            // Whether the page reads this member's messages aloud
+            bertilComponents.appendTableCell(row, {
+                label: member.ttsEnabled ? "Yes" : "No"
             });
 
             // A member without an initial prompt waits until there is something to answer
@@ -466,7 +484,7 @@
             showSuggestions(team, parts);
             showMembers(team, teamID, parts);
             showCronJobs(team, teamID, parts);
-            speakNewEvents(team.events, parts);
+            speakNewEvents(team.events, team.members, parts);
             parts.error.innerText = "";
         } catch( error ) {
             parts.error.innerText = `Could not get the team: ${error.message}`;
@@ -796,6 +814,11 @@
         const modelEffortInput = bertilComponents.appendInputText(parent);
         modelEffortInput.placeholder = "Effort, such as \"medium\"";
 
+        // Whether the page reads the new member's messages aloud; checked to begin with, and kept like the model and effort
+        const ttsEnabledInput = bertilComponents.appendInputCheckbox(parent, {
+            label: "Read this member's messages aloud (TTS)"
+        });
+
         const promptInput = bertilComponents.appendTextArea(parent);
         promptInput.placeholder = "Initial prompt (optional), such as \"You are a web security specialist. Review what the others suggest.\"";
 
@@ -827,7 +850,7 @@
                 return;
             }
             try {
-                await bertilAPI.createTeamMember(teamID, name, title, promptInput.value.trim(), modelName, modelEffort);
+                await bertilAPI.createTeamMember(teamID, name, title, promptInput.value.trim(), modelName, modelEffort, ttsEnabledInput.checked);
                 nameInput.value = "";
                 titleInput.value = "";
                 promptInput.value = "";
