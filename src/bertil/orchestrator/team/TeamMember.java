@@ -55,8 +55,8 @@ public class TeamMember {
     // Volatile, since it is changed from outside (such as an endpoint) while the team reads it
     private volatile String currentTask = "";
 
-    // How many times the rest can double: the longest is 2 to the power of this in seconds, so 6 is 64 seconds, about a minute
-    private static final int MAX_REST_DOUBLINGS = 6;
+    // How many times the rest can grow fourfold: the longest is 4 to the power of this in seconds, so 4 is 256 seconds, a bit over four minutes
+    private static final int MAX_REST_QUADRUPLINGS = 4;
 
     // Why the member isn't working when its agent is idle: IDLE (nothing to answer), WAITING or RESTING.
     // Volatile, since the member's thread sets it while other threads (such as an endpoint) read it
@@ -69,11 +69,11 @@ public class TeamMember {
     // Volatile, since the member's thread changes it while other threads (such as an endpoint) read it
     private volatile int restingSecondsLeft = 0;
 
-    // Notes that the member passed, so it rests: 2 seconds after the first pass, then 4, 8, 16, 32 and at most 64 for every pass in a row.
+    // Notes that the member passed, so it rests: 4 seconds after the first pass, then 16, 64 and at most 256 for every pass in a row.
     void restAfterPass() {
         this.passesInARow++;
-        // 1 << n is 2 to the power of n
-        this.restingSecondsLeft = 1 << Math.min(this.passesInARow, MAX_REST_DOUBLINGS);
+        // 1 << 2n is 4 to the power of n
+        this.restingSecondsLeft = 1 << (2 * Math.min(this.passesInARow, MAX_REST_QUADRUPLINGS));
     }
 
     // Notes that the member said something, so it doesn't rest and its next pass counts as the first again.

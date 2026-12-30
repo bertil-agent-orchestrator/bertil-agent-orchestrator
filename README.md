@@ -123,7 +123,7 @@ Apart from `uptime` and `create-toast`, every answer is a JSON object. A mistake
 | `name` | The member's name |
 | `title` | What the member does in the team, such as `"Back-end developer"`, or `""` |
 | `onCall` | `true` or `false`; a member that is off call gets no turns until it is put on call again |
-| `status` | `"WAITING"` (it has something to answer, but `maxConcurrentWorkers` members are already working), `"RESTING"` (it passed on its last turns, so it rests for 2 to 64 seconds before it reads what is new; a message from you ends the rest), `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` while its team is being deleted |
+| `status` | `"WAITING"` (it has something to answer, but `maxConcurrentWorkers` members are already working), `"RESTING"` (it passed on its last turns, so it rests for 4 to 256 seconds before it reads what is new; a message from you ends the rest), `"WORKING"` while its `claude` runs, `"IDLE"` when it doesn't, or `"KILLED"` while its team is being deleted |
 | `currentTechnicalActivity` | The low-level step it is on right now, such as `"Editing team.js"`, `"Running git status"` or `"Thinking"`; `""` unless it is working |
 | `currentTask` | What it says it is working on, such as `"Reviewing WebServerService for security issues"`, or `""`; every member may report its own, and work is given out in the discussion; a change adds a hidden `"MEMBER_TASK_UPDATED"` event |
 | `modelName` | The model it runs with, chosen when it was added, such as `"sonnet"` |
